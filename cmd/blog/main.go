@@ -2,23 +2,26 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"sort"
+	"syscall"
 	"time"
 
-	"github.com/dusted-go/config/dotenv"
-	"github.com/dusted-go/http/v6/middleware/assets"
-	"github.com/dusted-go/http/v6/middleware/firewall"
-	"github.com/dusted-go/http/v6/middleware/headers"
-	"github.com/dusted-go/http/v6/middleware/healthz"
-	"github.com/dusted-go/http/v6/middleware/mware"
-	"github.com/dusted-go/http/v6/middleware/proxy"
-	"github.com/dusted-go/http/v6/middleware/recoverer"
-	"github.com/dusted-go/http/v6/middleware/redirect"
-	"github.com/dusted-go/logging/v2/handlers/prettylog"
-	"github.com/dusted-go/logging/v2/middlewares/httplogger"
+	"github.com/dustedcodes/go-pkg/config/dotenv"
+	"github.com/dustedcodes/go-pkg/http/middleware/assets"
+	"github.com/dustedcodes/go-pkg/http/middleware/firewall"
+	"github.com/dustedcodes/go-pkg/http/middleware/healthz"
+	"github.com/dustedcodes/go-pkg/http/middleware/mware"
+	"github.com/dustedcodes/go-pkg/http/middleware/proxy"
+	"github.com/dustedcodes/go-pkg/http/middleware/recoverer"
+	"github.com/dustedcodes/go-pkg/http/middleware/redirect"
+	"github.com/dustedcodes/go-pkg/logging/handlers/prettylog"
+	"github.com/dustedcodes/go-pkg/logging/middlewares/httplogger"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/cmd/blog/web"
@@ -26,31 +29,48 @@ import (
 	"github.com/dustedcodes/blog/internal/config"
 )
 
+const (
+	readHeaderTimeout = 3 * time.Second
+	readTimeout       = 5 * time.Second
+	writeTimeout      = 10 * time.Second
+	idleTimeout       = 60 * time.Second
+	maxHeaderBytes    = 8 << 10 // 8 KiB
+	shutdownTimeout   = 10 * time.Second
+)
+
 func main() {
+	err := run()
+	if err != nil {
+		slog.Error("Application terminated with error.", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	// -----------------------------
 	// Load config
 	// -----------------------------
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	err := dotenv.Load(".env", true)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to load .env file: %w", err)
 	}
-	config := config.Load()
+	cfg := config.Load()
 
 	// -----------------------------
 	// Init default logger
 	// -----------------------------
 	var logHandler slog.Handler
-	if config.IsProduction() {
+	if cfg.IsProduction() {
 		logHandler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level:     config.MinLogLevel(),
+			Level:     cfg.MinLogLevel(),
 			AddSource: false,
 		})
 	} else {
 		logHandler = prettylog.NewHandler(&slog.HandlerOptions{
-			Level:     config.MinLogLevel(),
+			Level:     cfg.MinLogLevel(),
 			AddSource: false,
 		})
 	}
@@ -64,10 +84,10 @@ func main() {
 		assets.NewMiddleware(
 			"dist/assets/",
 			"public, max-age=15552000",
-			!config.IsProduction(),
+			!cfg.IsProduction(),
 			false)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to initialize asset middleware: %w", err)
 	}
 	siteAssets := &model.Assets{
 		CSSPath: assetMiddleware.CSS.VirtualFileName,
@@ -75,14 +95,14 @@ func main() {
 	}
 	blogPosts, err := blog.ReadPosts(ctx, blog.DefaultBlogPostPath)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to read blog posts: %w", err)
 	}
-	// Sort blog posts by date (newest first)
+	// Sort blog posts by date (newest first).
 	sort.Slice(blogPosts, func(i, j int) bool {
 		return blogPosts[i].PublishDate.After(blogPosts[j].PublishDate)
 	})
 	webHandler := web.NewHandler(
-		config,
+		cfg,
 		siteAssets,
 		blogPosts)
 
@@ -91,22 +111,30 @@ func main() {
 	// ----------------------------------------
 	middleware := mware.Bind(
 		recoverer.HandlePanics(webHandler.Recover),
+		web.SecurityHeaders(cfg.IsProduction()),
 		healthz.LivenessProbe,
+		proxy.ForwardedHeaders(cfg.ProxyCount),
+		web.SanitizeRequestID,
 		httplogger.RequestScoped(httplogger.Config{
 			BaseHandler: logHandler,
 			AddTrace:    true,
 			LogRequest:  true,
+			ExcludeHeaders: []string{
+				"Authorization",
+				"Proxy-Authorization",
+				"Cookie",
+				"Set-Cookie",
+				"X-Api-Key",
+			},
 		}),
-		proxy.ForwardedHeaders(config.ProxyCount),
-		proxy.GetRealIP("X-Real-IP"),
-		redirect.TrailingSlash,
-		redirect.Hosts(config.DomainRedirects(), true),
+		web.AllowHosts(cfg.IsProduction(), cfg.AllowedHosts()...),
+		redirect.Hosts(cfg.DomainRedirects(), cfg.RedirectWWW),
 		redirect.ForceHTTPS(
-			config.IsProduction(),
-			config.PublicHosts()...),
+			cfg.IsProduction(),
+			cfg.PublicHosts()...),
+		web.StripTrailingSlash,
+		firewall.LimitRequestSize(cfg.MaxRequestSize),
 		assetMiddleware.ServeFiles,
-		firewall.LimitRequestSize(config.MaxRequestSize),
-		headers.Security(60*60*24*30),
 	)
 	webApp := middleware(webHandler)
 
@@ -114,21 +142,52 @@ func main() {
 	// Launch web server
 	// -----------------------------
 	logger.Info("Starting server...",
-		"network.local.address", config.ServerAddress(),
-		"network.local.port", config.HTTPPort,
-		"server.address", config.BaseURL)
+		"network.local.address", cfg.ServerAddress(),
+		"network.local.port", cfg.HTTPPort,
+		"server.address", cfg.BaseURL)
 	httpServer := &http.Server{
-		Addr:              config.ServerAddress(),
-		ReadHeaderTimeout: 3 * time.Second,
-		// Google Cloud LoadBalancer has a keepalive timeout of 600s
-		// and recommends to set the backend server to have one of 620s
-		// https://cloud.google.com/load-balancing/docs/https#timeouts_and_retries
-		IdleTimeout:    620 * time.Second,
-		Handler:        webApp,
-		MaxHeaderBytes: int(config.MaxRequestSize),
+		Addr:              cfg.ServerAddress(),
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		Handler:           webApp,
+		MaxHeaderBytes:    maxHeaderBytes,
 	}
-	err = httpServer.ListenAndServe()
+
+	serverErr := make(chan error, 1)
+	go func() {
+		err := httpServer.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+		}
+		close(serverErr)
+	}()
+
+	select {
+	case srvErr := <-serverErr:
+		if srvErr != nil {
+			return fmt.Errorf("HTTP server failed: %w", srvErr)
+		}
+		return nil
+	case <-ctx.Done():
+		logger.Info("Shutdown signal received, stopping server...")
+	}
+
+	if cfg.ShutdownDrainDelay > 0 {
+		logger.Info("Waiting for load balancer endpoints to drain...",
+			"delay", cfg.ShutdownDrainDelay.String())
+		time.Sleep(cfg.ShutdownDrainDelay)
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+
+	err = httpServer.Shutdown(shutdownCtx)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to gracefully shut down HTTP server: %w", err)
 	}
+
+	logger.Info("Server stopped cleanly.")
+	return nil
 }

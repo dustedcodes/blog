@@ -17,7 +17,7 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
-	"github.com/dusted-go/logging/v2/slogctx"
+	"github.com/dustedcodes/go-pkg/logging/slogctx"
 	"github.com/yuin/goldmark"
 	syntax "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dusted-go/http/v6/atom"
-	"github.com/dusted-go/http/v6/rss"
-	"github.com/dusted-go/http/v6/sitemap"
+	"github.com/dustedcodes/go-pkg/http/atom"
+	"github.com/dustedcodes/go-pkg/http/rss"
+	"github.com/dustedcodes/go-pkg/http/sitemap"
 
 	"github.com/dustedcodes/blog/internal/blog"
 )

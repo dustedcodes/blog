@@ -3,11 +3,12 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"time"
 
-	"github.com/dusted-go/logging/v2/slogctx"
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
+	"github.com/dustedcodes/go-pkg/logging/slogctx"
 )
 
 var (
@@ -125,7 +126,8 @@ func (h *Handler) Recover(recovered any) http.HandlerFunc {
 		err := fmt.Errorf("panic: %+v", recovered)
 		slogctx.GetLogger(r.Context()).Error(
 			"Application panicked.",
-			"error", err)
+			"error", err,
+			"stack", string(debug.Stack()))
 		h.internalError(w, r)
 	}
 }
