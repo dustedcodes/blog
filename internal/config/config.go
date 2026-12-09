@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dustedcodes/go-pkg/config/env"
+	"github.com/dustedcodes/go-pkg/logging/handlers/logfmt"
 )
 
 const (
@@ -28,34 +29,6 @@ type Config struct {
 	MaxRequestSize     int64
 	DisqusShortname    string
 	ShutdownDrainDelay time.Duration
-}
-
-func parseLogLevel(value string) slog.Leveler {
-	if len(value) == 0 {
-		return slog.LevelInfo
-	}
-
-	level := strings.ToLower(strings.Trim(value, " "))
-
-	if level == "debug" || level == "dbg" {
-		return slog.LevelDebug
-	}
-	if level == "info" || level == "information" {
-		return slog.LevelInfo
-	}
-	if level == "warning" || level == "warn" {
-		return slog.LevelWarn
-	}
-	if level == "error" || level == "err" {
-		return slog.LevelError
-	}
-
-	i, err := strconv.Atoi(value)
-	if err == nil {
-		return slog.Level(i)
-	}
-
-	return slog.LevelInfo
 }
 
 func (c *Config) MinLogLevel() slog.Leveler {
@@ -109,7 +82,7 @@ func Load() *Config {
 
 	return &Config{
 		EnvironmentName:    envName,
-		LogLevel:           parseLogLevel(env.GetOrDefault("LOG_LEVEL", "Debug")),
+		LogLevel:           logfmt.ParseLevelOrDefault(env.GetOrDefault("LOG_LEVEL", "Debug"), slog.LevelInfo),
 		ApplicationName:    env.GetOrDefault("APP_NAME", "dustedcodes"),
 		ApplicationVersion: env.GetOrDefault("APP_VERSION", "0.1.0"),
 		HTTPPort:           env.GetIntOrDefault("HTTP_PORT", 3000),

@@ -15,12 +15,13 @@ import (
 	"github.com/dustedcodes/go-pkg/config/dotenv"
 	"github.com/dustedcodes/go-pkg/http/middleware/assets"
 	"github.com/dustedcodes/go-pkg/http/middleware/firewall"
+	"github.com/dustedcodes/go-pkg/http/middleware/headers"
 	"github.com/dustedcodes/go-pkg/http/middleware/healthz"
 	"github.com/dustedcodes/go-pkg/http/middleware/mware"
 	"github.com/dustedcodes/go-pkg/http/middleware/proxy"
 	"github.com/dustedcodes/go-pkg/http/middleware/recoverer"
 	"github.com/dustedcodes/go-pkg/http/middleware/redirect"
-	"github.com/dustedcodes/go-pkg/logging/handlers/prettylog"
+	"github.com/dustedcodes/go-pkg/logging/handlers/logfmt"
 	"github.com/dustedcodes/go-pkg/logging/middlewares/httplogger"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
@@ -30,12 +31,15 @@ import (
 )
 
 const (
-	readHeaderTimeout = 3 * time.Second
-	readTimeout       = 5 * time.Second
-	writeTimeout      = 10 * time.Second
-	idleTimeout       = 60 * time.Second
-	maxHeaderBytes    = 8 << 10 // 8 KiB
-	shutdownTimeout   = 10 * time.Second
+	readHeaderTimeout  = 3 * time.Second
+	readTimeout        = 5 * time.Second
+	writeTimeout       = 10 * time.Second
+	idleTimeout        = 60 * time.Second
+	maxHeaderBytes     = 8 << 10 // 8 KiB
+	shutdownTimeout    = 10 * time.Second
+	hstsMaxAgeTwoYears = 60 * 60 * 24 * 365 * 2
+	permissionsPolicy  = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
+		"magnetometer=(), microphone=(), payment=(), usb=()"
 )
 
 func main() {
@@ -62,18 +66,12 @@ func run() error {
 	// -----------------------------
 	// Init default logger
 	// -----------------------------
-	var logHandler slog.Handler
-	if cfg.IsProduction() {
-		logHandler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level:     cfg.MinLogLevel(),
-			AddSource: false,
-		})
-	} else {
-		logHandler = prettylog.NewHandler(&slog.HandlerOptions{
-			Level:     cfg.MinLogLevel(),
-			AddSource: false,
-		})
-	}
+	logHandler := logfmt.NewHandler(&logfmt.Options{
+		Level:          cfg.MinLogLevel(),
+		ServiceName:    cfg.ApplicationName,
+		ServiceVersion: cfg.ApplicationVersion,
+		Color:          !cfg.IsProduction(),
+	})
 	logger := slog.New(logHandler)
 	slog.SetDefault(logger)
 
@@ -109,30 +107,38 @@ func run() error {
 	// ----------------------------------------
 	// Web Server:
 	// ----------------------------------------
+	hstsMaxAge := 0
+	var allowHostsMiddleware func(http.Handler) http.Handler
+	if cfg.IsProduction() {
+		hstsMaxAge = hstsMaxAgeTwoYears
+		allowHostsMiddleware = firewall.AllowHosts(cfg.AllowedHosts(), nil)
+	}
+
 	middleware := mware.Bind(
 		recoverer.HandlePanics(webHandler.Recover),
-		web.SecurityHeaders(cfg.IsProduction()),
+		headers.SecurityWithOptions(headers.SecurityOptions{
+			HSTSMaxAge:                hstsMaxAge,
+			HSTSIncludeSubDomains:     cfg.IsProduction(),
+			FrameOptions:              "DENY",
+			ReferrerPolicy:            "strict-origin-when-cross-origin",
+			PermissionsPolicy:         permissionsPolicy,
+			CrossOriginOpenerPolicy:   "same-origin",
+			CrossOriginResourcePolicy: "same-site",
+		}),
 		healthz.LivenessProbe,
 		proxy.ForwardedHeaders(cfg.ProxyCount),
-		web.SanitizeRequestID,
 		httplogger.RequestScoped(httplogger.Config{
-			BaseHandler: logHandler,
-			AddTrace:    true,
-			LogRequest:  true,
-			ExcludeHeaders: []string{
-				"Authorization",
-				"Proxy-Authorization",
-				"Cookie",
-				"Set-Cookie",
-				"X-Api-Key",
-			},
+			BaseHandler:          logHandler,
+			AddTrace:             false,
+			LogRequest:           true,
+			DisableHeaderLogging: true,
 		}),
-		web.AllowHosts(cfg.IsProduction(), cfg.AllowedHosts()...),
+		allowHostsMiddleware,
 		redirect.Hosts(cfg.DomainRedirects(), cfg.RedirectWWW),
 		redirect.ForceHTTPS(
 			cfg.IsProduction(),
 			cfg.PublicHosts()...),
-		web.StripTrailingSlash,
+		redirect.TrailingSlash,
 		firewall.LimitRequestSize(cfg.MaxRequestSize),
 		assetMiddleware.ServeFiles,
 	)

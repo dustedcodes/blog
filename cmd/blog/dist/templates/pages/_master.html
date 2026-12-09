@@ -31,7 +31,9 @@
     <title>{{ .Base.Title }}</title>
 
     <!-- Custom CSS -->
+    {{ if .Base.Assets.CSSPath }}
     <link rel="stylesheet" href="{{ .Base.Assets.CSSPath }}">
+    {{ end }}
 
     <!-- Favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -49,7 +51,9 @@
     <link rel="alternate" type="application/atom+xml" title="Atom Feed" href="{{ .Base.URLs.AtomFeed }}">
 
     <!-- Custom JavaScript -->
-    <script src="{{ .Base.Assets.JSPath }}" defer async></script>
+    {{ if .Base.Assets.JSPath }}
+    <script src="{{ .Base.Assets.JSPath }}" defer></script>
+    {{ end }}
 
     <!-- Analytics -->
     <!-- <script defer src="https://stats.dusted.codes/script.js"></script> -->
