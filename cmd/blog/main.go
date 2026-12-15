@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -65,6 +66,7 @@ func buildHandler(
 	assetsFS fs.FS,
 	templatesFS fs.FS,
 	articlesFS fs.FS,
+	readyCheck func(context.Context) error,
 ) (http.Handler, error) {
 	assetMiddleware, err := assets.New(assetsFS, assets.Options{
 		CacheControl: assetsCacheHeader,
@@ -138,7 +140,8 @@ func buildHandler(
 			CrossOriginOpenerPolicy:   headers.COOPSameOrigin,
 			CrossOriginResourcePolicy: headers.CORPSameSite,
 		}),
-		healthz.LivenessProbe,
+		healthz.Probe("/livez", nil),
+		healthz.Probe("/readyz", readyCheck),
 		proxy.ForwardedHeadersFromTrusted(cfg.TrustedProxies, cfg.ProxyCount),
 		requestlog.Middleware(requestlog.Options{
 			BaseHandler:    logHandler,
@@ -206,6 +209,8 @@ func run() error {
 	// ----------------------------------------
 	// Bootstrap web application
 	// ----------------------------------------
+	var ready readiness
+
 	webApp, err := buildHandler(
 		ctx,
 		cfg,
@@ -214,6 +219,7 @@ func run() error {
 		assetsRoot.FS(),
 		templatesRoot.FS(),
 		articlesRoot.FS(),
+		ready.Check,
 	)
 	if err != nil {
 		return err
@@ -225,7 +231,9 @@ func run() error {
 	logger.Info("Starting server...",
 		slog.String("network.local.address", cfg.ServerAddress()),
 		slog.Int("network.local.port", cfg.HTTPPort),
-		slog.String("server.address", cfg.BaseURL))
+		slog.String("server.address", cfg.BaseURL),
+		slog.String("service.commit", cfg.ApplicationCommit),
+		slog.String("service.built_at", cfg.ApplicationBuiltAt))
 	httpServer := &http.Server{
 		Addr:              cfg.ServerAddress(),
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -236,9 +244,28 @@ func run() error {
 		MaxHeaderBytes:    maxHeaderBytes,
 	}
 
+	listener, err := net.Listen("tcp", httpServer.Addr)
+	if err != nil {
+		return fmt.Errorf("failed to listen on %s: %w", httpServer.Addr, err)
+	}
+
+	return serve(ctx, logger, httpServer, listener, &ready, cfg.ShutdownDrainDelay)
+}
+
+// serve runs srv on ln until ctx is cancelled, then marks the instance not ready,
+// waits drainDelay so load balancers observe the failing /readyz probe, and shuts
+// srv down gracefully. It returns early with an error if the server fails.
+func serve(
+	ctx context.Context,
+	logger *slog.Logger,
+	srv *http.Server,
+	ln net.Listener,
+	ready *readiness,
+	drainDelay time.Duration,
+) error {
 	serverErr := make(chan error, 1)
 	go func() {
-		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 		}
 		close(serverErr)
@@ -251,19 +278,20 @@ func run() error {
 		}
 		return nil
 	case <-ctx.Done():
+		ready.StartDraining()
 		logger.Info("Shutdown signal received, stopping server...")
 	}
 
-	if cfg.ShutdownDrainDelay > 0 {
+	if drainDelay > 0 {
 		logger.Info("Waiting for load balancer endpoints to drain...",
-			slog.String("delay", cfg.ShutdownDrainDelay.String()))
-		time.Sleep(cfg.ShutdownDrainDelay)
+			slog.String("delay", drainDelay.String()))
+		time.Sleep(drainDelay)
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("failed to gracefully shut down HTTP server: %w", err)
 	}
 

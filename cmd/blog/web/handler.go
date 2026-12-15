@@ -127,7 +127,6 @@ func NewHandler(
 func (h *Handler) registerRoutes() {
 	h.mux.HandleFunc("GET /{$}", h.index)
 	h.mux.HandleFunc("GET /version", h.version)
-	h.mux.HandleFunc("GET /ping", h.ping)
 	if !h.config.IsProduction() {
 		h.mux.HandleFunc("GET /panic", h.panic)
 	}

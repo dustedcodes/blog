@@ -26,12 +26,16 @@ npm run build-css
 npm run debug-css
 
 # Build Docker image (multi-stage Node.js + Go + Alpine runtime)
-docker build --build-arg version=0.0.0 -t blog .
+docker build \
+  --build-arg version=0.0.0 \
+  --build-arg commit=$(git rev-parse HEAD) \
+  --build-arg built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+  -t blog .
 ```
 
 ### Runtime & Content Notes
 
-- **Configuration**: Loaded via `github.com/dustedcodes/go-pkg/config/dotenv` (`dotenv.LoadOptional(".env")`) and `github.com/dustedcodes/go-pkg/config/env`. Key variables include `ENV_NAME`, `LOG_LEVEL`, `APP_NAME`, `APP_VERSION`, `HTTP_PORT`, `PROXY_COUNT`, `TRUSTED_PROXIES`, `PUBLIC_HOST`, `BASE_URL`, `REDIRECT_WWW`, `CDN`, `MAX_REQUEST_SIZE`, `DISQUS_SHORTNAME`, and `SHUTDOWN_DRAIN_DELAY` (see `internal/config/config.go`).
+- **Configuration**: Loaded via `github.com/dustedcodes/go-pkg/config/dotenv` (`dotenv.LoadOptional(".env")`) and `github.com/dustedcodes/go-pkg/config/env`. Key variables include `ENV_NAME`, `LOG_LEVEL`, `APP_NAME`, `APP_VERSION`, `APP_COMMIT`, `APP_BUILT_AT`, `HTTP_PORT`, `PROXY_COUNT`, `TRUSTED_PROXIES`, `PUBLIC_HOST`, `BASE_URL`, `REDIRECT_WWW`, `CDN`, `MAX_REQUEST_SIZE`, `DISQUS_SHORTNAME`, and `SHUTDOWN_DRAIN_DELAY` (see `internal/config/config.go`).
 - **Blog posts**: Stored in `cmd/blog/dist/articles/` as `YYYY_MM_DD-slug.md` with an HTML comment header (`Tags`, `Type`, `Image.URL`, `Image.Width`, `Image.Height`, `Image.Size`, `Image.MimeType`) followed by `# Title` and Markdown (or HTML when `Type: html`).
 - **Templates**: Stored in `cmd/blog/dist/templates/` and rendered via `github.com/dustedcodes/go-pkg/http/htmlview` with hot-reload in non-production environments.
 - **Static assets**: Served and bundled via `github.com/dustedcodes/go-pkg/http/middleware/assets` from `cmd/blog/dist/assets/`. Tailwind input CSS is `cmd/blog/css/input.tw.css`, compiled to `cmd/blog/dist/assets/output.css`.
@@ -99,11 +103,11 @@ Record every package here with its purpose and the invariants that must not regr
 
 | Directory | Purpose | Key Invariants (Do Not Regress) |
 |---|---|---|
-| `cmd/blog` | Application entrypoint, `os.Root` confinement, `go-pkg` middleware stack, graceful shutdown | All disk reads confined via `os.OpenRoot`; production enables HSTS, `firewall.AllowHosts`, and `redirect.ForceHTTPSFromTrusted`; proxy trust is explicit via `TRUSTED_PROXIES` (empty fails closed); HTTP server enforces read/write/idle timeouts and `MaxHeaderBytes`. |
-| `cmd/blog/web` | HTTP route dispatching, HTML view rendering, RSS/Atom feeds, XML sitemap, robots.txt | All routes are read-only (`GET`/`HEAD` only); `/panic` is disabled in production; `Content-Type` is always set before `WriteHeader`; `htmlview.ErrWriteResponse` never triggers a second error write; empty post lists never panic feed handlers; `Handler` is goroutine-safe. |
+| `cmd/blog` | Application entrypoint, `os.Root` confinement, `go-pkg` middleware stack, graceful shutdown | All disk reads confined via `os.OpenRoot`; `/livez` (liveness, always `200`) and `/readyz` (readiness, returning `503` once `serve` calls `readiness.StartDraining` at the start of the shutdown drain, covered end-to-end by `TestServeFlipsReadinessDuringDrain`) run ahead of host/HTTPS/logging middleware; production enables HSTS, `firewall.AllowHosts`, and `redirect.ForceHTTPSFromTrusted`; proxy trust is explicit via `TRUSTED_PROXIES` (empty fails closed); HTTP server enforces read/write/idle timeouts and `MaxHeaderBytes`. |
+| `cmd/blog/web` | HTTP route dispatching, HTML view rendering, RSS/Atom feeds, XML sitemap, robots.txt, JSON `/version` | All routes are read-only (`GET`/`HEAD` only); `/panic` is disabled in production; `/version` returns `application/json` with `Cache-Control: no-store`; `Content-Type` is always set before `WriteHeader`; `htmlview.ErrWriteResponse` never triggers a second error write; empty post lists never panic feed handlers; `Handler` is goroutine-safe. |
 | `cmd/blog/model` | View models and URL builders for HTML templates and feeds | Catalog years and posts are sorted newest-first; `WithOpenGraphImage` only overrides default OG image when `img.Complete()` is true. |
 | `internal/blog` | Markdown/HTML blog post parser and Goldmark/Chroma renderer | Reads exclusively via `fs.FS` (no raw OS path traversal); exact `YYYY_MM_DD-slug.md` slug matching; malformed filenames or metadata never panic; cache `HashCode` uses FIPS-approved SHA-256; `scanner.Err()` is checked. |
-| `internal/config` | Environment variable loading and validation | `Load()` returns an error on any malformed value (`LOG_LEVEL`, `HTTP_PORT`, `PROXY_COUNT`, `TRUSTED_PROXIES`, `REDIRECT_WWW`, `MAX_REQUEST_SIZE`, `SHUTDOWN_DRAIN_DELAY`); `TRUSTED_PROXIES` defaults to empty (fail closed). |
+| `internal/config` | Environment variable loading and validation | `Load()` returns an error on any malformed value (`LOG_LEVEL`, `HTTP_PORT`, `PROXY_COUNT`, `TRUSTED_PROXIES`, `REDIRECT_WWW`, `MAX_REQUEST_SIZE`, `SHUTDOWN_DRAIN_DELAY`, `APP_BUILT_AT`, `APP_COMMIT`); `TRUSTED_PROXIES` defaults to empty (fail closed); `ApplicationCommit` (7–64 hex chars, lowercased) and `ApplicationBuiltAt` (UTC RFC 3339) are never empty — `config` is the single owner of the `"unknown"` fallback. |
 
 ---
 

@@ -196,6 +196,18 @@ jobs:
           ref: ${{ steps.release_tag.outputs.tag }}
           persist-credentials: false
 
+      # Single source of build metadata for both the APP_COMMIT/APP_BUILT_AT runtime
+      # values and the OCI image labels. github.sha is not used because the release job
+      # may have pushed a newer release commit that this job checked out by tag.
+      - name: Resolve build metadata
+        id: build_meta
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse HEAD)"
+          built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+          echo "built_at=${built_at}" >> "${GITHUB_OUTPUT}"
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -210,6 +222,9 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE }}
           tags: |
             type=raw,value=${{ steps.release_tag.outputs.version }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.build_meta.outputs.commit }}
+            org.opencontainers.image.created=${{ steps.build_meta.outputs.built_at }}
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -219,5 +234,7 @@ jobs:
           push: true
           build-args: |
             version=${{ steps.release_tag.outputs.version }}
+            commit=${{ steps.build_meta.outputs.commit }}
+            built_at=${{ steps.build_meta.outputs.built_at }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}

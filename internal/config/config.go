@@ -2,9 +2,11 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +20,11 @@ const (
 	defaultMaxRequestSize    = 4096
 	defaultProdDrainDuration = 5 * time.Second
 	maxTCPPort               = 65535
+	unknownBuildMetadata     = "unknown"
+	minCommitHashLen         = 7  // shortest abbreviated git hash
+	maxCommitHashLen         = 64 // full SHA-256 git object name
+	minBuiltAtYear           = 1970
+	maxBuiltAtYear           = 9999 // largest four-digit year RFC 3339 can represent
 )
 
 // Config holds the runtime configuration for the blog web application.
@@ -26,6 +33,12 @@ type Config struct {
 	LogLevel           slog.Leveler
 	ApplicationName    string
 	ApplicationVersion string
+	// ApplicationCommit is the lowercase git commit hash from APP_COMMIT, the binary's
+	// embedded vcs.revision, or "unknown". It is never empty after Load.
+	ApplicationCommit string
+	// ApplicationBuiltAt is the UTC RFC 3339 build timestamp from APP_BUILT_AT, or
+	// "unknown". It is never empty after Load.
+	ApplicationBuiltAt string
 	HTTPPort           int
 	ProxyCount         int
 	TrustedProxies     []netip.Prefix
@@ -142,11 +155,40 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("invalid SHUTDOWN_DRAIN_DELAY: must not be negative")
 	}
 
+	builtAt := unknownBuildMetadata
+	if rawBuiltAt := env.String("APP_BUILT_AT", ""); rawBuiltAt != "" {
+		parsedBuiltAt, err := time.Parse(time.RFC3339, rawBuiltAt)
+		if err != nil {
+			return nil, errors.New("invalid APP_BUILT_AT: must be an RFC 3339 timestamp")
+		}
+		// Converting to UTC can shift edge-of-range years (e.g. 0000-01-01 with a
+		// positive offset) outside what RFC 3339 can represent, so bound the result.
+		parsedBuiltAt = parsedBuiltAt.UTC()
+		if year := parsedBuiltAt.Year(); year < minBuiltAtYear || year > maxBuiltAtYear {
+			return nil, fmt.Errorf(
+				"invalid APP_BUILT_AT: year must be between %d and %d",
+				minBuiltAtYear, maxBuiltAtYear)
+		}
+		builtAt = parsedBuiltAt.Format(time.RFC3339)
+	}
+
+	commit := defaultCommit()
+	if rawCommit := env.String("APP_COMMIT", ""); rawCommit != "" {
+		if !isCommitHash(rawCommit) {
+			return nil, fmt.Errorf(
+				"invalid APP_COMMIT: must be %d to %d hexadecimal characters",
+				minCommitHashLen, maxCommitHashLen)
+		}
+		commit = strings.ToLower(rawCommit)
+	}
+
 	return &Config{
 		EnvironmentName:    envName,
 		LogLevel:           logLevel,
 		ApplicationName:    env.String("APP_NAME", "dustedcodes"),
 		ApplicationVersion: env.String("APP_VERSION", "0.1.0"),
+		ApplicationCommit:  commit,
+		ApplicationBuiltAt: builtAt,
 		HTTPPort:           httpPort,
 		ProxyCount:         proxyCount,
 		TrustedProxies:     trustedProxies,
@@ -158,4 +200,31 @@ func Load() (*Config, error) {
 		DisqusShortname:    env.String("DISQUS_SHORTNAME", ""),
 		ShutdownDrainDelay: shutdownDrainDelay,
 	}, nil
+}
+
+func defaultCommit() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return unknownBuildMetadata
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs.revision" && setting.Value != "" {
+			return setting.Value
+		}
+	}
+	return unknownBuildMetadata
+}
+
+// isCommitHash reports whether s looks like an abbreviated or full git object name.
+func isCommitHash(s string) bool {
+	if len(s) < minCommitHashLen || len(s) > maxCommitHashLen {
+		return false
+	}
+	for _, c := range []byte(s) {
+		isHex := (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+		if !isHex {
+			return false
+		}
+	}
+	return true
 }

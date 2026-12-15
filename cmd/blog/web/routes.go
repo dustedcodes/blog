@@ -21,24 +21,24 @@ func (h *Handler) panic(
 	panic("boom crash burn")
 }
 
+type versionResponse struct {
+	Version string `json:"version"`
+	Commit  string `json:"commit"`
+	BuiltAt string `json:"built_at"`
+}
+
+// version reports build metadata. Defaulting of missing values is owned by
+// config.Load, so the handler serializes the configured values verbatim.
 func (h *Handler) version(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.writeText(
-		w, r,
-		http.StatusOK,
-		h.config.ApplicationVersion)
-}
-
-func (h *Handler) ping(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
-	h.writeText(
-		w, r,
-		http.StatusOK,
-		"pong")
+	w.Header().Set("Cache-Control", "no-store")
+	h.writeJSON(w, r, versionResponse{
+		Version: h.config.ApplicationVersion,
+		Commit:  h.config.ApplicationCommit,
+		BuiltAt: h.config.ApplicationBuiltAt,
+	})
 }
 
 func (h *Handler) index(

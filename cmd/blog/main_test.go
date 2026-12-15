@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"io"
 	"log/slog"
@@ -27,6 +28,15 @@ import (
 var cssHrefPattern = regexp.MustCompile(`<link rel="stylesheet" href="(/[^"]+\.css)">`)
 
 func newTestApp(t *testing.T, cfg *config.Config) http.Handler {
+	t.Helper()
+	return newTestAppWithReadyCheck(t, cfg, nil)
+}
+
+func newTestAppWithReadyCheck(
+	t *testing.T,
+	cfg *config.Config,
+	readyCheck func(context.Context) error,
+) http.Handler {
 	t.Helper()
 
 	assetsRoot, err := os.OpenRoot("dist/assets")
@@ -61,6 +71,7 @@ func newTestApp(t *testing.T, cfg *config.Config) http.Handler {
 		assetsRoot.FS(),
 		templatesRoot.FS(),
 		articlesRoot.FS(),
+		readyCheck,
 	)
 	if err != nil {
 		t.Fatalf("buildHandler() error: %v", err)
@@ -74,6 +85,8 @@ func newProdConfig() *config.Config {
 		LogLevel:           slog.LevelInfo,
 		ApplicationName:    "dustedcodes",
 		ApplicationVersion: "4.4.0",
+		ApplicationCommit:  "0123456789abcdef0123456789abcdef01234567",
+		ApplicationBuiltAt: "2026-12-15T12:00:00Z",
 		HTTPPort:           8080,
 		ProxyCount:         1,
 		TrustedProxies:     []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")},
@@ -232,21 +245,121 @@ func TestProductionMiddlewareSecurityBoundaries(t *testing.T) {
 
 	app := newTestApp(t, newProdConfig())
 
-	t.Run("healthz liveness probe allows GET and rejects POST", func(t *testing.T) {
+	t.Run("livez liveness probe allows GET and HEAD and rejects POST", func(t *testing.T) {
 		t.Parallel()
 		rec := httptest.NewRecorder()
-		app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/ping", nil))
-		if rec.Code != http.StatusOK || rec.Body.String() != "pong" {
-			t.Fatalf("GET /ping = %d %q, want 200 pong", rec.Code, rec.Body.String())
+		app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/livez", nil))
+		if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
+			t.Fatalf("GET /livez = %d %q, want 200 ok", rec.Code, rec.Body.String())
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+			t.Errorf("GET /livez Content-Type = %q, want text/plain; charset=utf-8", ct)
 		}
 		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-			t.Errorf("GET /ping Cache-Control = %q, want no-store", cc)
+			t.Errorf("GET /livez Cache-Control = %q, want no-store", cc)
+		}
+
+		headRec := httptest.NewRecorder()
+		app.ServeHTTP(headRec, httptest.NewRequest(http.MethodHead, "http://127.0.0.1:8080/livez", nil))
+		if headRec.Code != http.StatusOK || headRec.Body.Len() != 0 {
+			t.Errorf("HEAD /livez = %d len=%d, want 200 empty body", headRec.Code, headRec.Body.Len())
 		}
 
 		postRec := httptest.NewRecorder()
-		app.ServeHTTP(postRec, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/ping", nil))
+		app.ServeHTTP(postRec, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/livez", nil))
 		if postRec.Code != http.StatusMethodNotAllowed {
-			t.Errorf("POST /ping status = %d, want 405", postRec.Code)
+			t.Errorf("POST /livez status = %d, want 405", postRec.Code)
+		}
+		if allow := postRec.Header().Get("Allow"); allow != "GET, HEAD" {
+			t.Errorf("POST /livez Allow = %q, want GET, HEAD", allow)
+		}
+	})
+
+	t.Run("readyz readiness probe reports 200 when ready and 503 while draining", func(t *testing.T) {
+		t.Parallel()
+		// Use the same readiness type that run() wires up, so this test fails if the
+		// shutdown path stops flipping readiness.
+		var ready readiness
+		drainApp := newTestAppWithReadyCheck(t, newProdConfig(), ready.Check)
+
+		rec := httptest.NewRecorder()
+		drainApp.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/readyz", nil))
+		if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
+			t.Fatalf("GET /readyz (ready) = %d %q, want 200 ok", rec.Code, rec.Body.String())
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("GET /readyz Cache-Control = %q, want no-store", cc)
+		}
+
+		postRec := httptest.NewRecorder()
+		drainApp.ServeHTTP(postRec, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/readyz", nil))
+		if postRec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /readyz status = %d, want 405", postRec.Code)
+		}
+
+		ready.StartDraining()
+
+		drainingRec := httptest.NewRecorder()
+		drainApp.ServeHTTP(drainingRec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/readyz", nil))
+		if drainingRec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("GET /readyz (draining) status = %d, want 503", drainingRec.Code)
+		}
+		if cc := drainingRec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("GET /readyz (draining) Cache-Control = %q, want no-store", cc)
+		}
+		if strings.Contains(drainingRec.Body.String(), errShuttingDown.Error()) {
+			t.Error("GET /readyz (draining) must not leak internal check error message")
+		}
+
+		// Liveness probe must stay healthy while draining.
+		liveRec := httptest.NewRecorder()
+		drainApp.ServeHTTP(liveRec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/livez", nil))
+		if liveRec.Code != http.StatusOK || liveRec.Body.String() != "ok" {
+			t.Errorf("GET /livez (draining) = %d %q, want 200 ok", liveRec.Code, liveRec.Body.String())
+		}
+	})
+
+	t.Run("removed /ping endpoint returns 404", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/ping", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET /ping status = %d, want 404", rec.Code)
+		}
+	})
+
+	t.Run("version endpoint returns JSON build metadata with security headers", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/version", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /version status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
+			t.Errorf("GET /version Content-Type = %q, want application/json; charset=utf-8", ct)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("GET /version Cache-Control = %q, want no-store", cc)
+		}
+
+		var payload struct {
+			Version string `json:"version"`
+			Commit  string `json:"commit"`
+			BuiltAt string `json:"built_at"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("json.Unmarshal(/version) error: %v", err)
+		}
+		if payload.Version != "4.4.0" ||
+			payload.Commit != "0123456789abcdef0123456789abcdef01234567" ||
+			payload.BuiltAt != "2026-12-15T12:00:00Z" {
+			t.Errorf("GET /version payload = %+v, want configured metadata", payload)
+		}
+
+		postRec := httptest.NewRecorder()
+		app.ServeHTTP(postRec, newTrustedProdRequest(http.MethodPost, "http://dusted.codes/version", nil))
+		if postRec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /version status = %d, want 405", postRec.Code)
 		}
 	})
 
@@ -391,6 +504,7 @@ func TestBuildHandlerRejectsInvalidProductionHost(t *testing.T) {
 		assetsRoot.FS(),
 		templatesRoot.FS(),
 		articlesRoot.FS(),
+		nil,
 	); err == nil {
 		t.Fatal("buildHandler() with invalid PublicHost succeeded, want error")
 	}

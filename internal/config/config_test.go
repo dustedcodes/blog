@@ -3,6 +3,7 @@ package config_test
 import (
 	"log/slog"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,8 @@ func clearConfigEnv(t *testing.T) {
 		"LOG_LEVEL",
 		"APP_NAME",
 		"APP_VERSION",
+		"APP_COMMIT",
+		"APP_BUILT_AT",
 		"HTTP_PORT",
 		"PROXY_COUNT",
 		"TRUSTED_PROXIES",
@@ -64,6 +67,145 @@ func TestLoadDefaults(t *testing.T) {
 	if got := cfg.AllowedHosts(); len(got) != 1 || got[0] != "dusted.codes" {
 		t.Errorf("AllowedHosts() = %v, want [dusted.codes]", got)
 	}
+	if cfg.ApplicationVersion != "0.1.0" {
+		t.Errorf("ApplicationVersion = %q, want %q", cfg.ApplicationVersion, "0.1.0")
+	}
+	if cfg.ApplicationCommit == "" {
+		t.Error("ApplicationCommit = empty, want non-empty default")
+	}
+	if cfg.ApplicationBuiltAt != "unknown" {
+		t.Errorf("ApplicationBuiltAt = %q, want %q", cfg.ApplicationBuiltAt, "unknown")
+	}
+}
+
+func TestLoadBuildMetadata(t *testing.T) {
+	clearConfigEnv(t)
+
+	const wantSHA = "0123456789abcdef0123456789abcdef01234567"
+	t.Setenv("APP_VERSION", "4.5.0")
+	t.Setenv("APP_COMMIT", wantSHA)
+	t.Setenv("APP_BUILT_AT", "2026-12-15T14:09:33+02:00")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load() unexpected error: %v", err)
+	}
+
+	if cfg.ApplicationVersion != "4.5.0" {
+		t.Errorf("ApplicationVersion = %q, want %q", cfg.ApplicationVersion, "4.5.0")
+	}
+	if cfg.ApplicationCommit != wantSHA {
+		t.Errorf("ApplicationCommit = %q, want %q", cfg.ApplicationCommit, wantSHA)
+	}
+	if cfg.ApplicationBuiltAt != "2026-12-15T12:09:33Z" {
+		t.Errorf("ApplicationBuiltAt = %q, want %q", cfg.ApplicationBuiltAt, "2026-12-15T12:09:33Z")
+	}
+}
+
+func TestLoadBuildMetadataNormalization(t *testing.T) {
+	tests := []struct {
+		name       string
+		commit     string
+		builtAt    string
+		wantCommit string // empty means "any non-empty value" (falls back to vcs.revision or unknown)
+		wantBuilt  string
+	}{
+		{
+			name:      "unset values never surface as empty",
+			wantBuilt: "unknown",
+		},
+		{
+			// Docker sets ENV APP_COMMIT="" / APP_BUILT_AT="" when no build arg is passed.
+			name:      "whitespace-only values are treated as unset",
+			commit:    "   ",
+			builtAt:   "\t",
+			wantBuilt: "unknown",
+		},
+		{
+			name:       "uppercase commit is normalized to lowercase",
+			commit:     "ABCDEF0",
+			builtAt:    "2026-12-15T12:00:00Z",
+			wantCommit: "abcdef0",
+			wantBuilt:  "2026-12-15T12:00:00Z",
+		},
+		{
+			name:       "surrounding whitespace is trimmed",
+			commit:     " 0123456789abcdef0123456789abcdef01234567 ",
+			wantCommit: "0123456789abcdef0123456789abcdef01234567",
+			wantBuilt:  "unknown",
+		},
+		{
+			name:       "SHA-256 object name is accepted",
+			commit:     strings.Repeat("a", 64),
+			wantCommit: strings.Repeat("a", 64),
+			wantBuilt:  "unknown",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("APP_COMMIT", tc.commit)
+			t.Setenv("APP_BUILT_AT", tc.builtAt)
+
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("Load() unexpected error: %v", err)
+			}
+			if tc.wantCommit != "" && cfg.ApplicationCommit != tc.wantCommit {
+				t.Errorf("ApplicationCommit = %q, want %q", cfg.ApplicationCommit, tc.wantCommit)
+			}
+			if cfg.ApplicationCommit == "" {
+				t.Error("ApplicationCommit = empty, want non-empty")
+			}
+			if cfg.ApplicationBuiltAt != tc.wantBuilt {
+				t.Errorf("ApplicationBuiltAt = %q, want %q", cfg.ApplicationBuiltAt, tc.wantBuilt)
+			}
+			if cfg.ApplicationVersion == "" {
+				t.Error("ApplicationVersion = empty, want non-empty")
+			}
+		})
+	}
+}
+
+func FuzzLoadBuildMetadata(f *testing.F) {
+	for _, seed := range [][2]string{
+		{"0123456789abcdef0123456789abcdef01234567", "2026-12-15T12:00:00Z"},
+		{"ABCDEF0", "2026-12-15T14:09:33+02:00"},
+		{"", ""},
+		{"abc", "yesterday"},
+		{"0123456789abcdeg", "2026-13-45T99:99:99Z"},
+		{"<script>alert(1)</script>", "\x00"},
+	} {
+		f.Add(seed[0], seed[1])
+	}
+
+	f.Fuzz(func(t *testing.T, commit, builtAt string) {
+		if strings.ContainsRune(commit, 0) || strings.ContainsRune(builtAt, 0) {
+			t.Skip("environment variables cannot contain NUL bytes")
+		}
+		clearConfigEnv(t)
+		t.Setenv("APP_COMMIT", commit)
+		t.Setenv("APP_BUILT_AT", builtAt)
+
+		cfg, err := config.Load()
+		if err != nil {
+			return
+		}
+		if cfg.ApplicationCommit == "" || cfg.ApplicationBuiltAt == "" {
+			t.Fatalf("Load() returned empty build metadata: commit=%q built_at=%q",
+				cfg.ApplicationCommit, cfg.ApplicationBuiltAt)
+		}
+		if cfg.ApplicationCommit != strings.ToLower(cfg.ApplicationCommit) {
+			t.Fatalf("ApplicationCommit = %q, want lowercase", cfg.ApplicationCommit)
+		}
+		if cfg.ApplicationBuiltAt != "unknown" {
+			parsed, err := time.Parse(time.RFC3339, cfg.ApplicationBuiltAt)
+			if err != nil || parsed.Location() != time.UTC {
+				t.Fatalf("ApplicationBuiltAt = %q, want UTC RFC 3339", cfg.ApplicationBuiltAt)
+			}
+		}
+	})
 }
 
 func TestLoadProduction(t *testing.T) {
@@ -142,6 +284,15 @@ func TestLoadValidationErrors(t *testing.T) {
 		{name: "negative max request size", key: "MAX_REQUEST_SIZE", val: "-5"},
 		{name: "invalid drain delay", key: "SHUTDOWN_DRAIN_DELAY", val: "forever"},
 		{name: "negative drain delay", key: "SHUTDOWN_DRAIN_DELAY", val: "-1s"},
+		{name: "invalid built_at timestamp", key: "APP_BUILT_AT", val: "not-a-timestamp"},
+		{name: "built_at shifts to negative year in UTC", key: "APP_BUILT_AT", val: "0000-01-01T00:00:00+00:10"},
+		{name: "built_at before unix epoch", key: "APP_BUILT_AT", val: "1969-12-31T23:59:59Z"},
+		{name: "built_at past year 9999 in UTC", key: "APP_BUILT_AT", val: "9999-12-31T23:59:59-01:00"},
+		{name: "commit too short", key: "APP_COMMIT", val: "abc123"},
+		{name: "commit too long", key: "APP_COMMIT", val: strings.Repeat("a", 65)},
+		{name: "commit not hex", key: "APP_COMMIT", val: "0123456789abcdeg"},
+		{name: "commit with markup", key: "APP_COMMIT", val: "<script>alert(1)</script>"},
+		{name: "commit with newline", key: "APP_COMMIT", val: "abcdef0\nlevel=ERROR"},
 	}
 
 	for _, tc := range tests {

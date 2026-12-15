@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -49,6 +50,24 @@ func (h *Handler) writeText(w http.ResponseWriter, r *http.Request, statusCode i
 	if _, err := fmt.Fprint(w, text); err != nil && !errors.Is(err, http.ErrBodyNotAllowed) {
 		slogctx.Error(r.Context(),
 			"Failed to write text/plain response.",
+			slog.Any("error", err))
+	}
+}
+
+func (h *Handler) writeJSON(w http.ResponseWriter, r *http.Request, v any) {
+	data, err := json.Marshal(v)
+	if h.handleErr(w, r, err) {
+		return
+	}
+	data = append(data, '\n')
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	if _, err := w.Write(data); err != nil && !errors.Is(err, http.ErrBodyNotAllowed) {
+		slogctx.Error(r.Context(),
+			"Failed to write JSON response.",
 			slog.Any("error", err))
 	}
 }

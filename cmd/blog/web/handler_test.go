@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"io/fs"
@@ -93,6 +94,8 @@ func newFixtureHandler(t *testing.T, envName string, articlesFS fs.FS) (*web.Han
 		EnvironmentName:    envName,
 		ApplicationName:    "dustedcodes",
 		ApplicationVersion: "4.4.0",
+		ApplicationCommit:  "0123456789abcdef0123456789abcdef01234567",
+		ApplicationBuiltAt: "2026-12-15T12:00:00Z",
 		PublicHost:         "dusted.codes",
 		BaseURL:            "https://dusted.codes",
 		CDN:                "https://cdn.dusted.codes",
@@ -172,16 +175,11 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantSubstrings:   []string{"<title>About</title>"},
 		},
 		{
-			name:            "version",
-			path:            "/version",
-			wantContentType: "text/plain; charset=utf-8",
-			wantSubstrings:  []string{"4.4.0"},
-		},
-		{
-			name:            "ping",
-			path:            "/ping",
-			wantContentType: "text/plain; charset=utf-8",
-			wantSubstrings:  []string{"pong"},
+			name:             "version",
+			path:             "/version",
+			wantContentType:  "application/json; charset=utf-8",
+			wantCacheControl: "no-store",
+			wantSubstrings:   []string{`"version":"4.4.0"`, `"commit":"0123456789abcdef0123456789abcdef01234567"`, `"built_at":"2026-12-15T12:00:00Z"`},
 		},
 		{
 			name:            "robots.txt",
@@ -247,6 +245,60 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 	if idxNewest == -1 || idxMiddle == -1 || idxNewest >= idxMiddle {
 		t.Errorf("expected newest post (%d) before middle post (%d) in 2025", idxNewest, idxMiddle)
 	}
+}
+
+func TestVersionEndpoint(t *testing.T) {
+	t.Parallel()
+
+	t.Run("returns configured JSON metadata", func(t *testing.T) {
+		t.Parallel()
+		h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/version", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /version status = %d, want 200", rec.Code)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+			t.Errorf("Content-Type = %q, want application/json; charset=utf-8", got)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("Cache-Control = %q, want no-store", got)
+		}
+
+		var got map[string]string
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatalf("json.Unmarshal(/version) error: %v", err)
+		}
+		want := map[string]string{
+			"version":  "4.4.0",
+			"commit":   "0123456789abcdef0123456789abcdef01234567",
+			"built_at": "2026-12-15T12:00:00Z",
+		}
+		if len(got) != len(want) {
+			t.Fatalf("JSON key count = %d (%v), want %d (%v)", len(got), got, len(want), want)
+		}
+		for k, wantVal := range want {
+			if got[k] != wantVal {
+				t.Errorf("JSON[%q] = %q, want %q", k, got[k], wantVal)
+			}
+		}
+
+		headRec := httptest.NewRecorder()
+		h.ServeHTTP(headRec, httptest.NewRequest(http.MethodHead, "/version", nil))
+		if headRec.Code != http.StatusOK {
+			t.Errorf("HEAD /version status = %d, want 200", headRec.Code)
+		}
+		if headRec.Header().Get("Content-Type") != "application/json; charset=utf-8" {
+			t.Errorf("HEAD /version Content-Type = %q", headRec.Header().Get("Content-Type"))
+		}
+		if headRec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("HEAD /version Cache-Control = %q", headRec.Header().Get("Cache-Control"))
+		}
+		if headRec.Body.Len() != 0 {
+			t.Errorf("HEAD /version body length = %d, want 0", headRec.Body.Len())
+		}
+	})
 }
 
 func TestDynamicBlogPostEndpoints(t *testing.T) {
@@ -328,6 +380,7 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		t.Parallel()
 		for _, badPath := range []string{
 			"/does-not-exist",
+			"/ping",     // removed in favor of /livez and /readyz middleware
 			"/web-apps", // suffix of testing-go-web-apps must NOT match
 			"/nested/unknown/path",
 			"/tagged", // missing tag segment
@@ -586,6 +639,7 @@ func TestLegacyRedirectsAndMethodEnforcement(t *testing.T) {
 
 	routes := []string{
 		"/",
+		"/version",
 		"/blog",
 		"/tagged/go",
 		"/testing-go-web-apps",
@@ -771,6 +825,7 @@ func TestHandlerConcurrency(t *testing.T) {
 	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
 	paths := []string{
 		"/",
+		"/version",
 		"/blog",
 		"/tagged/go",
 		"/testing-go-web-apps",
