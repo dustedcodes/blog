@@ -1,0 +1,26 @@
+from_latest_tag = true
+ignore_merge_commits = true
+tag_prefix = "v"
+branch_whitelist = ["master", "main"]
+skip_ci = "[skip ci]"
+
+[changelog]
+path = "RELEASE_NOTES.md"
+template = "remote"
+remote = "github.com"
+repository = "blog"
+owner = "dustedcodes"
+
+[commit_types]
+feat = { changelog_title = "Features", bump_minor = true }
+fix = { changelog_title = "Bug Fixes", bump_patch = true }
+security = { changelog_title = "Security", bump_patch = true }
+perf = { changelog_title = "Performance Improvements", bump_patch = true }
+revert = { changelog_title = "Reverts", bump_patch = true }
+refactor = { changelog_title = "Refactoring" }
+docs = { changelog_title = "Documentation" }
+chore = { omit_from_changelog = true }
+ci = { omit_from_changelog = true }
+test = { omit_from_changelog = true }
+build = { omit_from_changelog = true }
+style = { omit_from_changelog = true }

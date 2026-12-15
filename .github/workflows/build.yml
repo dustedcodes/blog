@@ -1,34 +1,173 @@
-name: Build, Test and Deploy
+name: CI
+
 on:
   push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  schedule:
+    # Weekly vulnerability and dependency health check (Mondays 06:00 UTC)
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && github.ref_type != 'tag' }}
 
 jobs:
-  build:
-    name: Build and Test
+  test:
+    name: Build & Test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version-file: 'go.mod'
-      - name: Build Go projects
+          go-version-file: go.mod
+          cache: true
+      - name: Verify modules
+        run: go mod verify
+      - name: Build
         run: go build ./...
-      - name: Test Go projects
-        run: go test ./...
-      - name: Lint
-        uses: golangci/golangci-lint-action@v8
-        with:
-          version: latest
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -count=1 -cover ./...
+      - name: Test (FIPS 140-only mode)
+        env:
+          GODEBUG: fips140=only
+        run: go test -count=1 ./...
       - name: Build CSS for web
         run: |
-          npm install
+          npm ci
           npm run build-css
+
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.16
+      - name: Check formatting
+        run: golangci-lint fmt --diff
+
+  vulncheck:
+    name: Vulnerability Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run govulncheck
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1
+        with:
+          # Read the Go version from go.mod like the other jobs. go-version-input must be
+          # cleared because actions/setup-go gives it precedence over go-version-file.
+          go-version-input: ''
+          go-version-file: go.mod
+          go-package: ./...
+
+  commit-check:
+    name: Commit Conventions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Cocogitto
+        uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+        with:
+          install-only: true
+      - name: Verify Conventional Commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r sha; do
+            msg="$(git log -1 --format=%B "$sha")"
+            if ! cog verify "$msg"; then
+              echo "::error::Commit $sha does not follow Conventional Commits"
+              failed=1
+            fi
+          done < <(git log --no-merges --format=%H "${BASE_SHA}..${HEAD_SHA}")
+          exit "$failed"
+
+  release:
+    name: Release
+    needs: [test, lint, vulncheck]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref_type == 'branch' &&
+      github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Install Cocogitto
+        uses: cocogitto/cocogitto-action@52d0023b4396897f1815648e553db2ab8d782f3a # v4.2.0
+        with:
+          install-only: true
+      - name: Bump version, update RELEASE_NOTES.md, and push tag
+        id: bump
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+
+          BEFORE_SHA="$(git rev-parse HEAD)"
+          cog bump --auto --skip-ci
+          AFTER_SHA="$(git rev-parse HEAD)"
+
+          if [ "${BEFORE_SHA}" = "${AFTER_SHA}" ]; then
+            echo "No release needed."
+            echo "tag=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          TAG="$(git describe --tags --exact-match HEAD)"
+          git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "${TAG}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
   deploy:
     name: Build Docker Image and Deploy
-    needs: build
-    if: github.ref_type == 'tag'
+    needs: [test, lint, vulncheck, release]
+    if: >-
+      always() &&
+      needs.test.result == 'success' &&
+      needs.lint.result == 'success' &&
+      needs.vulncheck.result == 'success' &&
+      (
+        (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')) ||
+        (needs.release.result == 'success' && needs.release.outputs.tag != '')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -36,36 +175,49 @@ jobs:
       attestations: write
       id-token: write
     env:
-      GITHUB_SHA: ${{ github.sha }}
       IMAGE: blog
       REGISTRY: ghcr.io
-
     steps:
+      - name: Resolve release version
+        id: release_tag
+        env:
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-${REF_NAME}}"
+          version="${tag#v}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.release_tag.outputs.tag }}
+          persist-credentials: false
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract metadata
-        if: startsWith(github.ref, 'refs/tags')
         id: metadata
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE }}
           tags: |
-            type=match,pattern=v(.*),group=1
+            type=raw,value=${{ steps.release_tag.outputs.version }}
 
       - name: Build and push
-        if: startsWith(github.ref, 'refs/tags')
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           file: Dockerfile
           context: .
           push: true
+          build-args: |
+            version=${{ steps.release_tag.outputs.version }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}

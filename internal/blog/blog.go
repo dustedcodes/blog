@@ -1,16 +1,17 @@
+// Package blog reads, parses, and renders Markdown and HTML blog posts from an fs.FS.
 package blog
 
 import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha1" //nolint: gosec // used for cache invalidation
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
-	"os"
-	"path/filepath"
+	"io/fs"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -26,11 +27,19 @@ import (
 )
 
 const (
+	// DefaultBlogPostPath is the default directory containing Markdown blog posts.
 	DefaultBlogPostPath = "dist/articles"
+
+	// maxScannerTokenBytes caps the maximum line length when scanning a blog post.
+	maxScannerTokenBytes = 1 << 20 // 1 MiB
 )
 
 var (
+	// ErrBlogPostNotFound is returned when a requested blog post ID does not exist.
 	ErrBlogPostNotFound = errors.New("blog post not found")
+
+	// ErrNilFS is returned when a nil fs.FS is passed to ReadPost or ReadPosts.
+	ErrNilFS = errors.New("blog post filesystem must not be nil")
 
 	syntaxStyle = chroma.MustNewStyle(
 		"custom",
@@ -67,6 +76,7 @@ var (
 		})
 )
 
+// OpenGraphImage holds Open Graph metadata for a blog post's preview image.
 type OpenGraphImage struct {
 	URL      string
 	Width    int
@@ -75,6 +85,7 @@ type OpenGraphImage struct {
 	MimeType string
 }
 
+// Complete reports whether all required Open Graph image fields are populated.
 func (img OpenGraphImage) Complete() bool {
 	return len(img.URL) > 0 &&
 		img.Width > 0 &&
@@ -83,6 +94,7 @@ func (img OpenGraphImage) Complete() bool {
 		len(img.MimeType) > 0
 }
 
+// Post represents a parsed and rendered blog post.
 type Post struct {
 	ID             string
 	Title          string
@@ -90,17 +102,16 @@ type Post struct {
 	Tags           []string
 	HashCode       string
 	OpenGraphImage OpenGraphImage
-	content        string
-	isHTML         bool
 	HTML           template.HTML
 }
 
+// Year returns the publication year of the blog post.
 func (p *Post) Year() int {
 	return p.PublishDate.Year()
 }
 
 func computeTemplate(markdown string) (template.HTML, error) {
-	parser := goldmark.New(
+	md := goldmark.New(
 		goldmark.WithExtensions(
 			extension.Table,
 			extension.Strikethrough,
@@ -115,40 +126,38 @@ func computeTemplate(markdown string) (template.HTML, error) {
 		),
 		goldmark.WithRendererOptions(
 			html.WithUnsafe(),
-		), goldmark.WithParserOptions(
+		),
+		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(),
-		))
+		),
+	)
 
 	var buf bytes.Buffer
-	err := parser.Convert([]byte(markdown), &buf)
-	if err != nil {
-		return template.HTML(""),
-			fmt.Errorf("error converting Markdown into HTML: %w", err)
+	if err := md.Convert([]byte(markdown), &buf); err != nil {
+		return template.HTML(""), fmt.Errorf("error converting Markdown into HTML: %w", err)
 	}
 
-	//nolint: gosec // string was already escaped before
-	return template.HTML(buf.Bytes()), nil
+	//nolint:gosec // Trusted author-controlled Markdown rendered at startup with goldmark.
+	return template.HTML(buf.String()), nil
 }
 
 func parsePost(
 	blogPostID string,
 	publishDate time.Time,
 	buffer []byte,
-) (
-	*Post,
-	error,
-) {
-	bufferWithoutBOM := bytes.TrimLeft(buffer, "\xef\xbb\xbf")
+) (*Post, error) {
+	bufferWithoutBOM := bytes.TrimPrefix(buffer, []byte("\xef\xbb\xbf"))
 
 	var metadata []string
 	var title string
 
-	body := strings.Builder{}
+	var body strings.Builder
 
 	readMeta := false
 	readBody := false
 
 	scanner := bufio.NewScanner(bytes.NewReader(bufferWithoutBOM))
+	scanner.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxScannerTokenBytes)
 	scanner.Split(bufio.ScanLines)
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -156,25 +165,30 @@ func parsePost(
 		if strings.HasPrefix(line, "<!--") {
 			readMeta = true
 			continue
-		} else if strings.HasPrefix(line, "-->") {
+		}
+		if strings.HasPrefix(line, "-->") {
 			readMeta = false
 			readBody = true
 			continue
 		}
 
-		if readMeta {
+		switch {
+		case readMeta:
 			metadata = append(metadata, line)
-		} else if strings.TrimSpace(line) == "" && body.Len() == 0 {
+		case strings.TrimSpace(line) == "" && body.Len() == 0:
 			continue
-		} else if strings.HasPrefix(line, "# ") && body.Len() == 0 {
+		case strings.HasPrefix(line, "# ") && body.Len() == 0:
 			title = strings.TrimSpace(strings.TrimPrefix(line, "# "))
-		} else if readBody {
+		case readBody:
 			body.WriteString(line)
 			body.WriteString("\n")
 		}
 	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("error scanning blog post: %w", err)
+	}
 
-	if len(title) == 0 {
+	if title == "" {
 		return nil, errors.New("blog post title is missing")
 	}
 
@@ -185,48 +199,50 @@ func parsePost(
 	var ogImage OpenGraphImage
 
 	for _, meta := range metadata {
-		metaParts := strings.SplitN(meta, ":", 2)
-		key := strings.ToLower(strings.TrimSpace(metaParts[0]))
+		trimmed := strings.TrimSpace(meta)
+		if trimmed == "" {
+			continue
+		}
+		rawKey, rawVal, ok := strings.Cut(trimmed, ":")
+		if !ok {
+			return nil, fmt.Errorf("malformed blog post metadata line: %q", trimmed)
+		}
+		key := strings.ToLower(strings.TrimSpace(rawKey))
+		val := strings.TrimSpace(rawVal)
 
 		switch key {
 		case "tags":
-			tags = strings.Split(strings.TrimSpace(metaParts[1]), " ")
+			tags = strings.Fields(val)
 		case "type":
-			isHTML = strings.ToLower(strings.TrimSpace(metaParts[1])) == "html"
+			isHTML = strings.EqualFold(val, "html")
 		case "image.url":
-			ogImage.URL = strings.TrimSpace(metaParts[1])
+			ogImage.URL = val
 		case "image.width":
-			width, err := strconv.Atoi(strings.TrimSpace(metaParts[1]))
-			if err == nil {
+			if width, err := strconv.Atoi(val); err == nil {
 				ogImage.Width = width
 			}
 		case "image.height":
-			height, err := strconv.Atoi(strings.TrimSpace(metaParts[1]))
-			if err == nil {
+			if height, err := strconv.Atoi(val); err == nil {
 				ogImage.Height = height
 			}
 		case "image.size":
-			size, err := strconv.Atoi(strings.TrimSpace(metaParts[1]))
-			if err == nil {
+			if size, err := strconv.Atoi(val); err == nil {
 				ogImage.Size = size
 			}
 		case "image.mimetype":
-			ogImage.MimeType = strings.TrimSpace(metaParts[1])
+			ogImage.MimeType = val
 		default:
 			return nil, fmt.Errorf("unknown blog post metadata key: %s", key)
 		}
 	}
 
-	valueToHash := strings.Builder{}
-	valueToHash.WriteString(title + content + publishDate.String())
-
+	hash := sha256.New()
+	hash.Write([]byte(title))
+	hash.Write([]byte(content))
+	hash.Write([]byte(publishDate.String()))
 	for _, tag := range tags {
-		valueToHash.WriteString(tag)
+		hash.Write([]byte(tag))
 	}
-
-	//nolint: gosec // hash used for caching, not security
-	hash := sha1.New()
-	hash.Write([]byte(valueToHash.String()))
 	hashCode := hex.EncodeToString(hash.Sum(nil))
 
 	blogPost := &Post{
@@ -236,134 +252,151 @@ func parsePost(
 		Tags:           tags,
 		HashCode:       hashCode,
 		OpenGraphImage: ogImage,
-		content:        content,
-		isHTML:         isHTML,
 	}
 
 	if isHTML {
-		//nolint: gosec // This is safe content
+		//nolint:gosec // Trusted author-controlled HTML blog post content from disk.
 		blogPost.HTML = template.HTML(content)
 	} else {
-		html, err := computeTemplate(content)
+		renderedHTML, err := computeTemplate(content)
 		if err != nil {
 			return nil, fmt.Errorf("error computing template: %w", err)
 		}
-
-		blogPost.HTML = html
+		blogPost.HTML = renderedHTML
 	}
 
 	return blogPost, nil
 }
 
-func ReadPost(ctx context.Context, basePath string, blogPostID string) (*Post, error) {
-	blogPostsBasePath := filepath.Clean(basePath)
-
-	files, err := os.ReadDir(blogPostsBasePath)
+// parseFileName splits a "YYYY_MM_DD-slug.md" file name into its publish date and slug.
+func parseFileName(fileName string) (time.Time, string, error) {
+	stem, ok := strings.CutSuffix(fileName, ".md")
+	if !ok {
+		return time.Time{}, "", fmt.Errorf("file %q does not have .md suffix", fileName)
+	}
+	datePart, slug, ok := strings.Cut(stem, "-")
+	if !ok || slug == "" {
+		return time.Time{}, "", fmt.Errorf("file %q does not match YYYY_MM_DD-slug.md", fileName)
+	}
+	publishDate, err := time.Parse("2006_01_02", datePart)
 	if err != nil {
-		return nil, fmt.Errorf("error reading files from directory '%s': %w",
-			blogPostsBasePath,
-			err)
+		return time.Time{}, "", fmt.Errorf("error parsing date from file %q: %w", fileName, err)
+	}
+	return publishDate, slug, nil
+}
+
+// ReadPost loads and parses a single blog post matching blogPostID from fsys.
+func ReadPost(ctx context.Context, fsys fs.FS, blogPostID string) (*Post, error) {
+	if fsys == nil {
+		return nil, ErrNilFS
+	}
+	if blogPostID == "" || strings.ContainsAny(blogPostID, `/\`) {
+		slogctx.Warn(ctx, "Blog post not found.", slog.String("blogPostID", blogPostID))
+		return nil, ErrBlogPostNotFound
 	}
 
-	fileName := ""
+	files, err := fs.ReadDir(fsys, ".")
+	if err != nil {
+		return nil, fmt.Errorf("error reading blog post directory: %w", err)
+	}
+
+	var (
+		fileName    string
+		publishDate time.Time
+	)
 	for _, f := range files {
+		if f.IsDir() {
+			continue
+		}
 		name := f.Name()
-		if strings.HasSuffix(name, blogPostID+".md") {
+		parsedDate, slug, parseErr := parseFileName(name)
+		if parseErr != nil {
+			continue
+		}
+		if slug == blogPostID {
 			fileName = name
+			publishDate = parsedDate
 			break
 		}
 	}
 
-	if len(fileName) == 0 {
-		slogctx.GetLogger(ctx).Warn("Blog post not found.", "blogPostID", blogPostID)
+	if fileName == "" {
+		slogctx.Warn(ctx, "Blog post not found.", slog.String("blogPostID", blogPostID))
 		return nil, ErrBlogPostNotFound
 	}
 
-	fileNameParts := strings.SplitN(fileName, "-", 2)
-
-	publishDate, err := time.Parse("2006_01_02", fileNameParts[0])
+	fileBuffer, err := fs.ReadFile(fsys, fileName)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing date from file '%s': %w", fileName, err)
-	}
-
-	blogPostPath := filepath.Clean(filepath.Join(blogPostsBasePath, fileName))
-	if !strings.HasPrefix(blogPostPath, blogPostsBasePath) {
-		return nil, fmt.Errorf("invalid path to blog post: %s", blogPostPath)
-	}
-
-	fileBuffer, err := os.ReadFile(blogPostPath)
-	if err != nil {
-		return nil, fmt.Errorf("error reading blog post file: %w", err)
+		return nil, fmt.Errorf("error reading blog post file %q: %w", fileName, err)
 	}
 
 	blogPost, err := parsePost(blogPostID, publishDate, fileBuffer)
 	if err != nil {
-		return nil, fmt.Errorf("error parsing blog post '%s': %w", fileName, err)
+		return nil, fmt.Errorf("error parsing blog post %q: %w", fileName, err)
 	}
 
 	return blogPost, nil
 }
 
-func ReadPosts(ctx context.Context, basePath string) ([]*Post, error) {
-	files, err := os.ReadDir(basePath)
-	if err != nil {
-		return nil, fmt.Errorf("error reading files from directory '%s': %w", basePath, err)
+// ReadPosts loads and parses all valid Markdown blog posts from fsys.
+func ReadPosts(ctx context.Context, fsys fs.FS) ([]*Post, error) {
+	if fsys == nil {
+		return nil, ErrNilFS
 	}
 
-	blogPosts := []*Post{}
-	logger := slogctx.GetLogger(ctx)
+	files, err := fs.ReadDir(fsys, ".")
+	if err != nil {
+		return nil, fmt.Errorf("error reading blog post directory: %w", err)
+	}
+
+	blogPosts := make([]*Post, 0, len(files))
 
 	for _, f := range files {
 		fileName := f.Name()
 		if f.IsDir() {
-			logger.Warn("Cannot read blog post because it is a directory.",
-				"filename", fileName)
+			slogctx.Warn(ctx, "Cannot read blog post because it is a directory.",
+				slog.String("filename", fileName))
 			continue
 		}
 
 		if !strings.HasSuffix(fileName, ".md") {
-			logger.Warn("Skipping file because it doesn't appear to be a Markdown file.",
-				"filename", fileName)
+			slogctx.Warn(ctx, "Skipping file because it doesn't appear to be a Markdown file.",
+				slog.String("filename", fileName))
 			continue
 		}
 
-		fileNameParts := strings.SplitN(fileName, "-", 2)
-		blogPostID := strings.TrimSuffix(fileNameParts[1], ".md")
-
-		publishDate, err := time.Parse("2006_01_02", fileNameParts[0])
+		publishDate, blogPostID, err := parseFileName(fileName)
 		if err != nil {
-			logger.Error("An error occurred when parsing the blog post's date.", "error", err)
+			slogctx.Error(ctx, "Skipping blog post with invalid file name.",
+				slog.String("filename", fileName),
+				slog.Any("error", err))
 			continue
 		}
 
-		blogPostPath := filepath.Clean(filepath.Join(basePath, fileName))
-		if !strings.HasPrefix(blogPostPath, basePath) {
-			logger.Error("Invalid path to blog post.", "path", blogPostPath)
-			continue
-		}
-
-		fileBuffer, err := os.ReadFile(blogPostPath)
+		fileBuffer, err := fs.ReadFile(fsys, fileName)
 		if err != nil {
-			logger.Error("An error occurred when reading a .md file from disk.", "error", err)
+			slogctx.Error(ctx, "An error occurred when reading a .md file from disk.",
+				slog.String("filename", fileName),
+				slog.Any("error", err))
 			continue
 		}
 
 		blogPost, err := parsePost(blogPostID, publishDate, fileBuffer)
 		if err != nil {
-			logger.Error("Skipping blog post because of parsing error.",
-				"filename", fileName,
-				"error", err)
+			slogctx.Error(ctx, "Skipping blog post because of parsing error.",
+				slog.String("filename", fileName),
+				slog.Any("error", err))
 			continue
 		}
 
 		blogPosts = append(blogPosts, blogPost)
 
-		logger.Debug("Successfully parsed blog post.",
-			"filename", fileName)
+		slogctx.Debug(ctx, "Successfully parsed blog post.",
+			slog.String("filename", fileName))
 	}
 
-	logger.Info("Finished parsing blog posts.",
-		"count", len(blogPosts))
+	slogctx.Info(ctx, "Finished parsing blog posts.",
+		slog.Int("count", len(blogPosts)))
 
 	return blogPosts, nil
 }

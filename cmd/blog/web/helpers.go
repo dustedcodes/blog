@@ -1,25 +1,26 @@
 package web
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
-	"runtime/debug"
 	"time"
+
+	"github.com/dustedcodes/go-pkg/http/htmlview"
+	"github.com/dustedcodes/go-pkg/logging/slogctx"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
-	"github.com/dustedcodes/go-pkg/logging/slogctx"
 )
 
-var (
-	defaultOpenGraphImage = blog.OpenGraphImage{
-		URL:      "https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg",
-		Width:    1200,
-		Height:   630,
-		Size:     1200 * 630,
-		MimeType: "image/jpeg",
-	}
-)
+var defaultOpenGraphImage = blog.OpenGraphImage{
+	URL:      "https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg",
+	Width:    1200,
+	Height:   630,
+	Size:     1200 * 630,
+	MimeType: "image/jpeg",
+}
 
 func (h *Handler) getURLs(r *http.Request) *model.URLs {
 	return &model.URLs{
@@ -45,12 +46,21 @@ func (h *Handler) newBaseModel(r *http.Request) model.Base {
 func (h *Handler) writeText(w http.ResponseWriter, r *http.Request, statusCode int, text string) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(statusCode)
-	_, err := fmt.Fprint(w, text)
-	if err != nil {
-		slogctx.GetLogger(r.Context()).Error(
+	if _, err := fmt.Fprint(w, text); err != nil && !errors.Is(err, http.ErrBodyNotAllowed) {
+		slogctx.Error(r.Context(),
 			"Failed to write text/plain response.",
-			"error", err,
-			"response", text)
+			slog.Any("error", err))
+	}
+}
+
+func (h *Handler) writeXML(w http.ResponseWriter, r *http.Request, contentType string, data []byte) {
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(data); err != nil && !errors.Is(err, http.ErrBodyNotAllowed) {
+		slogctx.Error(r.Context(),
+			"Failed to write XML response.",
+			slog.String("content_type", contentType),
+			slog.Any("error", err))
 	}
 }
 
@@ -71,17 +81,19 @@ func (h *Handler) renderView(
 	viewKey string,
 	viewModel any,
 ) {
-	err := h.viewWriter.WriteView(
+	err := h.viewRenderer.WriteView(
 		w,
 		statusCode,
 		viewKey,
 		viewModel)
 	if err != nil {
-		slogctx.GetLogger(r.Context()).Error(
+		slogctx.Error(r.Context(),
 			"Failed to write html view response.",
-			"error", err,
-			"view", viewKey)
-		h.internalError(w, r)
+			slog.Any("error", err),
+			slog.String("view", viewKey))
+		if !errors.Is(err, htmlview.ErrWriteResponse) {
+			h.internalError(w, r)
+		}
 	}
 }
 
@@ -93,9 +105,9 @@ func (h *Handler) handleErr(
 	if err == nil {
 		return false
 	}
-	slogctx.GetLogger(r.Context()).Error(
+	slogctx.Error(r.Context(),
 		"An unexpected error occurred.",
-		"error", err)
+		slog.Any("error", err))
 	h.internalError(w, r)
 	return true
 }
@@ -117,17 +129,15 @@ func (h *Handler) setCacheDirective(
 	eTag string,
 ) {
 	cacheDirective := fmt.Sprintf("public, max-age=%d", cacheDuration)
-	w.Header().Add("Cache-Control", cacheDirective)
-	w.Header().Add("ETag", fmt.Sprintf("\"%s\"", eTag))
+	w.Header().Set("Cache-Control", cacheDirective)
+	w.Header().Set("ETag", fmt.Sprintf("%q", eTag))
 }
 
-func (h *Handler) Recover(recovered any) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		err := fmt.Errorf("panic: %+v", recovered)
-		slogctx.GetLogger(r.Context()).Error(
-			"Application panicked.",
-			"error", err,
-			"stack", string(debug.Stack()))
-		h.internalError(w, r)
-	}
+// Recover logs a recovered panic and writes a generic 500 Internal Server Error response.
+func (h *Handler) Recover(w http.ResponseWriter, r *http.Request, recovered any, stack []byte) {
+	slogctx.Error(r.Context(),
+		"Application panicked.",
+		slog.Any("panic", recovered),
+		slog.String("stack", string(stack)))
+	h.internalError(w, r)
 }

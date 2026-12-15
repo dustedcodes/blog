@@ -1,0 +1,445 @@
+package main
+
+import (
+	"context"
+	"encoding/xml"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"net/url"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/dustedcodes/go-pkg/http/atom"
+	"github.com/dustedcodes/go-pkg/http/rss"
+	"github.com/dustedcodes/go-pkg/http/sitemap"
+	"github.com/dustedcodes/go-pkg/logging/handler/logfmt"
+
+	"github.com/dustedcodes/blog/internal/blog"
+	"github.com/dustedcodes/blog/internal/config"
+)
+
+var cssHrefPattern = regexp.MustCompile(`<link rel="stylesheet" href="(/[^"]+\.css)">`)
+
+func newTestApp(t *testing.T, cfg *config.Config) http.Handler {
+	t.Helper()
+
+	assetsRoot, err := os.OpenRoot("dist/assets")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(assets) error: %v", err)
+	}
+	t.Cleanup(func() { _ = assetsRoot.Close() })
+
+	templatesRoot, err := os.OpenRoot("dist/templates")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(templates) error: %v", err)
+	}
+	t.Cleanup(func() { _ = templatesRoot.Close() })
+
+	articlesRoot, err := os.OpenRoot("dist/articles")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(articles) error: %v", err)
+	}
+	t.Cleanup(func() { _ = articlesRoot.Close() })
+
+	logHandler := logfmt.NewHandler(logfmt.Options{
+		Writer: io.Discard,
+		Level:  slog.LevelError,
+	})
+	logger := slog.New(logHandler)
+
+	app, err := buildHandler(
+		context.Background(),
+		cfg,
+		logHandler,
+		logger,
+		assetsRoot.FS(),
+		templatesRoot.FS(),
+		articlesRoot.FS(),
+	)
+	if err != nil {
+		t.Fatalf("buildHandler() error: %v", err)
+	}
+	return app
+}
+
+func newProdConfig() *config.Config {
+	return &config.Config{
+		EnvironmentName:    "Production",
+		LogLevel:           slog.LevelInfo,
+		ApplicationName:    "dustedcodes",
+		ApplicationVersion: "4.4.0",
+		HTTPPort:           8080,
+		ProxyCount:         1,
+		TrustedProxies:     []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")},
+		PublicHost:         "dusted.codes",
+		BaseURL:            "https://dusted.codes",
+		RedirectWWW:        true,
+		CDN:                "https://cdn.dusted.codes",
+		MaxRequestSize:     4096,
+	}
+}
+
+func newTrustedProdRequest(method, rawURL string, body io.Reader) *http.Request {
+	req := httptest.NewRequest(method, rawURL, body)
+	req.RemoteAddr = "10.0.0.5:12345"
+	req.Header.Set("X-Forwarded-Proto", "https")
+	return req
+}
+
+func TestLiveContentCorpusRegression(t *testing.T) {
+	t.Parallel()
+
+	articlesRoot, err := os.OpenRoot("dist/articles")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(articles) error: %v", err)
+	}
+	t.Cleanup(func() { _ = articlesRoot.Close() })
+
+	posts, err := blog.ReadPosts(context.Background(), articlesRoot.FS())
+	if err != nil {
+		t.Fatalf("ReadPosts() error: %v", err)
+	}
+	if len(posts) == 0 {
+		t.Fatal("expected live blog posts in dist/articles")
+	}
+
+	app := newTestApp(t, newProdConfig())
+
+	// 1. Every live blog post renders cleanly with 200 OK.
+	uniqueTags := map[string]struct{}{}
+	for _, post := range posts {
+		for _, tag := range post.Tags {
+			uniqueTags[tag] = struct{}{}
+		}
+		rec := httptest.NewRecorder()
+		req := newTrustedProdRequest(http.MethodGet, "http://dusted.codes/"+post.ID, nil)
+		app.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET /%s status = %d, want 200", post.ID, rec.Code)
+			continue
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+			t.Errorf("GET /%s Content-Type = %q, want text/html; charset=utf-8", post.ID, ct)
+		}
+		if rec.Body.Len() == 0 {
+			t.Errorf("GET /%s rendered empty body", post.ID)
+		}
+	}
+
+	// 2. Every live tag renders cleanly with 200 OK.
+	tags := make([]string, 0, len(uniqueTags))
+	for tag := range uniqueTags {
+		tags = append(tags, tag)
+	}
+	slices.Sort(tags)
+	for _, tag := range tags {
+		rec := httptest.NewRecorder()
+		req := newTrustedProdRequest(http.MethodGet, "http://dusted.codes/tagged/"+url.PathEscape(tag), nil)
+		app.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET /tagged/%s status = %d, want 200", tag, rec.Code)
+		}
+	}
+
+	// 3. Live RSS feed encodes all posts cleanly.
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/feed/rss", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /feed/rss status = %d, want 200", rec.Code)
+	}
+	var rssFeed rss.Feed
+	if err := xml.Unmarshal(rec.Body.Bytes(), &rssFeed); err != nil {
+		t.Fatalf("xml.Unmarshal(live rss) error: %v", err)
+	}
+	if rssFeed.Channel == nil || len(rssFeed.Channel.Items) != len(posts) {
+		t.Errorf("live RSS item count = %d, want %d", len(rssFeed.Channel.Items), len(posts))
+	}
+
+	// 4. Live Atom feed encodes all posts cleanly.
+	rec = httptest.NewRecorder()
+	app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/feed/atom", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /feed/atom status = %d, want 200", rec.Code)
+	}
+	var atomFeed atom.Feed
+	if err := xml.Unmarshal(rec.Body.Bytes(), &atomFeed); err != nil {
+		t.Fatalf("xml.Unmarshal(live atom) error: %v", err)
+	}
+	if len(atomFeed.Entries) != len(posts) {
+		t.Errorf("live Atom entry count = %d, want %d", len(atomFeed.Entries), len(posts))
+	}
+
+	// 5. Live Sitemap encodes 5 static pages + all live posts.
+	rec = httptest.NewRecorder()
+	app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/sitemap.xml", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /sitemap.xml status = %d, want 200", rec.Code)
+	}
+	var urlset sitemap.URLSet
+	if err := xml.Unmarshal(rec.Body.Bytes(), &urlset); err != nil {
+		t.Fatalf("xml.Unmarshal(live sitemap) error: %v", err)
+	}
+	wantSitemapURLs := 5 + len(posts)
+	if len(urlset.URLs) != wantSitemapURLs {
+		t.Errorf("live sitemap URL count = %d, want %d", len(urlset.URLs), wantSitemapURLs)
+	}
+
+	// 6. Bundled CSS asset referenced by homepage is served with immutable cache & supports 304.
+	indexRec := httptest.NewRecorder()
+	app.ServeHTTP(indexRec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/", nil))
+	if indexRec.Code != http.StatusOK {
+		t.Fatalf("GET / status = %d, want 200", indexRec.Code)
+	}
+	matches := cssHrefPattern.FindStringSubmatch(indexRec.Body.String())
+	if len(matches) != 2 {
+		t.Fatalf("could not find bundled CSS link in homepage HTML")
+	}
+	cssPath := matches[1]
+
+	cssRec := httptest.NewRecorder()
+	app.ServeHTTP(cssRec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+cssPath, nil))
+	if cssRec.Code != http.StatusOK {
+		t.Fatalf("GET %s status = %d, want 200", cssPath, cssRec.Code)
+	}
+	if ct := cssRec.Header().Get("Content-Type"); !strings.Contains(ct, "text/css") {
+		t.Errorf("GET %s Content-Type = %q, want text/css", cssPath, ct)
+	}
+	if cc := cssRec.Header().Get("Cache-Control"); !strings.Contains(cc, "immutable") {
+		t.Errorf("GET %s Cache-Control = %q, want immutable", cssPath, cc)
+	}
+	cssETag := cssRec.Header().Get("ETag")
+	if cssETag == "" {
+		t.Fatalf("GET %s missing ETag header", cssPath)
+	}
+
+	condReq := newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+cssPath, nil)
+	condReq.Header.Set("If-None-Match", cssETag)
+	condRec := httptest.NewRecorder()
+	app.ServeHTTP(condRec, condReq)
+	if condRec.Code != http.StatusNotModified {
+		t.Errorf("conditional GET %s status = %d, want 304", cssPath, condRec.Code)
+	}
+}
+
+func TestProductionMiddlewareSecurityBoundaries(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t, newProdConfig())
+
+	t.Run("healthz liveness probe allows GET and rejects POST", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/ping", nil))
+		if rec.Code != http.StatusOK || rec.Body.String() != "pong" {
+			t.Fatalf("GET /ping = %d %q, want 200 pong", rec.Code, rec.Body.String())
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("GET /ping Cache-Control = %q, want no-store", cc)
+		}
+
+		postRec := httptest.NewRecorder()
+		app.ServeHTTP(postRec, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/ping", nil))
+		if postRec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /ping status = %d, want 405", postRec.Code)
+		}
+	})
+
+	t.Run("security headers applied on production responses", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET / status = %d, want 200", rec.Code)
+		}
+		for header, want := range map[string]string{
+			"Strict-Transport-Security":    "max-age=63072000; includeSubDomains",
+			"X-Content-Type-Options":       "nosniff",
+			"X-Frame-Options":              "DENY",
+			"Referrer-Policy":              "strict-origin-when-cross-origin",
+			"Permissions-Policy":           permissionsPolicy,
+			"Cross-Origin-Opener-Policy":   "same-origin",
+			"Cross-Origin-Resource-Policy": "same-site",
+		} {
+			if got := rec.Header().Get(header); got != want {
+				t.Errorf("header %s = %q, want %q", header, got, want)
+			}
+		}
+	})
+
+	t.Run("firewall rejects unknown Host header", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://evil.example/", nil))
+		if rec.Code != http.StatusMisdirectedRequest {
+			t.Errorf("unknown host status = %d, want 421", rec.Code)
+		}
+	})
+
+	t.Run("untrusted peer cannot spoof X-Forwarded-Proto", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "http://dusted.codes/blog?page=2", nil)
+		req.RemoteAddr = "203.0.113.10:5555"
+		req.Header.Set("X-Forwarded-Proto", "https")
+		app.ServeHTTP(rec, req)
+		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "https://dusted.codes/blog?page=2" {
+			t.Errorf("untrusted peer HTTPS spoof = %d %q, want 301 https://dusted.codes/blog?page=2", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("www redirect preserves path and query", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://www.dusted.codes/about?ref=nav", nil))
+		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "https://dusted.codes/about?ref=nav" {
+			t.Errorf("www redirect = %d %q, want 301 https://dusted.codes/about?ref=nav", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("trailing slash redirect blocks protocol-relative open redirects", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/blog/", nil))
+		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/blog" {
+			t.Errorf("trailing slash redirect = %d %q, want 301 /blog", rec.Code, rec.Header().Get("Location"))
+		}
+
+		openRec := httptest.NewRecorder()
+		openReq := newTrustedProdRequest(http.MethodGet, "http://dusted.codes/", nil)
+		openReq.URL.Path = "//evil.com/"
+		app.ServeHTTP(openRec, openReq)
+		loc := openRec.Header().Get("Location")
+		if openRec.Code != http.StatusMovedPermanently || strings.HasPrefix(loc, "//") || strings.Contains(loc, "://") {
+			t.Errorf("protocol-relative redirect = %d %q, want safe relative path", openRec.Code, loc)
+		}
+	})
+
+	t.Run("firewall rejects oversized request body with 413", func(t *testing.T) {
+		t.Parallel()
+		oversized := strings.NewReader(strings.Repeat("a", 5000))
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodPost, "http://dusted.codes/", oversized))
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Errorf("oversized POST status = %d, want 413", rec.Code)
+		}
+	})
+
+	t.Run("static asset served with ETag and rejects POST", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/favicon.ico", nil))
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/x-icon" {
+			t.Fatalf("GET /favicon.ico = %d %q, want 200 image/x-icon", rec.Code, rec.Header().Get("Content-Type"))
+		}
+		etag := rec.Header().Get("ETag")
+		if etag == "" {
+			t.Fatal("GET /favicon.ico missing ETag")
+		}
+
+		condReq := newTrustedProdRequest(http.MethodGet, "http://dusted.codes/favicon.ico", nil)
+		condReq.Header.Set("If-None-Match", etag)
+		condRec := httptest.NewRecorder()
+		app.ServeHTTP(condRec, condReq)
+		if condRec.Code != http.StatusNotModified {
+			t.Errorf("conditional GET /favicon.ico status = %d, want 304", condRec.Code)
+		}
+
+		postRec := httptest.NewRecorder()
+		app.ServeHTTP(postRec, newTrustedProdRequest(http.MethodPost, "http://dusted.codes/favicon.ico", nil))
+		if postRec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /favicon.ico status = %d, want 405", postRec.Code)
+		}
+	})
+}
+
+func TestBuildHandlerRejectsInvalidProductionHost(t *testing.T) {
+	t.Parallel()
+
+	assetsRoot, err := os.OpenRoot("dist/assets")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(assets) error: %v", err)
+	}
+	t.Cleanup(func() { _ = assetsRoot.Close() })
+
+	templatesRoot, err := os.OpenRoot("dist/templates")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(templates) error: %v", err)
+	}
+	t.Cleanup(func() { _ = templatesRoot.Close() })
+
+	articlesRoot, err := os.OpenRoot("dist/articles")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(articles) error: %v", err)
+	}
+	t.Cleanup(func() { _ = articlesRoot.Close() })
+
+	cfg := newProdConfig()
+	cfg.PublicHost = "https://invalid-host-with-scheme"
+
+	logHandler := logfmt.NewHandler(logfmt.Options{Writer: io.Discard, Level: slog.LevelError})
+	if _, err := buildHandler(
+		context.Background(),
+		cfg,
+		logHandler,
+		slog.New(logHandler),
+		assetsRoot.FS(),
+		templatesRoot.FS(),
+		articlesRoot.FS(),
+	); err == nil {
+		t.Fatal("buildHandler() with invalid PublicHost succeeded, want error")
+	}
+}
+
+func TestDevModeMiddlewareStack(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.Config{
+		EnvironmentName:    "Development",
+		LogLevel:           slog.LevelDebug,
+		ApplicationName:    "dustedcodes",
+		ApplicationVersion: "0.1.0",
+		HTTPPort:           3000,
+		PublicHost:         "dusted.codes",
+		BaseURL:            "http://localhost:3000",
+		CDN:                "https://cdn.dusted.codes",
+		MaxRequestSize:     4096,
+	}
+
+	app := newTestApp(t, cfg)
+
+	// Dev mode omits HSTS.
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://localhost:3000/", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("dev GET / status = %d, want 200", rec.Code)
+	}
+	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts != "" {
+		t.Errorf("dev HSTS = %q, want empty", hsts)
+	}
+
+	// Dev mode CSS bundle served at /output.dev.css with no-cache.
+	rec = httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://localhost:3000/output.dev.css", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "text/css") {
+		t.Fatalf("dev GET /output.dev.css = %d %q, want 200 text/css", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Errorf("dev CSS Cache-Control = %q, want no-cache", cc)
+	}
+
+	// Panic recovery middleware catches /panic and returns 500 without leaking panic details.
+	rec = httptest.NewRecorder()
+	app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://localhost:3000/panic", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("dev GET /panic status = %d, want 500", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "boom crash burn") || strings.Contains(rec.Body.String(), "goroutine") {
+		t.Error("dev GET /panic leaked panic message or stack trace in response body")
+	}
+}

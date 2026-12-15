@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/atom"
@@ -46,34 +45,34 @@ func (h *Handler) index(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	model := h.newBaseModel(r).Empty()
+	viewModel := h.newBaseModel(r).Empty()
 	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "index", model)
+	h.renderView(w, r, http.StatusOK, "index", viewModel)
 }
 
 func (h *Handler) blog(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	model := h.newBaseModel(r).Blog(h.blogPosts)
+	viewModel := h.newBaseModel(r).Blog(h.blogPosts)
 	h.setCacheDirective(w, 60*60, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "blog", model)
+	h.renderView(w, r, http.StatusOK, "blog", viewModel)
 }
 
 func (h *Handler) tagged(
 	w http.ResponseWriter,
 	r *http.Request,
-	tagName string,
 ) {
-	filtered := []*blog.Post{}
-	for _, b := range h.blogPosts {
-		if slices.Contains(b.Tags, tagName) {
-			filtered = append(filtered, b)
+	tagName := r.PathValue("tag")
+	var filtered []*blog.Post
+	for _, post := range h.blogPosts {
+		if slices.Contains(post.Tags, tagName) {
+			filtered = append(filtered, post)
 		}
 	}
-	model := h.newBaseModel(r).WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).Tagged(filtered)
+	viewModel := h.newBaseModel(r).WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).Tagged(filtered)
 	h.setCacheDirective(w, 60*60*4, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "tagged", model)
+	h.renderView(w, r, http.StatusOK, "tagged", viewModel)
 }
 
 func (h *Handler) renderBlogPost(
@@ -81,26 +80,23 @@ func (h *Handler) renderBlogPost(
 	r *http.Request,
 	blogPost *blog.Post,
 ) {
-	// Respond with view:
-	// ---
-	model := h.
+	viewModel := h.
 		newBaseModel(r).
 		WithTitle(blogPost.Title).
 		WithOpenGraphImage(blogPost.OpenGraphImage).
 		BlogPost(blogPost.ID, blogPost.HTML, blogPost.PublishDate, blogPost.Tags)
 	h.setCacheDirective(w, 60*60*4, blogPost.HashCode)
-	h.renderView(
-		w, r, 200, "blogPost", model)
+	h.renderView(w, r, http.StatusOK, "blogPost", viewModel)
 }
 
 func (h *Handler) blogPost(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	blogPostID := strings.TrimPrefix(r.URL.Path, "/")
+	blogPostID := r.PathValue("slug")
 
-	if !h.config.IsProduction() {
-		blogPost, err := blog.ReadPost(r.Context(), blog.DefaultBlogPostPath, blogPostID)
+	if !h.config.IsProduction() && h.articlesFS != nil {
+		blogPost, err := blog.ReadPost(r.Context(), h.articlesFS, blogPostID)
 		if errors.Is(err, blog.ErrBlogPostNotFound) {
 			h.notFound(w, r)
 			return
@@ -130,7 +126,7 @@ func (h *Handler) products(
 	r *http.Request,
 ) {
 	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "products", h.newBaseModel(r).WithTitle("Products").Empty())
+	h.renderView(w, r, http.StatusOK, "products", h.newBaseModel(r).WithTitle("Products").Empty())
 }
 
 func (h *Handler) oss(
@@ -138,7 +134,7 @@ func (h *Handler) oss(
 	r *http.Request,
 ) {
 	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "oss", h.newBaseModel(r).WithTitle("Open Source").Empty())
+	h.renderView(w, r, http.StatusOK, "oss", h.newBaseModel(r).WithTitle("Open Source").Empty())
 }
 
 func (h *Handler) hire(
@@ -146,7 +142,7 @@ func (h *Handler) hire(
 	r *http.Request,
 ) {
 	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "hire", h.newBaseModel(r).WithTitle("Hire").Empty())
+	h.renderView(w, r, http.StatusOK, "hire", h.newBaseModel(r).WithTitle("Hire").Empty())
 }
 
 func (h *Handler) about(
@@ -154,7 +150,7 @@ func (h *Handler) about(
 	r *http.Request,
 ) {
 	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, 200, "about", h.newBaseModel(r).WithTitle("About").Empty())
+	h.renderView(w, r, http.StatusOK, "about", h.newBaseModel(r).WithTitle("About").Empty())
 }
 
 func (h *Handler) rss(
@@ -162,20 +158,24 @@ func (h *Handler) rss(
 	r *http.Request,
 ) {
 	urls := h.getURLs(r)
-	latestPost := h.blogPosts[0]
-	rssFeed := rss.NewFeed(
-		rss.NewChannel(
-			"Dusted Codes",
-			urls.BaseURL,
-			"Programming, Coffee and Indie Hacking").
-			SetLanguage("en-gb").
-			SetWebMaster("dustin@dusted.codes", "Dustin Moris Gorski").
-			SetManagingEditor("dustin@dusted.codes", "Dustin Moris Gorski").
-			SetCopyright(fmt.Sprintf("Copyright %d, Dustin Moris Gorski", time.Now().Year())).
-			SetLastBuildDate(latestPost.PublishDate, time.UTC).
-			SetPubDate(latestPost.PublishDate, time.UTC).
-			SetImage(rss.NewImage(urls.Logo(), "Dusted Codes", urls.BaseURL)),
-	)
+	channel := rss.NewChannel(
+		"Dusted Codes",
+		urls.BaseURL,
+		"Programming, Coffee and Indie Hacking").
+		SetLanguage("en-gb").
+		SetWebMaster("dustin@dusted.codes", "Dustin Moris Gorski").
+		SetManagingEditor("dustin@dusted.codes", "Dustin Moris Gorski").
+		SetCopyright(fmt.Sprintf("Copyright %d, Dustin Moris Gorski", time.Now().Year())).
+		SetImage(rss.NewImage(urls.Logo(), "Dusted Codes", urls.BaseURL))
+
+	if len(h.blogPosts) > 0 {
+		latestDate := h.blogPosts[0].PublishDate.UTC()
+		channel.
+			SetLastBuildDate(latestDate).
+			SetPubDate(latestDate)
+	}
+
+	rssFeed := rss.NewFeed(channel)
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
@@ -185,28 +185,25 @@ func (h *Handler) rss(
 			ogImage = blogPost.OpenGraphImage
 		}
 
-		rssItem := rss.NewItemWithTitle(blogPost.Title).
+		rssItem := rss.NewItem(blogPost.Title, string(blogPost.HTML)).
 			SetLink(permalink).
 			SetGUID(permalink, true).
-			SetPubDate(blogPost.PublishDate, time.UTC).
+			SetPubDate(blogPost.PublishDate.UTC()).
 			SetAuthor("dustin@dusted.codes", "Dustin Moris Gorski").
 			SetComments(comments).
-			SetDescription(string(blogPost.HTML)).
-			SetEnclosure(ogImage.URL, ogImage.Size, ogImage.MimeType)
-		for _, t := range blogPost.Tags {
-			rssItem.AddCategory(t, urls.TagURL(t))
+			SetEnclosure(ogImage.URL, int64(ogImage.Size), ogImage.MimeType)
+		for _, tag := range blogPost.Tags {
+			rssItem.AddCategory(tag, urls.TagURL(tag))
 		}
 		rssFeed.Channel.AddItem(rssItem)
 	}
 
-	bytes, err := rssFeed.ToXML(true, true)
+	data, err := rssFeed.ToXML(rss.XMLOptions{Indent: true})
 	if h.handleErr(w, r, err) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Header().Add("Content-Type", "application/rss+xml")
-	_, _ = w.Write(bytes)
+	h.writeXML(w, r, rss.ContentType, data)
 }
 
 func (h *Handler) atom(
@@ -214,7 +211,11 @@ func (h *Handler) atom(
 	r *http.Request,
 ) {
 	urls := h.getURLs(r)
-	latestPost := h.blogPosts[0]
+	updated := time.Now().UTC()
+	if len(h.blogPosts) > 0 {
+		updated = h.blogPosts[0].PublishDate.UTC()
+	}
+
 	author := atom.NewPerson(
 		"Dustin Moris Gorski").
 		SetEmail("dustin@dusted.codes").
@@ -222,12 +223,12 @@ func (h *Handler) atom(
 	atomFeed := atom.NewFeed(
 		urls.BaseURL,
 		atom.NewText("Dusted Codes"),
-		latestPost.PublishDate).
+		updated).
 		SetSubtitle(atom.NewText("Programming, Coffee and Indie Hacking")).
 		SetIcon(urls.Logo()).
 		SetAuthor(author).
-		AddLink(atom.NewLink(urls.AtomFeed()).SetRel("self")).
-		AddLink(atom.NewLink(urls.BaseURL).SetRel("alternate")).
+		AddLink(atom.NewLink(urls.AtomFeed()).SetRel(atom.RelSelf)).
+		AddLink(atom.NewLink(urls.BaseURL).SetRel(atom.RelAlternate)).
 		SetRights(
 			atom.NewText(
 				fmt.Sprintf("Copyright © %d, Dusted Codes Limited", time.Now().Year())))
@@ -241,30 +242,28 @@ func (h *Handler) atom(
 		entry := atom.NewEntry(
 			permalink,
 			atom.NewText(blogPost.Title),
-			blogPost.PublishDate).
+			blogPost.PublishDate.UTC()).
 			SetAuthor(author).
-			AddLink(atom.NewLink(permalink).SetRel("alternate")).
-			AddLink(atom.NewLink(urls.BlogPostCommentsURL(blogPost.ID)).SetRel("related")).
-			AddLink(atom.NewLink(ogImage.URL).SetRel("enclosure").SetLength(ogImage.Size)).
-			SetPublished(blogPost.PublishDate).
+			AddLink(atom.NewLink(permalink).SetRel(atom.RelAlternate)).
+			AddLink(atom.NewLink(urls.BlogPostCommentsURL(blogPost.ID)).SetRel(atom.RelRelated)).
+			AddLink(atom.NewLink(ogImage.URL).SetRel(atom.RelEnclosure).SetLength(int64(ogImage.Size))).
+			SetPublished(blogPost.PublishDate.UTC()).
 			SetContent(atom.NewHTML(string(blogPost.HTML)))
 
-		for _, t := range blogPost.Tags {
-			entry.AddCategory(atom.NewCategory(t).
-				SetLabel(t).
-				SetScheme(urls.TagURL(t)))
+		for _, tag := range blogPost.Tags {
+			entry.AddCategory(atom.NewCategory(tag).
+				SetLabel(tag).
+				SetScheme(urls.TagURL(tag)))
 		}
 		atomFeed.AddEntry(entry)
 	}
 
-	bytes, err := atomFeed.ToXML(true, true)
+	data, err := atomFeed.ToXML(atom.XMLOptions{Indent: true})
 	if h.handleErr(w, r, err) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Header().Add("Content-Type", "application/atom+xml")
-	_, _ = w.Write(bytes)
+	h.writeXML(w, r, atom.ContentType, data)
 }
 
 func (h *Handler) sitemap(
@@ -276,46 +275,44 @@ func (h *Handler) sitemap(
 		AddURL(
 			sitemap.
 				NewURL(urls.BaseURL).
-				SetPriority("1").
-				SetChangeFreq("monthly")).
+				SetPriority(1.0).
+				SetChangeFreq(sitemap.ChangeFreqMonthly)).
 		AddURL(
 			sitemap.
 				NewURL(urls.Products()).
-				SetPriority("0.9").
-				SetChangeFreq("monthly")).
+				SetPriority(0.9).
+				SetChangeFreq(sitemap.ChangeFreqMonthly)).
 		AddURL(
 			sitemap.
 				NewURL(urls.OpenSource()).
-				SetPriority("0.9").
-				SetChangeFreq("monthly")).
+				SetPriority(0.9).
+				SetChangeFreq(sitemap.ChangeFreqMonthly)).
 		AddURL(
 			sitemap.
 				NewURL(urls.Hire()).
-				SetPriority("0.9").
-				SetChangeFreq("monthly")).
+				SetPriority(0.9).
+				SetChangeFreq(sitemap.ChangeFreqMonthly)).
 		AddURL(
 			sitemap.
 				NewURL(urls.About()).
-				SetPriority("0.9").
-				SetChangeFreq("monthly"))
+				SetPriority(0.9).
+				SetChangeFreq(sitemap.ChangeFreqMonthly))
 
 	for _, blogPost := range h.blogPosts {
 		urlset.AddURL(
 			sitemap.
 				NewURL(urls.BlogPostURL(blogPost.ID)).
-				SetPriority("0.9").
-				SetChangeFreq("monthly").
-				SetLastMod(blogPost.PublishDate))
+				SetPriority(0.9).
+				SetChangeFreq(sitemap.ChangeFreqMonthly).
+				SetLastMod(blogPost.PublishDate.UTC()))
 	}
 
-	bytes, err := urlset.ToXML(true, true)
+	data, err := urlset.ToXML(sitemap.XMLOptions{Indent: true})
 	if h.handleErr(w, r, err) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Header().Add("Content-Type", "application/xml; charset=UTF-8")
-	_, _ = w.Write(bytes)
+	h.writeXML(w, r, sitemap.ContentType, data)
 }
 
 func (h *Handler) robots(

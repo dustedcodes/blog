@@ -1,28 +1,30 @@
+// Package main runs the Dusted Codes static blog HTTP server.
 package main
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
-	"sort"
+	"slices"
 	"syscall"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/config/dotenv"
 	"github.com/dustedcodes/go-pkg/http/middleware/assets"
+	"github.com/dustedcodes/go-pkg/http/middleware/chain"
 	"github.com/dustedcodes/go-pkg/http/middleware/firewall"
 	"github.com/dustedcodes/go-pkg/http/middleware/headers"
 	"github.com/dustedcodes/go-pkg/http/middleware/healthz"
-	"github.com/dustedcodes/go-pkg/http/middleware/mware"
 	"github.com/dustedcodes/go-pkg/http/middleware/proxy"
 	"github.com/dustedcodes/go-pkg/http/middleware/recoverer"
 	"github.com/dustedcodes/go-pkg/http/middleware/redirect"
-	"github.com/dustedcodes/go-pkg/logging/handlers/logfmt"
-	"github.com/dustedcodes/go-pkg/logging/middlewares/httplogger"
+	"github.com/dustedcodes/go-pkg/http/middleware/requestlog"
+	"github.com/dustedcodes/go-pkg/logging/handler/logfmt"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/cmd/blog/web"
@@ -31,23 +33,126 @@ import (
 )
 
 const (
-	readHeaderTimeout  = 3 * time.Second
-	readTimeout        = 5 * time.Second
-	writeTimeout       = 10 * time.Second
-	idleTimeout        = 60 * time.Second
-	maxHeaderBytes     = 8 << 10 // 8 KiB
-	shutdownTimeout    = 10 * time.Second
-	hstsMaxAgeTwoYears = 60 * 60 * 24 * 365 * 2
-	permissionsPolicy  = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
+	readHeaderTimeout = 3 * time.Second
+	readTimeout       = 5 * time.Second
+	writeTimeout      = 10 * time.Second
+	idleTimeout       = 60 * time.Second
+	maxHeaderBytes    = 8 << 10 // 8 KiB
+	shutdownTimeout   = 10 * time.Second
+	assetsCacheHeader = "public, max-age=15552000"
+	permissionsPolicy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
 		"magnetometer=(), microphone=(), payment=(), usb=()"
 )
 
 func main() {
-	err := run()
-	if err != nil {
-		slog.Error("Application terminated with error.", "error", err)
+	if err := run(); err != nil {
+		slog.Error("Application terminated with error.", slog.Any("error", err))
 		os.Exit(1)
 	}
+}
+
+func closeRoot(logger *slog.Logger, name string, root *os.Root) {
+	if err := root.Close(); err != nil {
+		logger.Warn("Failed to close root directory.", slog.String("dir", name), slog.Any("error", err))
+	}
+}
+
+func buildHandler(
+	ctx context.Context,
+	cfg *config.Config,
+	logHandler slog.Handler,
+	logger *slog.Logger,
+	assetsFS fs.FS,
+	templatesFS fs.FS,
+	articlesFS fs.FS,
+) (http.Handler, error) {
+	assetMiddleware, err := assets.New(assetsFS, assets.Options{
+		CacheControl: assetsCacheHeader,
+		DevMode:      !cfg.IsProduction(),
+		Logger:       logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to initialize asset middleware: %w", err)
+	}
+
+	siteAssets := &model.Assets{
+		CSSPath: assetMiddleware.CSSPath(),
+		JSPath:  assetMiddleware.JSPath(),
+	}
+
+	blogPosts, err := blog.ReadPosts(ctx, articlesFS)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read blog posts: %w", err)
+	}
+	// Sort blog posts by date (newest first).
+	slices.SortFunc(blogPosts, func(a, b *blog.Post) int {
+		return b.PublishDate.Compare(a.PublishDate)
+	})
+
+	webHandler, err := web.NewHandler(
+		cfg,
+		siteAssets,
+		templatesFS,
+		articlesFS,
+		blogPosts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to initialize web handler: %w", err)
+	}
+
+	var (
+		hstsMaxAge              time.Duration
+		allowHostsMiddleware    chain.Middleware
+		redirectHostsMiddleware chain.Middleware
+		forceHTTPSMiddleware    chain.Middleware
+	)
+
+	if cfg.IsProduction() {
+		hstsMaxAge = headers.HSTSTwoYears
+
+		allowHostsMiddleware, err = firewall.AllowHosts(cfg.AllowedHosts(), nil)
+		if err != nil {
+			return nil, fmt.Errorf("failed to initialize host allowlist middleware: %w", err)
+		}
+
+		forceHTTPSMiddleware, err = redirect.ForceHTTPSFromTrusted(cfg.TrustedProxies, cfg.PublicHosts()...)
+		if err != nil {
+			return nil, fmt.Errorf("failed to initialize HTTPS redirect middleware: %w", err)
+		}
+	}
+
+	if domainRedirects := cfg.DomainRedirects(); len(domainRedirects) > 0 {
+		redirectHostsMiddleware, err = redirect.HostsFromTrusted(cfg.TrustedProxies, domainRedirects)
+		if err != nil {
+			return nil, fmt.Errorf("failed to initialize host redirect middleware: %w", err)
+		}
+	}
+
+	middleware := chain.Compose(
+		recoverer.HandlePanics(webHandler.Recover),
+		headers.Security(headers.Options{
+			HSTSMaxAge:                hstsMaxAge,
+			HSTSIncludeSubDomains:     cfg.IsProduction(),
+			FrameOptions:              headers.FrameOptionsDeny,
+			ReferrerPolicy:            headers.ReferrerPolicyStrictOriginWhenCrossOrigin,
+			PermissionsPolicy:         permissionsPolicy,
+			CrossOriginOpenerPolicy:   headers.COOPSameOrigin,
+			CrossOriginResourcePolicy: headers.CORPSameSite,
+		}),
+		healthz.LivenessProbe,
+		proxy.ForwardedHeadersFromTrusted(cfg.TrustedProxies, cfg.ProxyCount),
+		requestlog.Middleware(requestlog.Options{
+			BaseHandler:    logHandler,
+			TrustedProxies: cfg.TrustedProxies,
+		}),
+		allowHostsMiddleware,
+		redirectHostsMiddleware,
+		forceHTTPSMiddleware,
+		redirect.TrailingSlash,
+		firewall.LimitRequestBody(cfg.MaxRequestSize),
+		assetMiddleware.Handler,
+	)
+
+	return middleware(webHandler), nil
 }
 
 func run() error {
@@ -57,16 +162,18 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	err := dotenv.Load(".env", true)
-	if err != nil {
+	if err := dotenv.LoadOptional(".env"); err != nil {
 		return fmt.Errorf("failed to load .env file: %w", err)
 	}
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("failed to load configuration: %w", err)
+	}
 
 	// -----------------------------
 	// Init default logger
 	// -----------------------------
-	logHandler := logfmt.NewHandler(&logfmt.Options{
+	logHandler := logfmt.NewHandler(logfmt.Options{
 		Level:          cfg.MinLogLevel(),
 		ServiceName:    cfg.ApplicationName,
 		ServiceVersion: cfg.ApplicationVersion,
@@ -76,81 +183,49 @@ func run() error {
 	slog.SetDefault(logger)
 
 	// ----------------------------------------
-	// Bootstrap:
+	// Open confined filesystem roots
 	// ----------------------------------------
-	assetMiddleware, err :=
-		assets.NewMiddleware(
-			"dist/assets/",
-			"public, max-age=15552000",
-			!cfg.IsProduction(),
-			false)
+	assetsRoot, err := os.OpenRoot("dist/assets")
 	if err != nil {
-		return fmt.Errorf("failed to initialize asset middleware: %w", err)
+		return fmt.Errorf("failed to open assets directory: %w", err)
 	}
-	siteAssets := &model.Assets{
-		CSSPath: assetMiddleware.CSS.VirtualFileName,
-		JSPath:  assetMiddleware.JS.VirtualFileName,
-	}
-	blogPosts, err := blog.ReadPosts(ctx, blog.DefaultBlogPostPath)
+	defer closeRoot(logger, "dist/assets", assetsRoot)
+
+	templatesRoot, err := os.OpenRoot("dist/templates")
 	if err != nil {
-		return fmt.Errorf("failed to read blog posts: %w", err)
+		return fmt.Errorf("failed to open templates directory: %w", err)
 	}
-	// Sort blog posts by date (newest first).
-	sort.Slice(blogPosts, func(i, j int) bool {
-		return blogPosts[i].PublishDate.After(blogPosts[j].PublishDate)
-	})
-	webHandler := web.NewHandler(
+	defer closeRoot(logger, "dist/templates", templatesRoot)
+
+	articlesRoot, err := os.OpenRoot(blog.DefaultBlogPostPath)
+	if err != nil {
+		return fmt.Errorf("failed to open articles directory: %w", err)
+	}
+	defer closeRoot(logger, blog.DefaultBlogPostPath, articlesRoot)
+
+	// ----------------------------------------
+	// Bootstrap web application
+	// ----------------------------------------
+	webApp, err := buildHandler(
+		ctx,
 		cfg,
-		siteAssets,
-		blogPosts)
-
-	// ----------------------------------------
-	// Web Server:
-	// ----------------------------------------
-	hstsMaxAge := 0
-	var allowHostsMiddleware func(http.Handler) http.Handler
-	if cfg.IsProduction() {
-		hstsMaxAge = hstsMaxAgeTwoYears
-		allowHostsMiddleware = firewall.AllowHosts(cfg.AllowedHosts(), nil)
-	}
-
-	middleware := mware.Bind(
-		recoverer.HandlePanics(webHandler.Recover),
-		headers.SecurityWithOptions(headers.SecurityOptions{
-			HSTSMaxAge:                hstsMaxAge,
-			HSTSIncludeSubDomains:     cfg.IsProduction(),
-			FrameOptions:              "DENY",
-			ReferrerPolicy:            "strict-origin-when-cross-origin",
-			PermissionsPolicy:         permissionsPolicy,
-			CrossOriginOpenerPolicy:   "same-origin",
-			CrossOriginResourcePolicy: "same-site",
-		}),
-		healthz.LivenessProbe,
-		proxy.ForwardedHeaders(cfg.ProxyCount),
-		httplogger.RequestScoped(httplogger.Config{
-			BaseHandler:          logHandler,
-			AddTrace:             false,
-			LogRequest:           true,
-			DisableHeaderLogging: true,
-		}),
-		allowHostsMiddleware,
-		redirect.Hosts(cfg.DomainRedirects(), cfg.RedirectWWW),
-		redirect.ForceHTTPS(
-			cfg.IsProduction(),
-			cfg.PublicHosts()...),
-		redirect.TrailingSlash,
-		firewall.LimitRequestSize(cfg.MaxRequestSize),
-		assetMiddleware.ServeFiles,
+		logHandler,
+		logger,
+		assetsRoot.FS(),
+		templatesRoot.FS(),
+		articlesRoot.FS(),
 	)
-	webApp := middleware(webHandler)
+	if err != nil {
+		return err
+	}
 
 	// -----------------------------
 	// Launch web server
 	// -----------------------------
 	logger.Info("Starting server...",
-		"network.local.address", cfg.ServerAddress(),
-		"network.local.port", cfg.HTTPPort,
-		"server.address", cfg.BaseURL)
+		slog.String("network.local.address", cfg.ServerAddress()),
+		slog.Int("network.local.port", cfg.HTTPPort),
+		slog.String("server.address", cfg.BaseURL))
 	httpServer := &http.Server{
 		Addr:              cfg.ServerAddress(),
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -163,8 +238,7 @@ func run() error {
 
 	serverErr := make(chan error, 1)
 	go func() {
-		err := httpServer.ListenAndServe()
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 		}
 		close(serverErr)
@@ -182,15 +256,14 @@ func run() error {
 
 	if cfg.ShutdownDrainDelay > 0 {
 		logger.Info("Waiting for load balancer endpoints to drain...",
-			"delay", cfg.ShutdownDrainDelay.String())
+			slog.String("delay", cfg.ShutdownDrainDelay.String()))
 		time.Sleep(cfg.ShutdownDrainDelay)
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	err = httpServer.Shutdown(shutdownCtx)
-	if err != nil {
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("failed to gracefully shut down HTTP server: %w", err)
 	}
 

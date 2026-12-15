@@ -1,0 +1,796 @@
+package web_test
+
+import (
+	"context"
+	"encoding/xml"
+	"errors"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/dustedcodes/go-pkg/http/atom"
+	"github.com/dustedcodes/go-pkg/http/rss"
+	"github.com/dustedcodes/go-pkg/http/sitemap"
+
+	"github.com/dustedcodes/blog/cmd/blog/model"
+	"github.com/dustedcodes/blog/cmd/blog/web"
+	"github.com/dustedcodes/blog/internal/blog"
+	"github.com/dustedcodes/blog/internal/config"
+)
+
+const (
+	fixturePostNewest = "<!--\n" +
+		"Tags: go testing web\n" +
+		"Type: markdown\n" +
+		"Image.URL: https://cdn.dusted.codes/images/custom-og.png\n" +
+		"Image.Width: 1200\n" +
+		"Image.Height: 630\n" +
+		"Image.Size: 98765\n" +
+		"Image.MimeType: image/png\n" +
+		"-->\n\n" +
+		"# Testing Go Web Apps\n\n" +
+		"Write **deterministic** tests with ~~sleep~~ `httptest`.\n\n" +
+		"```go\npackage main\n```\n"
+
+	fixturePostMiddle = "<!--\n" +
+		"Tags: html web\n" +
+		"Type: html\n" +
+		"-->\n\n" +
+		"# Raw HTML Article\n\n" +
+		"<p>Direct <em>HTML</em> body.</p>\n"
+
+	fixturePostOldest = "<!--\n" +
+		"Tags: go c#\n" +
+		"Type: markdown\n" +
+		"Image.URL: https://cdn.dusted.codes/images/incomplete.png\n" +
+		"-->\n\n" +
+		"# Earlier Go Notes\n\n" +
+		"An older post from 2023.\n"
+)
+
+func fixtureArticlesFS() fstest.MapFS {
+	return fstest.MapFS{
+		"2025_03_15-testing-go-web-apps.md": {Data: []byte(fixturePostNewest)},
+		"2025_01_10-raw-html-article.md":    {Data: []byte(fixturePostMiddle)},
+		"2023_11_02-earlier-go-notes.md":    {Data: []byte(fixturePostOldest)},
+	}
+}
+
+func openTemplatesFS(t *testing.T) fs.FS {
+	t.Helper()
+	templatesRoot, err := os.OpenRoot("../dist/templates")
+	if err != nil {
+		t.Fatalf("os.OpenRoot(templates) error: %v", err)
+	}
+	t.Cleanup(func() { _ = templatesRoot.Close() })
+	return templatesRoot.FS()
+}
+
+func newFixtureHandler(t *testing.T, envName string, articlesFS fs.FS) (*web.Handler, []*blog.Post) {
+	t.Helper()
+
+	var posts []*blog.Post
+	if articlesFS != nil {
+		var err error
+		posts, err = blog.ReadPosts(context.Background(), articlesFS)
+		if err != nil {
+			t.Fatalf("ReadPosts() error: %v", err)
+		}
+		slices.SortFunc(posts, func(a, b *blog.Post) int {
+			return b.PublishDate.Compare(a.PublishDate)
+		})
+	}
+
+	cfg := &config.Config{
+		EnvironmentName:    envName,
+		ApplicationName:    "dustedcodes",
+		ApplicationVersion: "4.4.0",
+		PublicHost:         "dusted.codes",
+		BaseURL:            "https://dusted.codes",
+		CDN:                "https://cdn.dusted.codes",
+		DisqusShortname:    "dustedcodes",
+	}
+	siteAssets := &model.Assets{
+		CSSPath: "/abc123.css",
+		JSPath:  "",
+	}
+
+	h, err := web.NewHandler(cfg, siteAssets, openTemplatesFS(t), articlesFS, posts)
+	if err != nil {
+		t.Fatalf("NewHandler() error: %v", err)
+	}
+	return h, posts
+}
+
+func TestStaticAndUtilityEndpoints(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	tests := []struct {
+		name             string
+		path             string
+		wantContentType  string
+		wantCacheControl string
+		wantETag         string
+		wantSubstrings   []string
+	}{
+		{
+			name:             "index",
+			path:             "/",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"<title>Dusted Codes</title>", `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
+		},
+		{
+			name:             "blog archive",
+			path:             "/blog",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=3600",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
+		},
+		{
+			name:             "products",
+			path:             "/products",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"<title>Products</title>"},
+		},
+		{
+			name:             "open-source",
+			path:             "/open-source",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"<title>Open Source</title>", "https://github.com/dustedcodes/go-pkg"},
+		},
+		{
+			name:             "hire",
+			path:             "/hire",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"<title>Hire</title>"},
+		},
+		{
+			name:             "about",
+			path:             "/about",
+			wantContentType:  "text/html; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         `"4.4.0"`,
+			wantSubstrings:   []string{"<title>About</title>"},
+		},
+		{
+			name:            "version",
+			path:            "/version",
+			wantContentType: "text/plain; charset=utf-8",
+			wantSubstrings:  []string{"4.4.0"},
+		},
+		{
+			name:            "ping",
+			path:            "/ping",
+			wantContentType: "text/plain; charset=utf-8",
+			wantSubstrings:  []string{"pong"},
+		},
+		{
+			name:            "robots.txt",
+			path:            "/robots.txt",
+			wantContentType: "text/plain; charset=utf-8",
+			wantSubstrings:  []string{"Sitemap: https://dusted.codes/sitemap.xml\n"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			// GET
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", tc.path, rec.Code)
+			}
+			if got := rec.Header().Get("Content-Type"); got != tc.wantContentType {
+				t.Errorf("GET %s Content-Type = %q, want %q", tc.path, got, tc.wantContentType)
+			}
+			if tc.wantCacheControl != "" {
+				if got := rec.Header().Get("Cache-Control"); got != tc.wantCacheControl {
+					t.Errorf("GET %s Cache-Control = %q, want %q", tc.path, got, tc.wantCacheControl)
+				}
+			}
+			if tc.wantETag != "" {
+				if got := rec.Header().Get("ETag"); got != tc.wantETag {
+					t.Errorf("GET %s ETag = %q, want %q", tc.path, got, tc.wantETag)
+				}
+			}
+			body := rec.Body.String()
+			for _, sub := range tc.wantSubstrings {
+				if !strings.Contains(body, sub) {
+					t.Errorf("GET %s body missing %q", tc.path, sub)
+				}
+			}
+
+			// HEAD
+			headRec := httptest.NewRecorder()
+			h.ServeHTTP(headRec, httptest.NewRequest(http.MethodHead, tc.path, nil))
+			if headRec.Code != http.StatusOK {
+				t.Errorf("HEAD %s status = %d, want 200", tc.path, headRec.Code)
+			}
+			if got := headRec.Header().Get("Content-Type"); got != tc.wantContentType {
+				t.Errorf("HEAD %s Content-Type = %q, want %q", tc.path, got, tc.wantContentType)
+			}
+		})
+	}
+
+	// Verify newest-first year and post ordering on /blog.
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/blog", nil))
+	body := rec.Body.String()
+	idx2025 := strings.Index(body, ">2025<")
+	idx2023 := strings.Index(body, ">2023<")
+	idxNewest := strings.Index(body, "Testing Go Web Apps")
+	idxMiddle := strings.Index(body, "Raw HTML Article")
+	if idx2025 == -1 || idx2023 == -1 || idx2025 >= idx2023 {
+		t.Errorf("expected 2025 (%d) before 2023 (%d) on /blog", idx2025, idx2023)
+	}
+	if idxNewest == -1 || idxMiddle == -1 || idxNewest >= idxMiddle {
+		t.Errorf("expected newest post (%d) before middle post (%d) in 2025", idxNewest, idxMiddle)
+	}
+}
+
+func TestDynamicBlogPostEndpoints(t *testing.T) {
+	t.Parallel()
+
+	h, posts := newFixtureHandler(t, "Production", fixtureArticlesFS())
+	postByID := make(map[string]*blog.Post, len(posts))
+	for _, p := range posts {
+		postByID[p.ID] = p
+	}
+
+	t.Run("markdown post with custom OG image", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/testing-go-web-apps", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=14400" {
+			t.Errorf("Cache-Control = %q, want public, max-age=14400", got)
+		}
+		wantETag := `"` + postByID["testing-go-web-apps"].HashCode + `"`
+		if got := rec.Header().Get("ETag"); got != wantETag {
+			t.Errorf("ETag = %q, want %q", got, wantETag)
+		}
+		body := rec.Body.String()
+		for _, want := range []string{
+			"<title>Testing Go Web Apps</title>",
+			"<strong>deterministic</strong>",
+			"<del>sleep</del>",
+			`content="https://cdn.dusted.codes/images/custom-og.png"`,
+			`content="image/png"`,
+			"https://dusted.codes/tagged/go",
+			"15 Mar 2025",
+			"2025-03-15T00:00:00",
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("body missing %q", want)
+			}
+		}
+	})
+
+	t.Run("raw html post falls back to default OG image", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/raw-html-article", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "<p>Direct <em>HTML</em> body.</p>") {
+			t.Error("expected raw HTML body to be preserved")
+		}
+		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg"`) {
+			t.Error("expected default fallback OG image")
+		}
+	})
+
+	t.Run("incomplete OG metadata falls back to default OG image", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/earlier-go-notes", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if strings.Contains(body, "incomplete.png") {
+			t.Error("incomplete OG image should not be rendered")
+		}
+		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg"`) {
+			t.Error("expected default fallback OG image")
+		}
+	})
+
+	t.Run("unhappy post paths return styled 404", func(t *testing.T) {
+		t.Parallel()
+		for _, badPath := range []string{
+			"/does-not-exist",
+			"/web-apps", // suffix of testing-go-web-apps must NOT match
+			"/nested/unknown/path",
+			"/tagged", // missing tag segment
+			"/tagged/go/extra",
+			"/panic", // disabled in production
+		} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, badPath, nil))
+			if rec.Code != http.StatusNotFound {
+				t.Errorf("GET %s status = %d, want 404", badPath, rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+				t.Errorf("GET %s Content-Type = %q, want text/html; charset=utf-8", badPath, ct)
+			}
+			if !strings.Contains(rec.Body.String(), "Page not found") {
+				t.Errorf("GET %s expected custom 404 HTML page", badPath)
+			}
+		}
+	})
+}
+
+func TestDynamicTagEndpoints(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	t.Run("matching tag returns only tagged posts newest first", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/go", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=14400" {
+			t.Errorf("Cache-Control = %q, want public, max-age=14400", got)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "Tagged with &#39;go&#39;") {
+			t.Error("expected escaped title for tag 'go'")
+		}
+		idxNewest := strings.Index(body, "Testing Go Web Apps")
+		idxOldest := strings.Index(body, "Earlier Go Notes")
+		if idxNewest == -1 || idxOldest == -1 || idxNewest >= idxOldest {
+			t.Errorf("expected newest (%d) before oldest (%d) for tag 'go'", idxNewest, idxOldest)
+		}
+		if strings.Contains(body, "Raw HTML Article") {
+			t.Error("untagged post 'Raw HTML Article' must not appear under /tagged/go")
+		}
+	})
+
+	t.Run("url-encoded special character tag", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/c%23", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "Earlier Go Notes") {
+			t.Error("expected post tagged 'c#' to match /tagged/c%23")
+		}
+		if strings.Contains(body, "Testing Go Web Apps") {
+			t.Error("post without 'c#' tag must not appear under /tagged/c%23")
+		}
+	})
+
+	t.Run("unknown tag returns 200 with empty list", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/nonexistent", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		body := rec.Body.String()
+		for _, title := range []string{"Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"} {
+			if strings.Contains(body, title) {
+				t.Errorf("unknown tag unexpectedly contained post %q", title)
+			}
+		}
+	})
+
+	t.Run("xss payload in tag name is html-escaped", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/%3Cscript%3Ealert(1)%3C%2Fscript%3E", nil))
+
+		if rec.Code != http.StatusOK && rec.Code != http.StatusNotFound {
+			t.Fatalf("status = %d, want 200 or 404", rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "<script>alert(1)</script>") {
+			t.Fatal("raw <script> payload was not HTML-escaped")
+		}
+	})
+}
+
+func TestDynamicFeedAndSitemapContents(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	t.Run("rss feed contents", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/feed/rss", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /feed/rss status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != rss.ContentType {
+			t.Errorf("Content-Type = %q, want %q", ct, rss.ContentType)
+		}
+
+		var feed rss.Feed
+		if err := xml.Unmarshal(rec.Body.Bytes(), &feed); err != nil {
+			t.Fatalf("xml.Unmarshal(rss) error: %v", err)
+		}
+		if feed.Channel == nil {
+			t.Fatal("RSS channel is nil")
+		}
+		if feed.Channel.Title != "Dusted Codes" || feed.Channel.Link != "https://dusted.codes" {
+			t.Errorf("unexpected channel title/link: %q / %q", feed.Channel.Title, feed.Channel.Link)
+		}
+		wantLatest := time.Date(2025, time.March, 15, 0, 0, 0, 0, time.UTC)
+		if !feed.Channel.PubDate.Equal(wantLatest) || !feed.Channel.LastBuildDate.Equal(wantLatest) {
+			t.Errorf("channel dates = (%v, %v), want %v", feed.Channel.PubDate, feed.Channel.LastBuildDate, wantLatest)
+		}
+		if len(feed.Channel.Items) != 3 {
+			t.Fatalf("len(Items) = %d, want 3", len(feed.Channel.Items))
+		}
+
+		first := feed.Channel.Items[0]
+		if first.Title != "Testing Go Web Apps" {
+			t.Errorf("first item Title = %q, want Testing Go Web Apps", first.Title)
+		}
+		if first.Link != "https://dusted.codes/testing-go-web-apps" {
+			t.Errorf("first item Link = %q", first.Link)
+		}
+		if first.GUID == nil || !first.GUID.IsPermaLink || first.GUID.Value != first.Link {
+			t.Errorf("first item GUID = %+v", first.GUID)
+		}
+		if first.Comments != "https://dusted.codes/testing-go-web-apps#disqus_thread" {
+			t.Errorf("first item Comments = %q", first.Comments)
+		}
+		if first.Enclosure == nil || first.Enclosure.URL != "https://cdn.dusted.codes/images/custom-og.png" || first.Enclosure.Length != 98765 || first.Enclosure.MIMEType != "image/png" {
+			t.Errorf("first item Enclosure = %+v, want custom OG image", first.Enclosure)
+		}
+		if len(first.Categories) != 3 {
+			t.Errorf("first item Categories = %+v, want 3 categories", first.Categories)
+		}
+
+		// Second item has no OG image and must fall back to the default banner.
+		second := feed.Channel.Items[1]
+		if second.Enclosure == nil || second.Enclosure.URL != "https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg" {
+			t.Errorf("second item Enclosure = %+v, want default OG image", second.Enclosure)
+		}
+	})
+
+	t.Run("atom feed contents", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/feed/atom", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /feed/atom status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != atom.ContentType {
+			t.Errorf("Content-Type = %q, want %q", ct, atom.ContentType)
+		}
+
+		var feed atom.Feed
+		if err := xml.Unmarshal(rec.Body.Bytes(), &feed); err != nil {
+			t.Fatalf("xml.Unmarshal(atom) error: %v", err)
+		}
+		if feed.ID != "https://dusted.codes" || feed.Title == nil || feed.Title.Body != "Dusted Codes" {
+			t.Errorf("unexpected atom feed metadata: ID=%q Title=%+v", feed.ID, feed.Title)
+		}
+		wantUpdated := time.Date(2025, time.March, 15, 0, 0, 0, 0, time.UTC)
+		if !feed.Updated.Equal(wantUpdated) {
+			t.Errorf("feed.Updated = %v, want %v", feed.Updated, wantUpdated)
+		}
+		if len(feed.Entries) != 3 {
+			t.Fatalf("len(Entries) = %d, want 3", len(feed.Entries))
+		}
+		first := feed.Entries[0]
+		if first.ID != "https://dusted.codes/testing-go-web-apps" || first.Title.Body != "Testing Go Web Apps" {
+			t.Errorf("unexpected first atom entry: %+v", first)
+		}
+		if first.Content == nil || first.Content.Type != atom.TypeHTML || !strings.Contains(first.Content.Body, "<strong>deterministic</strong>") {
+			t.Errorf("unexpected first atom entry content: %+v", first.Content)
+		}
+		if len(first.Categories) != 3 {
+			t.Errorf("len(first.Categories) = %d, want 3", len(first.Categories))
+		}
+	})
+
+	t.Run("sitemap contents", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /sitemap.xml status = %d, want 200", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != sitemap.ContentType {
+			t.Errorf("Content-Type = %q, want %q", ct, sitemap.ContentType)
+		}
+
+		var urlset sitemap.URLSet
+		if err := xml.Unmarshal(rec.Body.Bytes(), &urlset); err != nil {
+			t.Fatalf("xml.Unmarshal(sitemap) error: %v", err)
+		}
+		// 5 static pages + 3 fixture blog posts.
+		if len(urlset.URLs) != 8 {
+			t.Fatalf("len(URLs) = %d, want 8", len(urlset.URLs))
+		}
+		locs := make(map[string]*sitemap.URL, len(urlset.URLs))
+		for _, u := range urlset.URLs {
+			locs[u.Loc] = u
+		}
+		for _, wantLoc := range []string{
+			"https://dusted.codes",
+			"https://dusted.codes/products",
+			"https://dusted.codes/open-source",
+			"https://dusted.codes/hire",
+			"https://dusted.codes/about",
+			"https://dusted.codes/testing-go-web-apps",
+			"https://dusted.codes/raw-html-article",
+			"https://dusted.codes/earlier-go-notes",
+		} {
+			if _, ok := locs[wantLoc]; !ok {
+				t.Errorf("sitemap missing URL %q", wantLoc)
+			}
+		}
+		if postEntry := locs["https://dusted.codes/testing-go-web-apps"]; postEntry.LastMod == nil || postEntry.LastMod.Year() != 2025 {
+			t.Errorf("unexpected LastMod on blog post sitemap entry: %+v", postEntry)
+		}
+	})
+}
+
+func TestLegacyRedirectsAndMethodEnforcement(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/demystifying-aspnet-mvc-5-error-pages", nil))
+	if rec.Code != http.StatusMovedPermanently {
+		t.Fatalf("legacy redirect status = %d, want 301", rec.Code)
+	}
+	if got := rec.Header().Get("Location"); got != "/demystifying-aspnet-mvc-5-error-pages-and-error-logging" {
+		t.Errorf("legacy redirect Location = %q", got)
+	}
+
+	routes := []string{
+		"/",
+		"/blog",
+		"/tagged/go",
+		"/testing-go-web-apps",
+		"/feed/rss",
+		"/feed/atom",
+		"/sitemap.xml",
+		"/robots.txt",
+		"/does-not-exist",
+	}
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch} {
+		for _, route := range routes {
+			req := httptest.NewRequest(method, route, nil)
+			mRec := httptest.NewRecorder()
+			h.ServeHTTP(mRec, req)
+			if mRec.Code != http.StatusMethodNotAllowed {
+				t.Errorf("%s %s status = %d, want 405", method, route, mRec.Code)
+			}
+			if allow := mRec.Header().Get("Allow"); !strings.Contains(allow, "GET") {
+				t.Errorf("%s %s Allow = %q, want GET included", method, route, allow)
+			}
+		}
+	}
+}
+
+func TestEmptyBlogPostsEndpointsDoNotPanic(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fstest.MapFS{})
+
+	for _, tc := range []struct {
+		path            string
+		wantContentType string
+	}{
+		{"/blog", "text/html; charset=utf-8"},
+		{"/tagged/go", "text/html; charset=utf-8"},
+		{"/feed/rss", rss.ContentType},
+		{"/feed/atom", atom.ContentType},
+		{"/sitemap.xml", sitemap.ContentType},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET %s with empty posts status = %d, want 200", tc.path, rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != tc.wantContentType {
+			t.Errorf("GET %s Content-Type = %q, want %q", tc.path, ct, tc.wantContentType)
+		}
+	}
+}
+
+func TestDevModeHotReloadAndErrors(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	articlePath := filepath.Join(dir, "2025_04_01-live-draft.md")
+	initial := "<!--\nTags: go\n-->\n\n# Draft v1\n\nFirst body.\n"
+	if err := os.WriteFile(articlePath, []byte(initial), 0o600); err != nil {
+		t.Fatalf("WriteFile(initial) error: %v", err)
+	}
+
+	articlesRoot, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatalf("os.OpenRoot(tempdir) error: %v", err)
+	}
+	t.Cleanup(func() { _ = articlesRoot.Close() })
+
+	h, _ := newFixtureHandler(t, "Development", articlesRoot.FS())
+
+	// Initial render shows Draft v1.
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/live-draft", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Draft v1") {
+		t.Fatalf("initial dev GET = %d, want 200 with Draft v1", rec.Code)
+	}
+
+	// Update file on disk and confirm hot reload reflects Draft v2 without restarting handler.
+	updated := "<!--\nTags: go\n-->\n\n# Draft v2\n\nUpdated body.\n"
+	if err := os.WriteFile(articlePath, []byte(updated), 0o600); err != nil {
+		t.Fatalf("WriteFile(updated) error: %v", err)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/live-draft", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Draft v2") {
+		t.Fatalf("hot-reloaded dev GET = %d, want 200 with Draft v2", rec.Code)
+	}
+
+	// Corrupt article returns 500 without leaking raw error details to client.
+	if err := os.WriteFile(articlePath, []byte("<!--\nBadKey: boom\n-->\n\n# Broken\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile(broken) error: %v", err)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/live-draft", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("broken dev post status = %d, want 500", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "BadKey") {
+		t.Error("500 response body must not leak internal parse error details")
+	}
+
+	// Missing article in dev mode returns 404.
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/missing-dev-post", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("missing dev post status = %d, want 404", rec.Code)
+	}
+
+	// /panic panics in dev mode (to be caught by recoverer middleware).
+	panicked := false
+	func() {
+		defer func() {
+			if recover() != nil {
+				panicked = true
+			}
+		}()
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/panic", nil))
+	}()
+	if !panicked {
+		t.Error("GET /panic in development mode did not panic")
+	}
+}
+
+type failingResponseWriter struct {
+	header       http.Header
+	statusCodes  []int
+	writeErr     error
+	writeAttempt int
+}
+
+func (f *failingResponseWriter) Header() http.Header { return f.header }
+
+func (f *failingResponseWriter) WriteHeader(code int) {
+	f.statusCodes = append(f.statusCodes, code)
+}
+
+func (f *failingResponseWriter) Write([]byte) (int, error) {
+	f.writeAttempt++
+	return 0, f.writeErr
+}
+
+func TestWriteErrorDoesNotDoubleWriteStatus(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+	fw := &failingResponseWriter{
+		header:   make(http.Header),
+		writeErr: errors.New("connection reset by peer"),
+	}
+
+	h.ServeHTTP(fw, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	if len(fw.statusCodes) != 1 || fw.statusCodes[0] != http.StatusOK {
+		t.Errorf("WriteHeader calls = %v, want single [200] (must not write 500 after ErrWriteResponse)", fw.statusCodes)
+	}
+}
+
+func TestRecoverHandler(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+	rec := httptest.NewRecorder()
+	h.Recover(rec, httptest.NewRequest(http.MethodGet, "/panic", nil), "secret internal panic", []byte("goroutine 1"))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("Recover() status = %d, want 500", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "secret internal panic") || strings.Contains(rec.Body.String(), "goroutine") {
+		t.Error("Recover() response must not leak panic message or stack trace")
+	}
+}
+
+func TestNewHandlerInvalidTemplatesFails(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.Config{EnvironmentName: "Production"}
+	if _, err := web.NewHandler(cfg, &model.Assets{}, fstest.MapFS{}, fstest.MapFS{}, nil); err == nil {
+		t.Fatal("NewHandler() with empty templates FS succeeded, want error")
+	}
+}
+
+func TestHandlerConcurrency(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+	paths := []string{
+		"/",
+		"/blog",
+		"/tagged/go",
+		"/testing-go-web-apps",
+		"/feed/rss",
+		"/feed/atom",
+		"/sitemap.xml",
+		"/robots.txt",
+	}
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for _, p := range paths {
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p, nil))
+				if rec.Code != http.StatusOK {
+					t.Errorf("concurrent GET %s status = %d, want 200", p, rec.Code)
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
