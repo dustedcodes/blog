@@ -40,7 +40,8 @@ docker build \
 - **Templates**: Stored in `cmd/blog/dist/templates/` and rendered via `github.com/dustedcodes/go-pkg/http/htmlview` with hot-reload in non-production environments.
 - **Static assets**: Served and bundled via `github.com/dustedcodes/go-pkg/http/middleware/assets` from `cmd/blog/dist/assets/`. Tailwind CSS **v4** input is `cmd/blog/css/input.tw.css`, compiled to `cmd/blog/dist/assets/output.css` (committed; CI fails if it is stale, so run `npm run build-css` after changing templates or CSS). Theme, colours, fonts, and the custom `xs` breakpoint live in the CSS `@theme` block (there is no `tailwind.config.js`); sources are limited to `cmd/blog/**/*.{html,js,md}` via `@source`. Use v4 syntax in templates: trailing important (`mt-0!`), opacity modifiers (`bg-ink-0/50`), and left-to-right variant stacking (`hover:[&_svg]:…`). Node.js is pinned via `.nvmrc` (current LTS).
 - **Docker**: `Dockerfile` base images are pinned by tag and digest; the runtime is `gcr.io/distroless/static` running as `nonroot` with a static (`CGO_ENABLED=0`, `-trimpath`) binary; `.dockerignore` is an allowlist. Keep build metadata `ARG`/`ENV` at the end of the final stage so earlier layers stay cacheable, and install npm packages with `npm ci --ignore-scripts`.
-- **CDN**: Static media in `./cdn` mirrors Cloudflare R2 (`https://cdn.dusted.codes`); see `README.md` for `rclone` commands.
+- **CDN**: Static media in `./cdn` mirrors Cloudflare R2 (`https://cdn.dusted.codes`) and is uploaded manually with `rclone` by the maintainer (bucket and remote names are kept out of the repo).
+- **README**: `README.md` is for outsiders (features, Docker usage, every runtime environment variable, local development, post format). Keep its environment variable table in sync with `internal/config/config.go`.
 
 ---
 
