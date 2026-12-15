@@ -45,18 +45,22 @@ func (h *Handler) index(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	viewModel := h.newBaseModel(r).Empty()
-	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "index", viewModel)
+	base := h.newBaseModel(r)
+	if h.notModified(w, r, maxAgeLong, yearPart(base)) {
+		return
+	}
+	h.renderView(w, r, http.StatusOK, "index", base.Empty())
 }
 
 func (h *Handler) blog(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	viewModel := h.newBaseModel(r).Blog(h.blogPosts)
-	h.setCacheDirective(w, 60*60, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "blog", viewModel)
+	base := h.newBaseModel(r)
+	if h.notModified(w, r, maxAgeShort, yearPart(base)) {
+		return
+	}
+	h.renderView(w, r, http.StatusOK, "blog", base.Blog(h.blogPosts))
 }
 
 func (h *Handler) tagged(
@@ -70,8 +74,17 @@ func (h *Handler) tagged(
 			filtered = append(filtered, post)
 		}
 	}
-	viewModel := h.newBaseModel(r).WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).Tagged(filtered)
-	h.setCacheDirective(w, 60*60*4, h.config.ApplicationVersion)
+	// Only tags used by at least one post exist; anything else is a real 404 so
+	// crawlers and caches don't accumulate unbounded empty "soft 404" pages.
+	if len(filtered) == 0 {
+		h.notFound(w, r)
+		return
+	}
+	base := h.newBaseModel(r)
+	if h.notModified(w, r, maxAgeMedium, yearPart(base)) {
+		return
+	}
+	viewModel := base.WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).Tagged(filtered)
 	h.renderView(w, r, http.StatusOK, "tagged", viewModel)
 }
 
@@ -80,12 +93,14 @@ func (h *Handler) renderBlogPost(
 	r *http.Request,
 	blogPost *blog.Post,
 ) {
-	viewModel := h.
-		newBaseModel(r).
+	base := h.newBaseModel(r)
+	if h.notModified(w, r, maxAgeMedium, yearPart(base), blogPost.HashCode) {
+		return
+	}
+	viewModel := base.
 		WithTitle(blogPost.Title).
 		WithOpenGraphImage(blogPost.OpenGraphImage).
 		BlogPost(blogPost.ID, blogPost.HTML, blogPost.PublishDate, blogPost.Tags)
-	h.setCacheDirective(w, 60*60*4, blogPost.HashCode)
 	h.renderView(w, r, http.StatusOK, "blogPost", viewModel)
 }
 
@@ -125,32 +140,42 @@ func (h *Handler) products(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "products", h.newBaseModel(r).WithTitle("Products").Empty())
+	h.renderStaticPage(w, r, "products", "Products")
 }
 
 func (h *Handler) oss(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "oss", h.newBaseModel(r).WithTitle("Open Source").Empty())
+	h.renderStaticPage(w, r, "oss", "Open Source")
 }
 
 func (h *Handler) hire(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "hire", h.newBaseModel(r).WithTitle("Hire").Empty())
+	h.renderStaticPage(w, r, "hire", "Hire")
 }
 
 func (h *Handler) about(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.setCacheDirective(w, 60*60*24, h.config.ApplicationVersion)
-	h.renderView(w, r, http.StatusOK, "about", h.newBaseModel(r).WithTitle("About").Empty())
+	h.renderStaticPage(w, r, "about", "About")
+}
+
+// renderStaticPage renders a page whose content only changes with a deployment.
+func (h *Handler) renderStaticPage(
+	w http.ResponseWriter,
+	r *http.Request,
+	viewKey string,
+	title string,
+) {
+	base := h.newBaseModel(r)
+	if h.notModified(w, r, maxAgeLong, yearPart(base)) {
+		return
+	}
+	h.renderView(w, r, http.StatusOK, viewKey, base.WithTitle(title).Empty())
 }
 
 func (h *Handler) rss(
@@ -179,7 +204,6 @@ func (h *Handler) rss(
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
-		comments := urls.BlogPostCommentsURL(blogPost.ID)
 		ogImage := defaultOpenGraphImage
 		if blogPost.OpenGraphImage.Complete() {
 			ogImage = blogPost.OpenGraphImage
@@ -190,7 +214,6 @@ func (h *Handler) rss(
 			SetGUID(permalink, true).
 			SetPubDate(blogPost.PublishDate.UTC()).
 			SetAuthor("dustin@dusted.codes", "Dustin Moris Gorski").
-			SetComments(comments).
 			SetEnclosure(ogImage.URL, int64(ogImage.Size), ogImage.MimeType)
 		for _, tag := range blogPost.Tags {
 			rssItem.AddCategory(tag, urls.TagURL(tag))
@@ -245,7 +268,6 @@ func (h *Handler) atom(
 			blogPost.PublishDate.UTC()).
 			SetAuthor(author).
 			AddLink(atom.NewLink(permalink).SetRel(atom.RelAlternate)).
-			AddLink(atom.NewLink(urls.BlogPostCommentsURL(blogPost.ID)).SetRel(atom.RelRelated)).
 			AddLink(atom.NewLink(ogImage.URL).SetRel(atom.RelEnclosure).SetLength(int64(ogImage.Size))).
 			SetPublished(blogPost.PublishDate.UTC()).
 			SetContent(atom.NewHTML(string(blogPost.HTML)))
@@ -319,6 +341,9 @@ func (h *Handler) robots(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
+	if h.notModified(w, r, maxAgeLong) {
+		return
+	}
 	contents := fmt.Sprintf("Sitemap: %s/sitemap.xml\n", h.config.BaseURL)
 	h.writeText(
 		w, r,

@@ -160,6 +160,15 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		}
 	}
 
+	// 2b. Live pages carry no Disqus remnants.
+	for _, path := range []string{"/", "/blog", "/" + posts[0].ID} {
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil))
+		if strings.Contains(strings.ToLower(rec.Body.String()), "disqus") {
+			t.Errorf("GET %s still references Disqus", path)
+		}
+	}
+
 	// 3. Live RSS feed encodes all posts cleanly.
 	rec := httptest.NewRecorder()
 	app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/feed/rss", nil))
@@ -378,10 +387,47 @@ func TestProductionMiddlewareSecurityBoundaries(t *testing.T) {
 			"Permissions-Policy":           permissionsPolicy,
 			"Cross-Origin-Opener-Policy":   "same-origin",
 			"Cross-Origin-Resource-Policy": "same-site",
+			"Content-Security-Policy":      "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
 		} {
 			if got := rec.Header().Get(header); got != want {
 				t.Errorf("header %s = %q, want %q", header, got, want)
 			}
+		}
+	})
+
+	t.Run("HTML pages and robots.txt revalidate with 304 through the full stack", func(t *testing.T) {
+		t.Parallel()
+		for _, path := range []string{"/", "/blog", "/about", "/tagged/dotnet", "/robots.txt"} {
+			rec := httptest.NewRecorder()
+			app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
+			}
+			etag := rec.Header().Get("ETag")
+			if etag == "" || !strings.HasPrefix(rec.Header().Get("Cache-Control"), "public, max-age=") {
+				t.Fatalf("GET %s ETag = %q Cache-Control = %q, want validator and public caching",
+					path, etag, rec.Header().Get("Cache-Control"))
+			}
+
+			condReq := newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil)
+			condReq.Header.Set("If-None-Match", etag)
+			condRec := httptest.NewRecorder()
+			app.ServeHTTP(condRec, condReq)
+			if condRec.Code != http.StatusNotModified || condRec.Body.Len() != 0 {
+				t.Errorf("conditional GET %s = %d len=%d, want 304 with empty body", path, condRec.Code, condRec.Body.Len())
+			}
+			if got := condRec.Header().Get("Strict-Transport-Security"); got == "" {
+				t.Errorf("conditional GET %s missing security headers on 304", path)
+			}
+		}
+	})
+
+	t.Run("unknown tag returns 404", func(t *testing.T) {
+		t.Parallel()
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/tagged/no-such-tag-anywhere", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET /tagged/no-such-tag-anywhere status = %d, want 404", rec.Code)
 		}
 	})
 
@@ -535,6 +581,15 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 	}
 	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts != "" {
 		t.Errorf("dev HSTS = %q, want empty", hsts)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("dev GET / Cache-Control = %q, want no-store (hot reload)", cc)
+	}
+	if etag := rec.Header().Get("ETag"); etag != "" {
+		t.Errorf("dev GET / ETag = %q, want none", etag)
+	}
+	if csp := rec.Header().Get("Content-Security-Policy"); csp != contentSecurityPolicy {
+		t.Errorf("dev Content-Security-Policy = %q, want %q", csp, contentSecurityPolicy)
 	}
 
 	// Dev mode CSS bundle served at /output.dev.css with no-cache.

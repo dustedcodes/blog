@@ -112,6 +112,49 @@ func TestReadPostSecurityAndErrors(t *testing.T) {
 	}
 }
 
+func TestHashCodeCoversRenderedInputs(t *testing.T) {
+	t.Parallel()
+
+	publishDate := time.Date(2024, time.May, 1, 0, 0, 0, 0, time.UTC)
+	const base = "<!--\nTags: go web\nType: markdown\nImage.URL: https://cdn.dusted.codes/a.png\n" +
+		"Image.Width: 1200\nImage.Height: 630\nImage.Size: 100\nImage.MimeType: image/png\n-->\n\n" +
+		"# Title\n\nBody text.\n"
+
+	hashOf := func(t *testing.T, raw string, date time.Time) string {
+		t.Helper()
+		post, err := parsePost("slug", date, []byte(raw))
+		if err != nil {
+			t.Fatalf("parsePost() error: %v", err)
+		}
+		return post.HashCode
+	}
+
+	want := hashOf(t, base, publishDate)
+	if again := hashOf(t, base, publishDate); again != want {
+		t.Fatalf("HashCode not deterministic: %s vs %s", want, again)
+	}
+
+	variants := map[string]struct {
+		raw  string
+		date time.Time
+	}{
+		"title":         {strings.Replace(base, "# Title", "# Title2", 1), publishDate},
+		"body":          {strings.Replace(base, "Body text.", "Body text!", 1), publishDate},
+		"publish date":  {base, publishDate.AddDate(0, 0, 1)},
+		"content type":  {strings.Replace(base, "Type: markdown", "Type: html", 1), publishDate},
+		"tag order":     {strings.Replace(base, "Tags: go web", "Tags: web go", 1), publishDate},
+		"tag boundary":  {strings.Replace(base, "Tags: go web", "Tags: gow eb", 1), publishDate},
+		"og image url":  {strings.Replace(base, "a.png", "b.png", 1), publishDate},
+		"og image size": {strings.Replace(base, "Image.Size: 100", "Image.Size: 101", 1), publishDate},
+		"og image type": {strings.Replace(base, "image/png", "image/webp", 1), publishDate},
+	}
+	for name, v := range variants {
+		if got := hashOf(t, v.raw, v.date); got == want {
+			t.Errorf("changing %s did not change HashCode", name)
+		}
+	}
+}
+
 func TestReadPostsSkipsInvalidFiles(t *testing.T) {
 	t.Parallel()
 

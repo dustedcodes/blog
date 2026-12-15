@@ -4,10 +4,9 @@ import "fmt"
 
 // URLs builds absolute and asset URLs for templates, feeds, and sitemaps.
 type URLs struct {
-	RequestURL      string
-	BaseURL         string
-	CDN             string
-	DisqusShortname string
+	RequestURL string
+	BaseURL    string
+	CDN        string
 }
 
 // Products returns the absolute URL for the products page.
@@ -45,19 +44,9 @@ func (u *URLs) BlogPostURL(blogPostID string) string {
 	return fmt.Sprintf("%s/%s", u.BaseURL, blogPostID)
 }
 
-// BlogPostCommentsURL returns the comments anchor URL for blogPostID.
-func (u *URLs) BlogPostCommentsURL(blogPostID string) string {
-	return u.BlogPostURL(blogPostID) + "#disqus_thread"
-}
-
 // TagURL returns the absolute URL for a tag archive page.
 func (u *URLs) TagURL(tagName string) string {
 	return fmt.Sprintf("%s/tagged/%s", u.BaseURL, tagName)
-}
-
-// DisqusCountScript returns the protocol-relative URL for the Disqus comment count script.
-func (u *URLs) DisqusCountScript() string {
-	return fmt.Sprintf("//%s.disqus.com/count.js", u.DisqusShortname)
 }
 
 // Logo returns the CDN URL for the site logo image.

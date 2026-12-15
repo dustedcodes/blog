@@ -7,7 +7,6 @@
     <header class="grid grid-cols-1 place-items-center gap-2 mb-10">
         <h1 class="mb-5!">{{ .Base.Title }}</h1>
         <p class="my-0! text-ink-5 italic">Published <time datetime="{{ .PublishedOnMachineReadable }}">{{ .PublishedOn }}</time></p>
-        <p class="my-0!"><a href="#disqus_thread" data-disqus-identifier="{{ .ID }}">Comments</a></p>
         {{ template "tags" .Tags }}
     </header>
     <main>
@@ -48,23 +47,5 @@
         </div>
         <p class="text-center! mt-16 text-lg"><a href="" onclick="document.body.scrollTop = 0; document.documentElement.scrollTop = 0;">Back to top</a></p>
     </footer>
-    <aside id="comments" class="my-10">
-        <div id="disqus_thread"></div>
-        <script type="text/javascript">
-            var disqus_shortname = '{{ .Base.DisqusShortname }}';
-            var disqus_identifier = '{{ .ID }}';
-            var disqus_title = '{{ .EncodedTitle }}';
-            var disqus_url = '{{ .Permalink }}';
-            (function () {
-                var dsq = document.createElement('script');
-                dsq.async = true;
-                dsq.type = 'text/javascript';
-                dsq.src = '//' + disqus_shortname + '.disqus.com/embed.js';
-                (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(dsq);
-            })();
-        </script>
-        <script id="dsq-count-scr" src="{{ .Base.URLs.DisqusCountScript }}" async></script>
-        <noscript>Please enable JavaScript to view comments.</noscript>
-    </aside>
 </article>
 {{ end }}

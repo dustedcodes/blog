@@ -13,10 +13,9 @@ func TestURLs(t *testing.T) {
 	t.Parallel()
 
 	u := &model.URLs{
-		RequestURL:      "/blog",
-		BaseURL:         "https://dusted.codes",
-		CDN:             "https://cdn.dusted.codes",
-		DisqusShortname: "dustedcodes",
+		RequestURL: "/blog",
+		BaseURL:    "https://dusted.codes",
+		CDN:        "https://cdn.dusted.codes",
 	}
 
 	checks := []struct {
@@ -31,9 +30,7 @@ func TestURLs(t *testing.T) {
 		{"RSSFeed", u.RSSFeed(), "https://dusted.codes/feed/rss"},
 		{"AtomFeed", u.AtomFeed(), "https://dusted.codes/feed/atom"},
 		{"BlogPostURL", u.BlogPostURL("hello"), "https://dusted.codes/hello"},
-		{"BlogPostCommentsURL", u.BlogPostCommentsURL("hello"), "https://dusted.codes/hello#disqus_thread"},
 		{"TagURL", u.TagURL("golang"), "https://dusted.codes/tagged/golang"},
-		{"DisqusCountScript", u.DisqusCountScript(), "//dustedcodes.disqus.com/count.js"},
 		{"Logo", u.Logo(), "https://cdn.dusted.codes/images/general/logo.png"},
 	}
 

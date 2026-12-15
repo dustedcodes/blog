@@ -11,10 +11,12 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
+	"testing/synctest"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/atom"
@@ -75,7 +77,30 @@ func openTemplatesFS(t *testing.T) fs.FS {
 	return templatesRoot.FS()
 }
 
+func fixtureConfig(envName string) *config.Config {
+	return &config.Config{
+		EnvironmentName:    envName,
+		ApplicationName:    "dustedcodes",
+		ApplicationVersion: "4.4.0",
+		ApplicationCommit:  "0123456789abcdef0123456789abcdef01234567",
+		ApplicationBuiltAt: "2026-12-15T12:00:00Z",
+		PublicHost:         "dusted.codes",
+		BaseURL:            "https://dusted.codes",
+		CDN:                "https://cdn.dusted.codes",
+	}
+}
+
 func newFixtureHandler(t *testing.T, envName string, articlesFS fs.FS) (*web.Handler, []*blog.Post) {
+	t.Helper()
+	return newFixtureHandlerWithConfig(t, fixtureConfig(envName), openTemplatesFS(t), articlesFS)
+}
+
+func newFixtureHandlerWithConfig(
+	t *testing.T,
+	cfg *config.Config,
+	templatesFS fs.FS,
+	articlesFS fs.FS,
+) (*web.Handler, []*blog.Post) {
 	t.Helper()
 
 	var posts []*blog.Post
@@ -90,23 +115,12 @@ func newFixtureHandler(t *testing.T, envName string, articlesFS fs.FS) (*web.Han
 		})
 	}
 
-	cfg := &config.Config{
-		EnvironmentName:    envName,
-		ApplicationName:    "dustedcodes",
-		ApplicationVersion: "4.4.0",
-		ApplicationCommit:  "0123456789abcdef0123456789abcdef01234567",
-		ApplicationBuiltAt: "2026-12-15T12:00:00Z",
-		PublicHost:         "dusted.codes",
-		BaseURL:            "https://dusted.codes",
-		CDN:                "https://cdn.dusted.codes",
-		DisqusShortname:    "dustedcodes",
-	}
 	siteAssets := &model.Assets{
 		CSSPath: "/abc123.css",
 		JSPath:  "",
 	}
 
-	h, err := web.NewHandler(cfg, siteAssets, openTemplatesFS(t), articlesFS, posts)
+	h, err := web.NewHandler(cfg, siteAssets, templatesFS, articlesFS, posts)
 	if err != nil {
 		t.Fatalf("NewHandler() error: %v", err)
 	}
@@ -123,7 +137,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 		path             string
 		wantContentType  string
 		wantCacheControl string
-		wantETag         string
+		wantETag         bool
 		wantSubstrings   []string
 	}{
 		{
@@ -131,7 +145,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"<title>Dusted Codes</title>", `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
 		},
 		{
@@ -139,7 +153,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/blog",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=3600",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
 		},
 		{
@@ -147,7 +161,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/products",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"<title>Products</title>"},
 		},
 		{
@@ -155,7 +169,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/open-source",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"<title>Open Source</title>", "https://github.com/dustedcodes/go-pkg"},
 		},
 		{
@@ -163,7 +177,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/hire",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"<title>Hire</title>"},
 		},
 		{
@@ -171,7 +185,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			path:             "/about",
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
-			wantETag:         `"4.4.0"`,
+			wantETag:         true,
 			wantSubstrings:   []string{"<title>About</title>"},
 		},
 		{
@@ -182,10 +196,12 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantSubstrings:   []string{`"version":"4.4.0"`, `"commit":"0123456789abcdef0123456789abcdef01234567"`, `"built_at":"2026-12-15T12:00:00Z"`},
 		},
 		{
-			name:            "robots.txt",
-			path:            "/robots.txt",
-			wantContentType: "text/plain; charset=utf-8",
-			wantSubstrings:  []string{"Sitemap: https://dusted.codes/sitemap.xml\n"},
+			name:             "robots.txt",
+			path:             "/robots.txt",
+			wantContentType:  "text/plain; charset=utf-8",
+			wantCacheControl: "public, max-age=86400",
+			wantETag:         true,
+			wantSubstrings:   []string{"Sitemap: https://dusted.codes/sitemap.xml\n"},
 		},
 	}
 
@@ -207,10 +223,12 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 					t.Errorf("GET %s Cache-Control = %q, want %q", tc.path, got, tc.wantCacheControl)
 				}
 			}
-			if tc.wantETag != "" {
-				if got := rec.Header().Get("ETag"); got != tc.wantETag {
-					t.Errorf("GET %s ETag = %q, want %q", tc.path, got, tc.wantETag)
-				}
+			etag := rec.Header().Get("ETag")
+			if tc.wantETag && !isStrongSHA256ETag(etag) {
+				t.Errorf("GET %s ETag = %q, want quoted SHA-256 hex", tc.path, etag)
+			}
+			if !tc.wantETag && etag != "" {
+				t.Errorf("GET %s ETag = %q, want none", tc.path, etag)
 			}
 			body := rec.Body.String()
 			for _, sub := range tc.wantSubstrings {
@@ -321,9 +339,17 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=14400" {
 			t.Errorf("Cache-Control = %q, want public, max-age=14400", got)
 		}
-		wantETag := `"` + postByID["testing-go-web-apps"].HashCode + `"`
-		if got := rec.Header().Get("ETag"); got != wantETag {
-			t.Errorf("ETag = %q, want %q", got, wantETag)
+		etag := rec.Header().Get("ETag")
+		if !isStrongSHA256ETag(etag) {
+			t.Errorf("ETag = %q, want quoted SHA-256 hex", etag)
+		}
+		if strings.Contains(etag, postByID["testing-go-web-apps"].HashCode) {
+			t.Error("ETag must be derived from build seed + post hash, not the bare post hash")
+		}
+		otherRec := httptest.NewRecorder()
+		h.ServeHTTP(otherRec, httptest.NewRequest(http.MethodGet, "/earlier-go-notes", nil))
+		if otherETag := otherRec.Header().Get("ETag"); otherETag == etag {
+			t.Errorf("different posts share ETag %q", etag)
 		}
 		body := rec.Body.String()
 		for _, want := range []string{
@@ -449,18 +475,36 @@ func TestDynamicTagEndpoints(t *testing.T) {
 		}
 	})
 
-	t.Run("unknown tag returns 200 with empty list", func(t *testing.T) {
+	t.Run("unknown tag returns styled 404 without cache validators", func(t *testing.T) {
 		t.Parallel()
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/nonexistent", nil))
+		for _, path := range []string{
+			"/tagged/nonexistent",
+			"/tagged/Go", // tags match case-sensitively
+			"/tagged/g",  // prefix of an existing tag must not match
+		} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 
-		if rec.Code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", rec.Code)
-		}
-		body := rec.Body.String()
-		for _, title := range []string{"Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"} {
-			if strings.Contains(body, title) {
-				t.Errorf("unknown tag unexpectedly contained post %q", title)
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("GET %s status = %d, want 404", path, rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+				t.Errorf("GET %s Content-Type = %q, want text/html; charset=utf-8", path, ct)
+			}
+			body := rec.Body.String()
+			if !strings.Contains(body, "Page not found") {
+				t.Errorf("GET %s expected custom 404 HTML page", path)
+			}
+			for _, title := range []string{"Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"} {
+				if strings.Contains(body, title) {
+					t.Errorf("GET %s unexpectedly contained post %q", path, title)
+				}
+			}
+			if etag := rec.Header().Get("ETag"); etag != "" {
+				t.Errorf("GET %s ETag = %q, want none on 404", path, etag)
+			}
+			if cc := rec.Header().Get("Cache-Control"); strings.Contains(cc, "public") {
+				t.Errorf("GET %s Cache-Control = %q, must not be publicly cacheable", path, cc)
 			}
 		}
 	})
@@ -470,8 +514,8 @@ func TestDynamicTagEndpoints(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/tagged/%3Cscript%3Ealert(1)%3C%2Fscript%3E", nil))
 
-		if rec.Code != http.StatusOK && rec.Code != http.StatusNotFound {
-			t.Fatalf("status = %d, want 200 or 404", rec.Code)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("status = %d, want 404", rec.Code)
 		}
 		if strings.Contains(rec.Body.String(), "<script>alert(1)</script>") {
 			t.Fatal("raw <script> payload was not HTML-escaped")
@@ -524,8 +568,8 @@ func TestDynamicFeedAndSitemapContents(t *testing.T) {
 		if first.GUID == nil || !first.GUID.IsPermaLink || first.GUID.Value != first.Link {
 			t.Errorf("first item GUID = %+v", first.GUID)
 		}
-		if first.Comments != "https://dusted.codes/testing-go-web-apps#disqus_thread" {
-			t.Errorf("first item Comments = %q", first.Comments)
+		if first.Comments != "" {
+			t.Errorf("first item Comments = %q, want empty (comments removed)", first.Comments)
 		}
 		if first.Enclosure == nil || first.Enclosure.URL != "https://cdn.dusted.codes/images/custom-og.png" || first.Enclosure.Length != 98765 || first.Enclosure.MIMEType != "image/png" {
 			t.Errorf("first item Enclosure = %+v, want custom OG image", first.Enclosure)
@@ -671,18 +715,19 @@ func TestEmptyBlogPostsEndpointsDoNotPanic(t *testing.T) {
 
 	for _, tc := range []struct {
 		path            string
+		wantStatus      int
 		wantContentType string
 	}{
-		{"/blog", "text/html; charset=utf-8"},
-		{"/tagged/go", "text/html; charset=utf-8"},
-		{"/feed/rss", rss.ContentType},
-		{"/feed/atom", atom.ContentType},
-		{"/sitemap.xml", sitemap.ContentType},
+		{"/blog", http.StatusOK, "text/html; charset=utf-8"},
+		{"/tagged/go", http.StatusNotFound, "text/html; charset=utf-8"},
+		{"/feed/rss", http.StatusOK, rss.ContentType},
+		{"/feed/atom", http.StatusOK, atom.ContentType},
+		{"/sitemap.xml", http.StatusOK, sitemap.ContentType},
 	} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
-		if rec.Code != http.StatusOK {
-			t.Errorf("GET %s with empty posts status = %d, want 200", tc.path, rec.Code)
+		if rec.Code != tc.wantStatus {
+			t.Errorf("GET %s with empty posts status = %d, want %d", tc.path, rec.Code, tc.wantStatus)
 		}
 		if ct := rec.Header().Get("Content-Type"); ct != tc.wantContentType {
 			t.Errorf("GET %s Content-Type = %q, want %q", tc.path, ct, tc.wantContentType)
@@ -848,4 +893,231 @@ func TestHandlerConcurrency(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+func isStrongSHA256ETag(etag string) bool {
+	if len(etag) != 66 || etag[0] != '"' || etag[65] != '"' {
+		return false
+	}
+	for _, c := range etag[1:65] {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func TestConditionalRequestsReturnNotModified(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	for _, path := range []string{
+		"/",
+		"/blog",
+		"/products",
+		"/open-source",
+		"/hire",
+		"/about",
+		"/tagged/go",
+		"/testing-go-web-apps",
+		"/robots.txt",
+	} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
+			}
+			etag := rec.Header().Get("ETag")
+			cacheControl := rec.Header().Get("Cache-Control")
+			if !isStrongSHA256ETag(etag) {
+				t.Fatalf("GET %s ETag = %q, want quoted SHA-256 hex", path, etag)
+			}
+
+			// A repeated request yields the same validator.
+			again := httptest.NewRecorder()
+			h.ServeHTTP(again, httptest.NewRequest(http.MethodGet, path, nil))
+			if got := again.Header().Get("ETag"); got != etag {
+				t.Fatalf("GET %s ETag not stable: %q then %q", path, etag, got)
+			}
+
+			for _, tc := range []struct {
+				name        string
+				method      string
+				ifNoneMatch []string
+				wantStatus  int
+			}{
+				{"exact match", http.MethodGet, []string{etag}, http.StatusNotModified},
+				{"exact match HEAD", http.MethodHead, []string{etag}, http.StatusNotModified},
+				{"weak comparison", http.MethodGet, []string{"W/" + etag}, http.StatusNotModified},
+				{"match within list", http.MethodGet, []string{`"stale", ` + etag + ` , W/"other"`}, http.StatusNotModified},
+				{"match in repeated header", http.MethodGet, []string{`"stale"`, etag}, http.StatusNotModified},
+				{"wildcard", http.MethodGet, []string{"*"}, http.StatusNotModified},
+				{"stale etag", http.MethodGet, []string{`"4.4.0"`}, http.StatusOK},
+				{"unquoted etag", http.MethodGet, []string{strings.Trim(etag, `"`)}, http.StatusOK},
+				{"empty header", http.MethodGet, []string{""}, http.StatusOK},
+				{"garbage", http.MethodGet, []string{`,,, W/ "`}, http.StatusOK},
+			} {
+				req := httptest.NewRequest(tc.method, path, nil)
+				for _, v := range tc.ifNoneMatch {
+					req.Header.Add("If-None-Match", v)
+				}
+				condRec := httptest.NewRecorder()
+				h.ServeHTTP(condRec, req)
+
+				if condRec.Code != tc.wantStatus {
+					t.Errorf("%s: %s %s status = %d, want %d", tc.name, tc.method, path, condRec.Code, tc.wantStatus)
+					continue
+				}
+				if got := condRec.Header().Get("ETag"); got != etag {
+					t.Errorf("%s: ETag = %q, want %q", tc.name, got, etag)
+				}
+				if got := condRec.Header().Get("Cache-Control"); got != cacheControl {
+					t.Errorf("%s: Cache-Control = %q, want %q", tc.name, got, cacheControl)
+				}
+				if tc.wantStatus == http.StatusNotModified && condRec.Body.Len() != 0 {
+					t.Errorf("%s: 304 body length = %d, want 0", tc.name, condRec.Body.Len())
+				}
+			}
+		})
+	}
+}
+
+func TestETagChangesWithBuildAndConfig(t *testing.T) {
+	t.Parallel()
+
+	templatesFS := openTemplatesFS(t)
+	etagFor := func(t *testing.T, cfg *config.Config, path string) string {
+		t.Helper()
+		h, _ := newFixtureHandlerWithConfig(t, cfg, templatesFS, fixtureArticlesFS())
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
+		}
+		return rec.Header().Get("ETag")
+	}
+
+	for _, path := range []string{"/", "/testing-go-web-apps", "/robots.txt"} {
+		baseline := etagFor(t, fixtureConfig("Production"), path)
+
+		for name, mutate := range map[string]func(*config.Config){
+			"version":  func(c *config.Config) { c.ApplicationVersion = "4.4.1" },
+			"commit":   func(c *config.Config) { c.ApplicationCommit = "fedcba9" },
+			"built at": func(c *config.Config) { c.ApplicationBuiltAt = "2026-12-16T12:00:00Z" },
+			"base URL": func(c *config.Config) { c.BaseURL = "https://example.com" },
+			"CDN":      func(c *config.Config) { c.CDN = "https://cdn.example.com" },
+		} {
+			cfg := fixtureConfig("Production")
+			mutate(cfg)
+			if got := etagFor(t, cfg, path); got == baseline {
+				t.Errorf("GET %s: changing %s did not change ETag %q", path, name, got)
+			}
+		}
+	}
+}
+
+func TestETagChangesWhenYearRollsOver(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+		get := func(ifNoneMatch string) *httptest.ResponseRecorder {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			if ifNoneMatch != "" {
+				req.Header.Set("If-None-Match", ifNoneMatch)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			return rec
+		}
+
+		first := get("")
+		etag := first.Header().Get("ETag")
+		year := time.Now().Year()
+		if !strings.Contains(first.Body.String(), "Copyright © "+strconv.Itoa(year)) {
+			t.Fatalf("GET / body missing current year %d", year)
+		}
+
+		// Advance the fake clock into the next year.
+		time.Sleep(time.Until(time.Date(year+1, time.January, 1, 12, 0, 0, 0, time.Local)))
+
+		second := get(etag)
+		if second.Code != http.StatusOK {
+			t.Fatalf("GET / after year rollover with old ETag status = %d, want 200", second.Code)
+		}
+		if got := second.Header().Get("ETag"); got == etag {
+			t.Errorf("ETag %q unchanged after year rollover", got)
+		}
+		if !strings.Contains(second.Body.String(), "Copyright © "+strconv.Itoa(year+1)) {
+			t.Errorf("GET / body missing new year %d", year+1)
+		}
+	})
+}
+
+func TestDevModeDisablesHTTPCaching(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Development", fixtureArticlesFS())
+
+	for _, path := range []string{"/", "/blog", "/about", "/tagged/go", "/testing-go-web-apps", "/robots.txt"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("If-None-Match", "*")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Errorf("dev GET %s with If-None-Match: * status = %d, want 200", path, rec.Code)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("dev GET %s Cache-Control = %q, want no-store", path, cc)
+		}
+		if etag := rec.Header().Get("ETag"); etag != "" {
+			t.Errorf("dev GET %s ETag = %q, want none", path, etag)
+		}
+	}
+}
+
+func TestRenderErrorIsNeverCached(t *testing.T) {
+	t.Parallel()
+
+	// Copy the real templates and break the About page so it fails at execution time,
+	// after the handler has already set cache validators for a 200 response.
+	templates := fstest.MapFS{}
+	realTemplates := openTemplatesFS(t)
+	err := fs.WalkDir(realTemplates, ".", func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() {
+			return walkErr
+		}
+		data, readErr := fs.ReadFile(realTemplates, path)
+		if readErr != nil {
+			return readErr
+		}
+		templates[path] = &fstest.MapFile{Data: data}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("copy templates: %v", err)
+	}
+	templates["pages/about.html"] = &fstest.MapFile{
+		Data: []byte(`{{ define "header" }}{{ end }}{{ define "main" }}{{ index .Base.Title 99 }}{{ end }}`),
+	}
+
+	h, _ := newFixtureHandlerWithConfig(t, fixtureConfig("Production"), templates, fixtureArticlesFS())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/about", nil))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("GET /about with broken template status = %d, want 500", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("500 Cache-Control = %q, want no-store", cc)
+	}
+	if etag := rec.Header().Get("ETag"); etag != "" {
+		t.Errorf("500 ETag = %q, want none", etag)
+	}
 }

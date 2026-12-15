@@ -27,7 +27,6 @@ func clearConfigEnv(t *testing.T) {
 		"REDIRECT_WWW",
 		"CDN",
 		"MAX_REQUEST_SIZE",
-		"DISQUS_SHORTNAME",
 		"SHUTDOWN_DRAIN_DELAY",
 	}
 	for _, k := range keys {
@@ -43,14 +42,18 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("Load() unexpected error: %v", err)
 	}
 
-	if cfg.IsProduction() {
-		t.Error("IsProduction() = true, want false")
+	// An unset ENV_NAME must fail closed into production hardening.
+	if cfg.EnvironmentName != "Production" {
+		t.Errorf("EnvironmentName = %q, want Production", cfg.EnvironmentName)
 	}
-	if !cfg.HotReload() {
-		t.Error("HotReload() = false, want true")
+	if !cfg.IsProduction() {
+		t.Error("IsProduction() = false, want true when ENV_NAME is unset")
 	}
-	if cfg.MinLogLevel() != slog.LevelDebug {
-		t.Errorf("MinLogLevel() = %v, want %v", cfg.MinLogLevel(), slog.LevelDebug)
+	if cfg.HotReload() {
+		t.Error("HotReload() = true, want false when ENV_NAME is unset")
+	}
+	if cfg.MinLogLevel() != slog.LevelInfo {
+		t.Errorf("MinLogLevel() = %v, want %v", cfg.MinLogLevel(), slog.LevelInfo)
 	}
 	if cfg.ServerAddress() != ":3000" {
 		t.Errorf("ServerAddress() = %q, want %q", cfg.ServerAddress(), ":3000")
@@ -58,8 +61,8 @@ func TestLoadDefaults(t *testing.T) {
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("TrustedProxies = %v, want empty (fail closed)", cfg.TrustedProxies)
 	}
-	if cfg.ShutdownDrainDelay != 0 {
-		t.Errorf("ShutdownDrainDelay = %v, want 0 in development", cfg.ShutdownDrainDelay)
+	if cfg.ShutdownDrainDelay != 5*time.Second {
+		t.Errorf("ShutdownDrainDelay = %v, want 5s in production", cfg.ShutdownDrainDelay)
 	}
 	if len(cfg.DomainRedirects()) != 0 {
 		t.Errorf("DomainRedirects() = %v, want empty when REDIRECT_WWW=false", cfg.DomainRedirects())
@@ -75,6 +78,68 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.ApplicationBuiltAt != "unknown" {
 		t.Errorf("ApplicationBuiltAt = %q, want %q", cfg.ApplicationBuiltAt, "unknown")
+	}
+}
+
+func TestLoadDevelopmentIsExplicitOptIn(t *testing.T) {
+	for _, envName := range []string{"Development", "development", "DEVELOPMENT", "  Development  "} {
+		t.Run(envName, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("ENV_NAME", envName)
+
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("Load() unexpected error: %v", err)
+			}
+			if cfg.IsProduction() {
+				t.Error("IsProduction() = true, want false")
+			}
+			if !cfg.HotReload() {
+				t.Error("HotReload() = false, want true")
+			}
+			if cfg.MinLogLevel() != slog.LevelDebug {
+				t.Errorf("MinLogLevel() = %v, want %v", cfg.MinLogLevel(), slog.LevelDebug)
+			}
+			if cfg.ShutdownDrainDelay != 0 {
+				t.Errorf("ShutdownDrainDelay = %v, want 0 in development", cfg.ShutdownDrainDelay)
+			}
+		})
+	}
+}
+
+func TestLoadUnknownEnvNameFailsClosed(t *testing.T) {
+	for _, envName := range []string{"Production", "production", "Staging", "prod", "Dev", "Developmentx", "test"} {
+		t.Run(envName, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("ENV_NAME", envName)
+
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("Load() unexpected error: %v", err)
+			}
+			if !cfg.IsProduction() {
+				t.Errorf("ENV_NAME=%q: IsProduction() = false, want true (fail closed)", envName)
+			}
+			if cfg.HotReload() {
+				t.Errorf("ENV_NAME=%q: HotReload() = true, want false", envName)
+			}
+			if cfg.MinLogLevel() != slog.LevelInfo {
+				t.Errorf("ENV_NAME=%q: MinLogLevel() = %v, want %v", envName, cfg.MinLogLevel(), slog.LevelInfo)
+			}
+		})
+	}
+}
+
+func TestLoadExplicitLogLevelOverridesEnvironmentDefault(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("LOG_LEVEL", "Debug")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load() unexpected error: %v", err)
+	}
+	if !cfg.IsProduction() || cfg.MinLogLevel() != slog.LevelDebug {
+		t.Errorf("IsProduction()=%v MinLogLevel()=%v, want production with Debug", cfg.IsProduction(), cfg.MinLogLevel())
 	}
 }
 

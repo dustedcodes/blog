@@ -19,6 +19,8 @@ const (
 	defaultHTTPPort          = 3000
 	defaultMaxRequestSize    = 4096
 	defaultProdDrainDuration = 5 * time.Second
+	defaultEnvName           = "Production"
+	developmentEnvName       = "Development"
 	maxTCPPort               = 65535
 	unknownBuildMetadata     = "unknown"
 	minCommitHashLen         = 7  // shortest abbreviated git hash
@@ -47,7 +49,6 @@ type Config struct {
 	RedirectWWW        bool
 	CDN                string
 	MaxRequestSize     int64
-	DisqusShortname    string
 	ShutdownDrainDelay time.Duration
 }
 
@@ -56,9 +57,16 @@ func (c *Config) MinLogLevel() slog.Leveler {
 	return c.LogLevel
 }
 
-// IsProduction reports whether the application is running in the production environment.
+// IsProduction reports whether the application runs with production hardening (HSTS,
+// host allowlist, forced HTTPS, no /panic, no hot reload). Development is an explicit
+// opt-in: every ENV_NAME other than "Development" (case-insensitive), including empty,
+// unknown, or misspelled values, is treated as production so the service fails closed.
 func (c *Config) IsProduction() bool {
-	return strings.EqualFold(c.EnvironmentName, "production")
+	return !isDevelopment(c.EnvironmentName)
+}
+
+func isDevelopment(envName string) bool {
+	return strings.EqualFold(strings.TrimSpace(envName), developmentEnvName)
 }
 
 // HotReload reports whether templates, assets, and articles should reload from disk per request.
@@ -101,14 +109,20 @@ func (c *Config) DomainRedirects() map[string]string {
 }
 
 // Load reads and validates application configuration from environment variables.
+//
+// ENV_NAME defaults to "Production"; local development must opt in with
+// ENV_NAME=Development, which also switches the LOG_LEVEL default from Info to Debug
+// and the SHUTDOWN_DRAIN_DELAY default from 5s to 0.
 func Load() (*Config, error) {
-	envName := env.String("ENV_NAME", "Development")
-	defaultDrainDelay := time.Duration(0)
-	if strings.EqualFold(envName, "production") {
-		defaultDrainDelay = defaultProdDrainDuration
+	envName := env.String("ENV_NAME", defaultEnvName)
+	defaultLogLevel := "Info"
+	defaultDrainDelay := defaultProdDrainDuration
+	if isDevelopment(envName) {
+		defaultLogLevel = "Debug"
+		defaultDrainDelay = 0
 	}
 
-	logLevel, err := logfmt.ParseLevel(env.String("LOG_LEVEL", "Debug"))
+	logLevel, err := logfmt.ParseLevel(env.String("LOG_LEVEL", defaultLogLevel))
 	if err != nil {
 		return nil, fmt.Errorf("invalid LOG_LEVEL: %w", err)
 	}
@@ -197,7 +211,6 @@ func Load() (*Config, error) {
 		RedirectWWW:        redirectWWW,
 		CDN:                env.String("CDN", "https://cdn.dusted.codes"),
 		MaxRequestSize:     maxRequestSize,
-		DisqusShortname:    env.String("DISQUS_SHORTNAME", ""),
 		ShutdownDrainDelay: shutdownDrainDelay,
 	}, nil
 }

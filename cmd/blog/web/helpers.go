@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/htmlview"
@@ -13,6 +16,13 @@ import (
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
+	"github.com/dustedcodes/blog/internal/digest"
+)
+
+const (
+	maxAgeShort  = time.Hour
+	maxAgeMedium = 4 * time.Hour
+	maxAgeLong   = 24 * time.Hour
 )
 
 var defaultOpenGraphImage = blog.OpenGraphImage{
@@ -25,22 +35,20 @@ var defaultOpenGraphImage = blog.OpenGraphImage{
 
 func (h *Handler) getURLs(r *http.Request) *model.URLs {
 	return &model.URLs{
-		RequestURL:      r.URL.Redacted(),
-		BaseURL:         h.config.BaseURL,
-		CDN:             h.config.CDN,
-		DisqusShortname: h.config.DisqusShortname,
+		RequestURL: r.URL.Redacted(),
+		BaseURL:    h.config.BaseURL,
+		CDN:        h.config.CDN,
 	}
 }
 
 func (h *Handler) newBaseModel(r *http.Request) model.Base {
 	return model.Base{
-		Title:           "Dusted Codes",
-		SubTitle:        "Programming, Coffee and Indie Hacking",
-		Year:            time.Now().Year(),
-		Assets:          h.assets,
-		URLs:            h.getURLs(r),
-		DisqusShortname: h.config.DisqusShortname,
-		OpenGraphImage:  defaultOpenGraphImage,
+		Title:          "Dusted Codes",
+		SubTitle:       "Programming, Coffee and Indie Hacking",
+		Year:           time.Now().Year(),
+		Assets:         h.assets,
+		URLs:           h.getURLs(r),
+		OpenGraphImage: defaultOpenGraphImage,
 	}
 }
 
@@ -87,6 +95,10 @@ func (h *Handler) internalError(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
+	// A handler may already have set cache validators for the success response;
+	// an error must never be cached or revalidated against them.
+	w.Header().Del("ETag")
+	w.Header().Set("Cache-Control", "no-store")
 	h.writeText(w, r,
 		http.StatusInternalServerError,
 		"Oops, something went wrong. The server encountered an internal error "+
@@ -142,14 +154,57 @@ func (h *Handler) notFound(
 		h.newBaseModel(r).WithTitle("Page not found").Empty())
 }
 
-func (h *Handler) setCacheDirective(
+// notModified sets the caching headers for a cacheable GET/HEAD response and reports
+// whether it has already answered the request with 304 Not Modified, in which case the
+// caller must not write a body.
+//
+// In production the response is cacheable publicly for maxAge and carries a strong ETag
+// derived from the handler's build/config seed plus parts, which must include every
+// other input that changes the representation (e.g. the rendered year or a post hash).
+// A matching If-None-Match yields 304. In development, templates and articles hot reload,
+// so responses are marked no-store and carry no validator.
+func (h *Handler) notModified(
 	w http.ResponseWriter,
-	cacheDuration int,
-	eTag string,
-) {
-	cacheDirective := fmt.Sprintf("public, max-age=%d", cacheDuration)
-	w.Header().Set("Cache-Control", cacheDirective)
-	w.Header().Set("ETag", fmt.Sprintf("%q", eTag))
+	r *http.Request,
+	maxAge time.Duration,
+	parts ...string,
+) bool {
+	if !h.config.IsProduction() {
+		w.Header().Set("Cache-Control", "no-store")
+		return false
+	}
+
+	etag := `"` + digest.Fields(slices.Concat([]string{h.etagSeed}, parts)...) + `"`
+	w.Header().Set("Cache-Control", "public, max-age="+strconv.FormatInt(int64(maxAge/time.Second), 10))
+	w.Header().Set("ETag", etag)
+
+	if !etagMatches(r.Header.Values("If-None-Match"), etag) {
+		return false
+	}
+	w.WriteHeader(http.StatusNotModified)
+	return true
+}
+
+// etagMatches implements the If-None-Match weak comparison of RFC 9110 section 13.1.2:
+// "*" matches any current representation, and a W/ prefix on a listed tag is ignored.
+// etag must be a quoted strong entity tag. Header size is bounded by the server's
+// MaxHeaderBytes, so the scan is bounded too.
+func etagMatches(ifNoneMatch []string, etag string) bool {
+	for _, value := range ifNoneMatch {
+		for candidate := range strings.SplitSeq(value, ",") {
+			candidate = strings.TrimSpace(candidate)
+			if candidate == "*" || strings.TrimPrefix(candidate, "W/") == etag {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// yearPart returns the year rendered into every HTML page footer as an ETag part, so
+// cached pages are revalidated when the year rolls over.
+func yearPart(base model.Base) string {
+	return strconv.Itoa(base.Year)
 }
 
 // Recover logs a recovered panic and writes a generic 500 Internal Server Error response.

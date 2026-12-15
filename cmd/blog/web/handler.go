@@ -12,6 +12,7 @@ import (
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
 	"github.com/dustedcodes/blog/internal/config"
+	"github.com/dustedcodes/blog/internal/digest"
 )
 
 // Handler serves all blog HTML pages, feeds, sitemap, and utility routes.
@@ -22,6 +23,9 @@ type Handler struct {
 	articlesFS   fs.FS
 	blogPosts    []*blog.Post
 	mux          *http.ServeMux
+	// etagSeed fingerprints every build- and config-level input shared by all
+	// responses, so any deployment or configuration change invalidates cached ETags.
+	etagSeed string
 }
 
 // NewHandler constructs a Handler and pre-parses all HTML views from templatesFS.
@@ -111,13 +115,27 @@ func NewHandler(
 		return nil, fmt.Errorf("failed to initialize HTML view renderer: %w", err)
 	}
 
+	assets := model.Assets{}
+	if siteAssets != nil {
+		assets = *siteAssets
+	}
+
 	h := &Handler{
 		config:       cfg,
-		assets:       siteAssets,
+		assets:       &assets,
 		viewRenderer: viewRenderer,
 		articlesFS:   articlesFS,
 		blogPosts:    slices.Clone(blogPosts),
 		mux:          http.NewServeMux(),
+		etagSeed: digest.Fields(
+			cfg.ApplicationVersion,
+			cfg.ApplicationCommit,
+			cfg.ApplicationBuiltAt,
+			cfg.BaseURL,
+			cfg.CDN,
+			assets.CSSPath,
+			assets.JSPath,
+		),
 	}
 	h.registerRoutes()
 

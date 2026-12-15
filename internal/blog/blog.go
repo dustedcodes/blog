@@ -5,13 +5,12 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +23,8 @@ import (
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
+
+	"github.com/dustedcodes/blog/internal/digest"
 )
 
 const (
@@ -236,14 +237,24 @@ func parsePost(
 		}
 	}
 
-	hash := sha256.New()
-	hash.Write([]byte(title))
-	hash.Write([]byte(content))
-	hash.Write([]byte(publishDate.String()))
-	for _, tag := range tags {
-		hash.Write([]byte(tag))
+	contentType := "markdown"
+	if isHTML {
+		contentType = "html"
 	}
-	hashCode := hex.EncodeToString(hash.Sum(nil))
+	// Fixed-position fields first, then the variable-length tag list. digest.Fields
+	// length-prefixes every field, so shifting bytes between fields (e.g. moving text
+	// from the title into the body) always changes the hash.
+	hashCode := digest.Fields(slices.Concat([]string{
+		title,
+		content,
+		contentType,
+		publishDate.UTC().Format(time.RFC3339),
+		ogImage.URL,
+		strconv.Itoa(ogImage.Width),
+		strconv.Itoa(ogImage.Height),
+		strconv.Itoa(ogImage.Size),
+		ogImage.MimeType,
+	}, tags)...)
 
 	blogPost := &Post{
 		ID:             blogPostID,

@@ -19,13 +19,12 @@ type Assets struct {
 
 // Base holds template data shared across every rendered page.
 type Base struct {
-	Title           string
-	SubTitle        string
-	Year            int
-	Assets          *Assets
-	URLs            *URLs
-	DisqusShortname string
-	OpenGraphImage  blog.OpenGraphImage
+	Title          string
+	SubTitle       string
+	Year           int
+	Assets         *Assets
+	URLs           *URLs
+	OpenGraphImage blog.OpenGraphImage
 }
 
 // WithTitle returns a copy of b with Title replaced.

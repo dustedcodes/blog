@@ -14,6 +14,24 @@ Blog articles can be written in Markdown or HTML. Markdown pages get compiled in
 
 Feel free to fork it and create your own nerdy space in the world wide web!
 
+# Local development
+
+The server runs with production hardening (HSTS, host allowlist, forced HTTPS, response caching) unless development mode is explicitly enabled. Create a `.env` file in `cmd/blog` (it is git- and docker-ignored):
+
+```bash
+ENV_NAME=Development
+BASE_URL=http://localhost:3000
+```
+
+Then run the server from `cmd/blog`, and in a second terminal rebuild Tailwind CSS on changes:
+
+```bash
+cd cmd/blog && go run .
+npm run debug-css
+```
+
+Development mode hot reloads templates and articles, disables HTTP caching, enables `/panic`, and logs at `Debug` level.
+
 # Cloudflare hosted CDN
 
 I use Cloudflare R2 storage buckets and their CDN feature to host static assets behind https://cdn.dusted.codes.

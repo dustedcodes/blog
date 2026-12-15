@@ -43,6 +43,13 @@ const (
 	assetsCacheHeader = "public, max-age=15552000"
 	permissionsPolicy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
 		"magnetometer=(), microphone=(), payment=(), usb=()"
+
+	// contentSecurityPolicy is deliberately minimal: it only restricts directives that
+	// don't fall back to default-src (base-uri, frame-ancestors) plus plugins (object-src),
+	// so it never blocks scripts, styles, images, fonts, media, iframes, or fetches that
+	// future templates or blog posts may add, while still preventing <base> tag
+	// hijacking of relative URLs, legacy plugin execution, and clickjacking.
+	contentSecurityPolicy = "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
 )
 
 func main() {
@@ -137,6 +144,7 @@ func buildHandler(
 			FrameOptions:              headers.FrameOptionsDeny,
 			ReferrerPolicy:            headers.ReferrerPolicyStrictOriginWhenCrossOrigin,
 			PermissionsPolicy:         permissionsPolicy,
+			ContentSecurityPolicy:     contentSecurityPolicy,
 			CrossOriginOpenerPolicy:   headers.COOPSameOrigin,
 			CrossOriginResourcePolicy: headers.CORPSameSite,
 		}),
