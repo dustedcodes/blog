@@ -3,8 +3,8 @@
 
 {{ define "main" }}
 <div class="article [&_p]:text-justify mb-10">
-    <h1 class="h2 !text-center !mt-0">Open source</h1>
-    <p class="!mt-0">I started contributing to open source in 2013, and soon after I began publishing my own work in the open too. Over the years, I have become an active maintainer of several open source projects, some of which are listed below.</p>
+    <h1 class="h2 text-center! mt-0!">Open source</h1>
+    <p class="mt-0!">I started contributing to open source in 2013, and soon after I began publishing my own work in the open too. Over the years, I have become an active maintainer of several open source projects, some of which are listed below.</p>
 
     <p>The majority of my OSS work is spread across the following accounts:</p>
 
@@ -22,14 +22,14 @@
         <span>Projects owned by Dusted Codes Limited</span>
     </div>
 
-    <h2 class="!text-center">OSS spotlight</h2>
+    <h2 class="text-center!">OSS spotlight</h2>
 
     <article class="mt-10">
         <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <img class="w-28 xs:w-auto mx-auto xs:mx-0 xs:block !my-0 sm:p-5 sm:bg-ink-0 sm:bg-opacity-50 sm:rounded" src="https://giraffe.wiki/giraffe.png">
+            <img class="w-28 xs:w-auto mx-auto xs:mx-0 xs:block my-0! sm:p-5 sm:bg-ink-0/50 sm:rounded" src="https://giraffe.wiki/giraffe.png">
             <div class="xs:col-span-3">
-                <h3 class="!my-0 !py-0"><span class="text-center xs:text-left">Giraffe</span></h3>
-                <h4 class="!my-3"><span class="text-center xs:text-left">A functional ASP.NET Core web framework</span></h4>
+                <h3 class="my-0! py-0!"><span class="text-center xs:text-left">Giraffe</span></h3>
+                <h4 class="my-3!"><span class="text-center xs:text-left">A functional ASP.NET Core web framework</span></h4>
                 <a class="flex flex-row items-center justify-center xs:justify-start" href="https://giraffe.wiki" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>giraffe.wiki</a>
             </div>
         </header>
@@ -41,12 +41,12 @@
 
     <article class="mt-10">
         <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block !my-0 sm:p-5 sm:bg-ink-0 sm:bg-opacity-50 sm:rounded">
+            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block my-0! sm:p-5 sm:bg-ink-0/50 sm:rounded">
                 {{ template "github" . }}
             </div>
             <div class="xs:col-span-3">
-                <h3 class="!my-0 !py-0"><span class="text-center xs:text-left">Self Destruct Notes</span></h3>
-                <h4 class="!my-3"><span class="text-center xs:text-left">Create and read self destructing notes</span></h4>
+                <h3 class="my-0! py-0!"><span class="text-center xs:text-left">Self Destruct Notes</span></h3>
+                <h4 class="my-3!"><span class="text-center xs:text-left">Create and read self destructing notes</span></h4>
                 <a class="flex flex-row items-center justify-center xs:justify-start" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
             </div>
         </header>

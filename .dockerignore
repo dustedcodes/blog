@@ -1,0 +1,16 @@
+# Allowlist: only send what the Dockerfile COPYs. This keeps secrets (.env), VCS data,
+# the ./cdn media mirror, and host-built node_modules (which contain platform-specific
+# native binaries) out of the build context.
+*
+!package.json
+!package-lock.json
+!go.mod
+!go.sum
+!cmd/
+!internal/
+
+# Not needed to build or run the binary.
+**/.DS_Store
+**/.env
+**/*_test.go
+**/testdata/

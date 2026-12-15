@@ -4,7 +4,7 @@
 {{ define "main" }}
 <article class="article mb-10">
 
-    <div class="grid grid-flow-dense grid-cols-1 sm:grid-cols-3 gap-10 items-center [&_h2]:py-0 [&_p]:text-justify [&_svg]:max-h-48 sm:[&>div:nth-child(even)]:col-span-2 sm:[&>div:nth-child(4n-1)]:col-start-3 [&>div:nth-child(odd)]:hidden sm:[&>div:nth-child(odd)]:block [&>div>*]:!mt-0">
+    <div class="grid grid-flow-dense grid-cols-1 sm:grid-cols-3 gap-10 items-center [&_h2]:py-0 [&_p]:text-justify [&_svg]:max-h-48 sm:[&>div:nth-child(even)]:col-span-2 sm:[&>div:nth-child(4n-1)]:col-start-3 [&>div:nth-child(odd)]:hidden sm:[&>div:nth-child(odd)]:block [&>div>*]:mt-0!">
         <div>
 
             {{ template "dustin-macbook" }}
@@ -55,7 +55,7 @@
         <div>
             <h2><span class="text-center xs:text-left">Training</span></h2>
             <p class="mb-5">I can provide personalised hands-on training on the following topics:</p>
-            <ul class="list-disc pl-5 mt-5 !mb-0 !pb-0">
+            <ul class="list-disc pl-5 mt-5 mb-0! pb-0!">
                 <li class="mt-1">SOLID design patterns</li>
                 <li class="mt-1">TDD, BDD, DDD</li>
                 <li class="mt-1">Automation Testing</li>
@@ -77,6 +77,6 @@
             <p>For further information or to discuss any of my propositions please feel free to <a href="https://www.linkedin.com/in/dustinmoris/" target="_blank">connect with me on LinkedIn</a> or message me via <strong>dustin[at]dusted.codes</strong>.</p>
         </div>
     </div>
-    <p class="!text-center !my-0 pt-10">I look forward to hearing from you!</p>
+    <p class="text-center! my-0! pt-10">I look forward to hearing from you!</p>
 </article>
 {{ end }}

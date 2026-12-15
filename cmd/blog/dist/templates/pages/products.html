@@ -4,17 +4,17 @@
 {{ define "main" }}
 <div class="article [&_p]:text-justify mb-10">
 
-    <h1 class="h2 !text-center !mt-0">Products</h1>
+    <h1 class="h2 text-center! mt-0!">Products</h1>
     <p>Below is a list of some free and paid services which I have created and continue to maintain through Dusted Codes Limited:</p>
 
     <article class="my-14">
         <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block !my-0 sm:p-5 sm:bg-ink-0 sm:bg-opacity-50 sm:rounded [&_svg]:fill-[#E5AA06]">
+            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block my-0! sm:p-5 sm:bg-ink-0/50 sm:rounded [&_svg]:fill-[#E5AA06]">
                 {{ template "msgdrop" }}
             </div>
             <div class="xs:col-span-3">
-                <h2 class="!my-0 !py-0"><span class="text-center xs:text-left">Msgdrop</span></h2>
-                <h4 class="!my-3"><span class="text-center xs:text-left">Test Emails, Webhooks and 2FA</span></h4>
+                <h2 class="my-0! py-0!"><span class="text-center xs:text-left">Msgdrop</span></h2>
+                <h4 class="my-3!"><span class="text-center xs:text-left">Test Emails, Webhooks and 2FA</span></h4>
                 <a class="flex flex-row items-center justify-center xs:justify-start" href="https://msgdrop.io" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>msgdrop.io</a>
             </div>
         </header>
@@ -24,7 +24,7 @@
         <aside class="flex flex-row items-center justify-center xs:justify-start">
             <div>
                 <h5>Additional resources:</h5>
-                <p class="!my-0">
+                <p class="my-0!">
                     <a href="https://msgdrop.io/faq" target="_blank">FAQ</a>,
                     <a href="https://docs.msgdrop.io" target="_blank">Documentation</a>
                 </p>
@@ -34,12 +34,12 @@
 
     <article class="mt-14">
         <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block !my-0 sm:p-5 sm:bg-ink-0 sm:bg-opacity-50 sm:rounded">
+            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block my-0! sm:p-5 sm:bg-ink-0/50 sm:rounded">
                 {{ template "dotnet-ketchup" }}
             </div>
             <div class="xs:col-span-3">
-                <h2 class="!my-0 !py-0"><span class="text-center xs:text-left">.NET Ketchup</span></h2>
-                <h4 class="!my-3"><span class="text-center xs:text-left">Catch up on the latest news for .NET</span></h4>
+                <h2 class="my-0! py-0!"><span class="text-center xs:text-left">.NET Ketchup</span></h2>
+                <h4 class="my-3!"><span class="text-center xs:text-left">Catch up on the latest news for .NET</span></h4>
                 <a class="flex flex-row items-center justify-center xs:justify-start" href="https://dotnetketchup.com" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>dotnetketchup.com</a>
             </div>
         </header>
@@ -48,9 +48,9 @@
             <p class="mt-5">Find out more on <a href="https://dotnetketchup.com/about" target="_blank">how .NET Ketchup works</a>.</p>
         </main>
         <aside>
-            <div class="!text-center">
+            <div class="text-center!">
                 <h5><span class="text-center xs:text-left">.NET news:</span></h5>
-                <p class="!my-0">
+                <p class="my-0!">
                     <a href="https://dotnetketchup.com/?hide=fsharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">C# news</a>,
                     <a href="https://dotnetketchup.com/?hide=csharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">F# news</a>,
                     <a href="https://dotnetketchup.com/?hide=csharp,fsharp,aspnet,blazor,apps,tools,platform,random" target="_blank">VB.NET news</a>,

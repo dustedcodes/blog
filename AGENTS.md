@@ -25,7 +25,7 @@ npm run build-css
 # Watch Tailwind CSS for changes (development)
 npm run debug-css
 
-# Build Docker image (multi-stage Node.js + Go + Alpine runtime)
+# Build Docker image (multi-stage Node.js + Go, distroless non-root runtime)
 docker build \
   --build-arg version=0.0.0 \
   --build-arg commit=$(git rev-parse HEAD) \
@@ -38,7 +38,8 @@ docker build \
 - **Configuration**: Loaded via `github.com/dustedcodes/go-pkg/config/dotenv` (`dotenv.LoadOptional(".env")`) and `github.com/dustedcodes/go-pkg/config/env`. Key variables include `ENV_NAME`, `LOG_LEVEL`, `APP_NAME`, `APP_VERSION`, `APP_COMMIT`, `APP_BUILT_AT`, `HTTP_PORT`, `PROXY_COUNT`, `TRUSTED_PROXIES`, `PUBLIC_HOST`, `BASE_URL`, `REDIRECT_WWW`, `CDN`, `MAX_REQUEST_SIZE`, `DISQUS_SHORTNAME`, and `SHUTDOWN_DRAIN_DELAY` (see `internal/config/config.go`).
 - **Blog posts**: Stored in `cmd/blog/dist/articles/` as `YYYY_MM_DD-slug.md` with an HTML comment header (`Tags`, `Type`, `Image.URL`, `Image.Width`, `Image.Height`, `Image.Size`, `Image.MimeType`) followed by `# Title` and Markdown (or HTML when `Type: html`).
 - **Templates**: Stored in `cmd/blog/dist/templates/` and rendered via `github.com/dustedcodes/go-pkg/http/htmlview` with hot-reload in non-production environments.
-- **Static assets**: Served and bundled via `github.com/dustedcodes/go-pkg/http/middleware/assets` from `cmd/blog/dist/assets/`. Tailwind input CSS is `cmd/blog/css/input.tw.css`, compiled to `cmd/blog/dist/assets/output.css`.
+- **Static assets**: Served and bundled via `github.com/dustedcodes/go-pkg/http/middleware/assets` from `cmd/blog/dist/assets/`. Tailwind CSS **v4** input is `cmd/blog/css/input.tw.css`, compiled to `cmd/blog/dist/assets/output.css` (committed; CI fails if it is stale, so run `npm run build-css` after changing templates or CSS). Theme, colours, fonts, and the custom `xs` breakpoint live in the CSS `@theme` block (there is no `tailwind.config.js`); sources are limited to `cmd/blog/**/*.{html,js,md}` via `@source`. Use v4 syntax in templates: trailing important (`mt-0!`), opacity modifiers (`bg-ink-0/50`), and left-to-right variant stacking (`hover:[&_svg]:…`). Node.js is pinned via `.nvmrc` (current LTS).
+- **Docker**: `Dockerfile` base images are pinned by tag and digest; the runtime is `gcr.io/distroless/static` running as `nonroot` with a static (`CGO_ENABLED=0`, `-trimpath`) binary; `.dockerignore` is an allowlist. Keep build metadata `ARG`/`ENV` at the end of the final stage so earlier layers stay cacheable, and install npm packages with `npm ci --ignore-scripts`.
 - **CDN**: Static media in `./cdn` mirrors Cloudflare R2 (`https://cdn.dusted.codes`); see `README.md` for `rclone` commands.
 
 ---
@@ -211,4 +212,4 @@ Release rules:
   - Pin `golangci-lint-action` to an explicit minor version (avoid `version: latest`), and keep it in step with the version used locally.
   - Maintain the `Build & Test` (`-race`, `GODEBUG=fips140=only`, and Tailwind CSS build), `Lint & Format`, `Vulnerability Check` (`govulncheck`), `Commit Conventions` (PRs), `Release` (default-branch pushes), and `Deploy` (Docker image push to GHCR on release tags) jobs.
   - Never interpolate untrusted event data (`github.event.*` titles, bodies, branch names) directly into `run:` scripts; pass it through `env:` instead.
-- **Dependabot** (`.github/dependabot.yml`): Keep weekly updates active for `gomod`, `github-actions`, and `npm`.
+- **Dependabot** (`.github/dependabot.yml`): Keep weekly updates active for `gomod`, `github-actions`, `npm` (with `tailwindcss` and `@tailwindcss/*` grouped so they move together), and `docker` (digest-pinned base images).

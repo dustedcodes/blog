@@ -42,10 +42,21 @@ jobs:
         env:
           GODEBUG: fips140=only
         run: go test -count=1 ./...
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - name: Build CSS for web
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build-css
+      - name: Verify committed CSS is up to date
+        run: |
+          if ! git diff --exit-code -- cmd/blog/dist/assets/output.css; then
+            echo "::error::cmd/blog/dist/assets/output.css is stale. Run 'npm run build-css' and commit the result."
+            exit 1
+          fi
 
   lint:
     name: Lint & Format

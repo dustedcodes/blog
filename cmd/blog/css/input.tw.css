@@ -1,7 +1,39 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-@tailwind screens;
+/* Disable automatic source detection (it would scan Go code, ./cdn, etc.) and only
+   scan the templates, articles, and scripts under cmd/blog, like the v3 `content` glob. */
+@import "tailwindcss" source(none);
+@source "../**/*.{html,js,md}";
+
+/* ----------------
+Theme (replaces tailwind.config.js)
+---------------- */
+
+@theme {
+    --breakpoint-xs: 30rem; /* 480px */
+
+    /* Replace the default font families and colour palette entirely, as the v3 config did. */
+    --font-*: initial;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-mono: 'Inconsolata', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --font-display: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-*: initial;
+    --color-black: #000000;
+    --color-white: #ffffff;
+    --color-paper: #f7f6f4;
+    --color-accent: #cc7a3d;
+    --color-fire: #de5553;
+    --color-ink-0: #ebe9e6;
+    --color-ink-1: #e3e0db;
+    --color-ink-2: #c5c3be;
+    --color-ink-3: #a8a6a2;
+    --color-ink-4: #8c8a87;
+    --color-ink-5: #71706d;
+    --color-ink-6: #575654;
+    --color-ink-7: #3f3e3c;
+    --color-ink-8: #272726;
+    --color-ink-9: #121211;
+}
 
 /* ----------------
 Defaults
