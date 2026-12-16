@@ -11,6 +11,7 @@ import (
 	"github.com/dustedcodes/go-pkg/http/rss"
 	"github.com/dustedcodes/go-pkg/http/sitemap"
 
+	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
 )
 
@@ -60,7 +61,7 @@ func (h *Handler) blog(
 	if h.notModified(w, r, maxAgeShort, yearPart(base)) {
 		return
 	}
-	h.renderView(w, r, http.StatusOK, "blog", base.Blog(h.blogPosts))
+	h.renderView(w, r, http.StatusOK, "blog", base.WithTitle("Blog").WithDescription(descriptionBlog).Blog(h.blogPosts))
 }
 
 func (h *Handler) tagged(
@@ -84,7 +85,10 @@ func (h *Handler) tagged(
 	if h.notModified(w, r, maxAgeMedium, yearPart(base)) {
 		return
 	}
-	viewModel := base.WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).Tagged(filtered)
+	viewModel := base.
+		WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).
+		WithDescription(fmt.Sprintf("Articles tagged with '%s' on %s, the blog of Dustin Moris Gorski.", tagName, model.SiteName)).
+		Tagged(filtered)
 	h.renderView(w, r, http.StatusOK, "tagged", viewModel)
 }
 
@@ -99,6 +103,7 @@ func (h *Handler) renderBlogPost(
 	}
 	viewModel := base.
 		WithTitle(blogPost.Title).
+		WithDescription(blogPost.Description).
 		WithOpenGraphImage(blogPost.OpenGraphImage).
 		BlogPost(blogPost.ID, blogPost.HTML, blogPost.PublishDate, blogPost.Tags)
 	h.renderView(w, r, http.StatusOK, "blogPost", viewModel)
@@ -140,28 +145,28 @@ func (h *Handler) products(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.renderStaticPage(w, r, "products", "Products")
+	h.renderStaticPage(w, r, "products", "Products", descriptionProducts)
 }
 
 func (h *Handler) oss(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.renderStaticPage(w, r, "oss", "Open Source")
+	h.renderStaticPage(w, r, "oss", "Open Source", descriptionOpenSource)
 }
 
 func (h *Handler) hire(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.renderStaticPage(w, r, "hire", "Hire")
+	h.renderStaticPage(w, r, "hire", "Hire", descriptionHire)
 }
 
 func (h *Handler) about(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.renderStaticPage(w, r, "about", "About")
+	h.renderStaticPage(w, r, "about", "About", descriptionAbout)
 }
 
 // renderStaticPage renders a page whose content only changes with a deployment.
@@ -170,19 +175,20 @@ func (h *Handler) renderStaticPage(
 	r *http.Request,
 	viewKey string,
 	title string,
+	description string,
 ) {
 	base := h.newBaseModel(r)
 	if h.notModified(w, r, maxAgeLong, yearPart(base)) {
 		return
 	}
-	h.renderView(w, r, http.StatusOK, viewKey, base.WithTitle(title).Empty())
+	h.renderView(w, r, http.StatusOK, viewKey, base.WithTitle(title).WithDescription(description).Empty())
 }
 
 func (h *Handler) rss(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs(r)
+	urls := h.getURLs()
 	channel := rss.NewChannel(
 		"Dusted Codes",
 		urls.BaseURL,
@@ -233,7 +239,7 @@ func (h *Handler) atom(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs(r)
+	urls := h.getURLs()
 	updated := time.Now().UTC()
 	if len(h.blogPosts) > 0 {
 		updated = h.blogPosts[0].PublishDate.UTC()
@@ -292,7 +298,7 @@ func (h *Handler) sitemap(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs(r)
+	urls := h.getURLs()
 	urlset := sitemap.NewURLSet().
 		AddURL(
 			sitemap.

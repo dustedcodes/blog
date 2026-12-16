@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aspnet mvc error-pages error-logging
+    Description: How to set up custom error pages and global error logging in ASP.NET MVC 5, and when to use HandleErrorAttribute, Application_Error, customErrors or httpErrors.
     Type: HTML
 -->
 

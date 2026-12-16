@@ -13,9 +13,8 @@ func TestURLs(t *testing.T) {
 	t.Parallel()
 
 	u := &model.URLs{
-		RequestURL: "/blog",
-		BaseURL:    "https://dusted.codes",
-		CDN:        "https://cdn.dusted.codes",
+		BaseURL: "https://dusted.codes",
+		CDN:     "https://cdn.dusted.codes",
 	}
 
 	checks := []struct {

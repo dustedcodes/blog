@@ -1,5 +1,6 @@
 <!--
     Tags: dotnet dotnet-core csharp fsharp vbnet
+    Description: Why .NET has such a high entry barrier for beginners, how it compares to other languages, and what Microsoft could do to make .NET easier to learn.
 -->
 
 # .NET for Beginners

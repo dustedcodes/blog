@@ -38,6 +38,7 @@ const (
 		"Image.Height: 630\n" +
 		"Image.Size: 98765\n" +
 		"Image.MimeType: image/png\n" +
+		"Description: How to <test> Go web apps & handlers.\n" +
 		"-->\n\n" +
 		"# Testing Go Web Apps\n\n" +
 		"Write **deterministic** tests with ~~sleep~~ `httptest`.\n\n" +
@@ -146,7 +147,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Dusted Codes</title>", `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
+			wantSubstrings:   []string{"<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the blog and website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
 		},
 		{
 			name:             "blog archive",
@@ -154,7 +155,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=3600",
 			wantETag:         true,
-			wantSubstrings:   []string{"2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
+			wantSubstrings:   []string{"<title>Blog | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/blog">`, `<meta name="description" content="In-depth articles on Go`, "2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
 		},
 		{
 			name:             "products",
@@ -162,7 +163,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Products</title>"},
+			wantSubstrings:   []string{"<title>Products | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/products">`, `<meta name="description" content="Products built and run by Dusted Codes Limited`},
 		},
 		{
 			name:             "open-source",
@@ -170,7 +171,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Open Source</title>", "https://github.com/dustedcodes/go-pkg"},
+			wantSubstrings:   []string{"<title>Open Source | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/open-source">`, `<meta name="description" content="Open source projects by Dustin Moris Gorski`, "https://github.com/dustedcodes/go-pkg"},
 		},
 		{
 			name:             "hire",
@@ -178,7 +179,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Hire</title>"},
+			wantSubstrings:   []string{"<title>Hire | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/hire">`, `<meta name="description" content="Hire Dustin Moris Gorski`},
 		},
 		{
 			name:             "about",
@@ -186,7 +187,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>About</title>"},
+			wantSubstrings:   []string{"<title>About | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/about">`, `<meta name="description" content="Dustin Moris Gorski is a software engineer`},
 		},
 		{
 			name:             "version",
@@ -353,7 +354,15 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		}
 		body := rec.Body.String()
 		for _, want := range []string{
-			"<title>Testing Go Web Apps</title>",
+			"<title>Testing Go Web Apps | Dusted Codes</title>",
+			`<meta property="og:title" content="Testing Go Web Apps" />`,
+			`<link rel="canonical" href="https://dusted.codes/testing-go-web-apps">`,
+			`<meta property="og:url" content="https://dusted.codes/testing-go-web-apps" />`,
+			`<meta property="og:type" content="article" />`,
+			`<meta name="description" content="How to &lt;test&gt; Go web apps &amp; handlers.">`,
+			`<meta property="og:description" content="How to &lt;test&gt; Go web apps &amp; handlers." />`,
+			`<meta property="article:published_time" content="2025-03-15T00:00:00Z" />`,
+			`<meta property="article:tag" content="testing" />`,
 			"<strong>deterministic</strong>",
 			"<del>sleep</del>",
 			`content="https://cdn.dusted.codes/images/custom-og.png"`,
@@ -379,6 +388,10 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		body := rec.Body.String()
 		if !strings.Contains(body, "<p>Direct <em>HTML</em> body.</p>") {
 			t.Error("expected raw HTML body to be preserved")
+		}
+		// Too short to derive a snippet from, so the site-wide description is used.
+		if !strings.Contains(body, `<meta name="description" content="Dusted Codes is the blog and website of Dustin Moris Gorski`) {
+			t.Error("expected site-wide fallback description")
 		}
 		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg"`) {
 			t.Error("expected default fallback OG image")
@@ -424,6 +437,10 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 			if !strings.Contains(rec.Body.String(), "Page not found") {
 				t.Errorf("GET %s expected custom 404 HTML page", badPath)
 			}
+			// A 404 served at an arbitrary path must never claim that path as canonical.
+			if body := rec.Body.String(); strings.Contains(body, `rel="canonical"`) || strings.Contains(body, `property="og:url"`) {
+				t.Errorf("GET %s 404 page declares a canonical URL", badPath)
+			}
 		}
 	})
 }
@@ -447,6 +464,12 @@ func TestDynamicTagEndpoints(t *testing.T) {
 		body := rec.Body.String()
 		if !strings.Contains(body, "Tagged with &#39;go&#39;") {
 			t.Error("expected escaped title for tag 'go'")
+		}
+		if !strings.Contains(body, `<meta name="description" content="Articles tagged with &#39;go&#39; on Dusted Codes`) {
+			t.Error("expected tag-specific description")
+		}
+		if !strings.Contains(body, `<link rel="canonical" href="https://dusted.codes/tagged/go">`) {
+			t.Error("expected canonical URL for tag page")
 		}
 		idxNewest := strings.Index(body, "Testing Go Web Apps")
 		idxOldest := strings.Index(body, "Earlier Go Notes")

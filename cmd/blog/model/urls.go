@@ -4,9 +4,8 @@ import "fmt"
 
 // URLs builds absolute and asset URLs for templates, feeds, and sitemaps.
 type URLs struct {
-	RequestURL string
-	BaseURL    string
-	CDN        string
+	BaseURL string
+	CDN     string
 }
 
 // Products returns the absolute URL for the products page.

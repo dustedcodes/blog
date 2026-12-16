@@ -4,12 +4,13 @@ Source code of [dusted.codes](https://dusted.codes): a small, security-hardened 
 
 Blog posts are written in Markdown (or raw HTML), rendered to static HTML at startup, and served together with RSS/Atom feeds, an XML sitemap, and `robots.txt`. Styling uses Tailwind CSS. The application ships as a minimal Docker image (distroless, non-root, static binary).
 
-Feel free to fork it and create your own nerdy space on the web. Note that the templates, articles, and images are the content of dusted.codes; replace them with your own.
+Feel free to fork it and create your own nerdy space on the web. Note that the templates, articles, and images are the legal content of dusted.codes; replace them with your own.
 
 ## Features
 
 - Markdown posts with syntax highlighting, tags, and per-post Open Graph images
 - RSS and Atom feeds, XML sitemap, and `robots.txt`
+- SEO metadata on every page: meta descriptions (derived automatically for posts), canonical URLs, and Open Graph/Twitter Card tags
 - Strong ETags with `304 Not Modified` revalidation in production
 - Security headers (HSTS, minimal CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP), host allowlist, HTTPS redirect, and request-body limits
 - Explicit reverse-proxy trust (forwarded headers are ignored unless the proxy is listed)
@@ -113,6 +114,7 @@ Posts live in `cmd/blog/dist/articles/` and are named `YYYY_MM_DD-slug.md`. Each
 <!--
     Tags: go security
     Type: markdown
+    Description: A one-sentence summary for search results and link previews.
     Image.URL: https://cdn.example.com/images/cover.png
     Image.Width: 1200
     Image.Height: 630
@@ -125,7 +127,7 @@ Posts live in `cmd/blog/dist/articles/` and are named `YYYY_MM_DD-slug.md`. Each
 Post body in Markdown...
 ```
 
-Set `Type: html` to write the body in raw HTML. All `Image.*` fields are optional; when they are all present they set the post's Open Graph image.
+Set `Type: html` to write the body in raw HTML. `Description` is optional: without it, the post's description is the first paragraph of at least 50 characters, cut to 160 characters on a word boundary. All `Image.*` fields are optional; when they are all present they set the post's Open Graph image.
 
 ## Contributing and security
 

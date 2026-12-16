@@ -104,6 +104,11 @@ type Post struct {
 	HashCode       string
 	OpenGraphImage OpenGraphImage
 	HTML           template.HTML
+
+	// Description is a plain-text summary for search engines and link previews: the
+	// post's Description metadata when set, otherwise an excerpt of its first
+	// substantial paragraph, or "" when the post has neither.
+	Description string
 }
 
 // Year returns the publication year of the blog post.
@@ -198,6 +203,7 @@ func parsePost(
 
 	var tags []string
 	var ogImage OpenGraphImage
+	var description string
 
 	for _, meta := range metadata {
 		trimmed := strings.TrimSpace(meta)
@@ -216,6 +222,8 @@ func parsePost(
 			tags = strings.Fields(val)
 		case "type":
 			isHTML = strings.EqualFold(val, "html")
+		case "description":
+			description = strings.Join(strings.Fields(val), " ")
 		case "image.url":
 			ogImage.URL = val
 		case "image.width":
@@ -254,6 +262,7 @@ func parsePost(
 		strconv.Itoa(ogImage.Height),
 		strconv.Itoa(ogImage.Size),
 		ogImage.MimeType,
+		description,
 	}, tags)...)
 
 	blogPost := &Post{
@@ -274,6 +283,11 @@ func parsePost(
 			return nil, fmt.Errorf("error computing template: %w", err)
 		}
 		blogPost.HTML = renderedHTML
+	}
+
+	blogPost.Description = description
+	if blogPost.Description == "" {
+		blogPost.Description = deriveDescription(string(blogPost.HTML))
 	}
 
 	return blogPost, nil

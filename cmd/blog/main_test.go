@@ -143,6 +143,34 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		if rec.Body.Len() == 0 {
 			t.Errorf("GET /%s rendered empty body", post.ID)
 		}
+		body := rec.Body.String()
+		for _, want := range []string{
+			`<link rel="canonical" href="https://dusted.codes/` + post.ID + `">`,
+			`<meta property="og:type" content="article" />`,
+			`<meta property="article:published_time" content="`,
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("GET /%s missing SEO tag %q", post.ID, want)
+			}
+		}
+		if post.Description == "" {
+			t.Errorf("post %q has no description", post.ID)
+		}
+	}
+
+	// 1b. Canonical URLs come from BASE_URL + path only: tracking query strings never
+	// leak into them, so every variant of a page points search engines at one URL.
+	for _, path := range []string{"/about?ref=nav", "/hire?utm_source=x&utm_medium=y", "/blog?page=2"} {
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil))
+		body := rec.Body.String()
+		wantCanonical := `<link rel="canonical" href="https://dusted.codes` + strings.SplitN(path, "?", 2)[0] + `">`
+		if rec.Code != http.StatusOK || !strings.Contains(body, wantCanonical) {
+			t.Errorf("GET %s status = %d, want 200 with %q", path, rec.Code, wantCanonical)
+		}
+		if strings.Contains(body, "utm_") || strings.Contains(body, "ref=nav") || strings.Contains(body, "page=2") {
+			t.Errorf("GET %s reflected its query string into the page", path)
+		}
 	}
 
 	// 2. Every live tag renders cleanly with 200 OK.

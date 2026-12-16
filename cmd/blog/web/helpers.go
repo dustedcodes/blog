@@ -33,21 +33,25 @@ var defaultOpenGraphImage = blog.OpenGraphImage{
 	MimeType: "image/jpeg",
 }
 
-func (h *Handler) getURLs(r *http.Request) *model.URLs {
+func (h *Handler) getURLs() *model.URLs {
 	return &model.URLs{
-		RequestURL: r.URL.Redacted(),
-		BaseURL:    h.config.BaseURL,
-		CDN:        h.config.CDN,
+		BaseURL: h.config.BaseURL,
+		CDN:     h.config.CDN,
 	}
 }
 
+// newBaseModel returns the default view model for r. Its canonical URL is built from the
+// configured BaseURL and the request's escaped path only, so neither a spoofed Host header
+// nor tracking query strings (?ref=…) can change which URL search engines index.
 func (h *Handler) newBaseModel(r *http.Request) model.Base {
 	return model.Base{
-		Title:          "Dusted Codes",
-		SubTitle:       "Programming, Coffee and Indie Hacking",
+		Title:          model.SiteName,
+		Description:    descriptionHome,
+		CanonicalURL:   h.config.BaseURL + r.URL.EscapedPath(),
+		OpenGraphType:  model.OpenGraphTypeWebsite,
 		Year:           time.Now().Year(),
 		Assets:         h.assets,
-		URLs:           h.getURLs(r),
+		URLs:           h.getURLs(),
 		OpenGraphImage: defaultOpenGraphImage,
 	}
 }
@@ -101,8 +105,8 @@ func (h *Handler) internalError(
 	w.Header().Set("Cache-Control", "no-store")
 	h.writeText(w, r,
 		http.StatusInternalServerError,
-		"Oops, something went wrong. The server encountered an internal error "+
-			"or misconfiguration and was unable to complete your request.")
+		"Sorry, something went wrong on our end and we couldn't complete your request. "+
+			"Please try again in a moment.")
 }
 
 func (h *Handler) renderView(
@@ -151,7 +155,7 @@ func (h *Handler) notFound(
 		w, r,
 		http.StatusNotFound,
 		"404",
-		h.newBaseModel(r).WithTitle("Page not found").Empty())
+		h.newBaseModel(r).WithTitle("Page not found").WithoutCanonicalURL().Empty())
 }
 
 // notModified sets the caching headers for a cacheable GET/HEAD response and reports

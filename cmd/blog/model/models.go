@@ -17,10 +17,32 @@ type Assets struct {
 	JSPath  string
 }
 
+// SiteName is the site's brand name, used as the home page title and as the suffix of
+// every other page's HTML <title>.
+const SiteName = "Dusted Codes"
+
+// Open Graph object types (https://ogp.me/#types).
+const (
+	OpenGraphTypeWebsite = "website"
+	OpenGraphTypeArticle = "article"
+)
+
 // Base holds template data shared across every rendered page.
 type Base struct {
-	Title          string
-	SubTitle       string
+	// Title is the page's own title (used in headings, og:title and share links).
+	Title string
+
+	// Description is the plain-text page summary for <meta name="description">,
+	// og:description and twitter:description.
+	Description string
+
+	// CanonicalURL is the absolute, query-free URL of the page, or "" for pages that
+	// must not declare one (such as error pages served at arbitrary paths).
+	CanonicalURL string
+
+	// OpenGraphType is the og:type of the page.
+	OpenGraphType string
+
 	Year           int
 	Assets         *Assets
 	URLs           *URLs
@@ -31,6 +53,31 @@ type Base struct {
 func (b Base) WithTitle(title string) Base {
 	b.Title = title
 	return b
+}
+
+// WithDescription returns a copy of b with Description replaced, unless description is
+// empty, in which case the existing (site-wide default) description is kept.
+func (b Base) WithDescription(description string) Base {
+	if description == "" {
+		return b
+	}
+	b.Description = description
+	return b
+}
+
+// WithoutCanonicalURL returns a copy of b that declares no canonical URL.
+func (b Base) WithoutCanonicalURL() Base {
+	b.CanonicalURL = ""
+	return b
+}
+
+// DocumentTitle returns the HTML <title>: Title suffixed with the site name, or just the
+// site name when Title is empty or already the site name.
+func (b Base) DocumentTitle() string {
+	if b.Title == "" || b.Title == SiteName {
+		return SiteName
+	}
+	return b.Title + " | " + SiteName
 }
 
 // WithOpenGraphImage returns a copy of b with OpenGraphImage replaced when img is complete.
@@ -107,6 +154,12 @@ func (b BlogPost) PublishedOn() string {
 // PublishedOnMachineReadable formats the publish date as an ISO 8601 datetime attribute.
 func (b BlogPost) PublishedOnMachineReadable() string {
 	return b.PublishDate.Format("2006-01-02T15:04:05")
+}
+
+// PublishedOnRFC3339 formats the publish date with its UTC offset, as required by the
+// Open Graph article:published_time property.
+func (b BlogPost) PublishedOnRFC3339() string {
+	return b.PublishDate.Format(time.RFC3339)
 }
 
 // Empty wraps b in an Empty view model.
@@ -219,6 +272,7 @@ func (b Base) BlogPost(
 			URL:   b.URLs.TagURL(tag),
 		})
 	}
+	b.OpenGraphType = OpenGraphTypeArticle
 	return BlogPost{
 		Base:             b,
 		ID:               blogPostID,

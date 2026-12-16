@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+	"unicode/utf8"
 )
 
 func TestReadPostMarkdownAndHTML(t *testing.T) {
@@ -147,6 +148,7 @@ func TestHashCodeCoversRenderedInputs(t *testing.T) {
 		"og image url":  {strings.Replace(base, "a.png", "b.png", 1), publishDate},
 		"og image size": {strings.Replace(base, "Image.Size: 100", "Image.Size: 101", 1), publishDate},
 		"og image type": {strings.Replace(base, "image/png", "image/webp", 1), publishDate},
+		"description":   {strings.Replace(base, "Tags: go web\n", "Tags: go web\nDescription: Summary.\n", 1), publishDate},
 	}
 	for name, v := range variants {
 		if got := hashOf(t, v.raw, v.date); got == want {
@@ -197,6 +199,11 @@ func TestReadRealArticlesCorpus(t *testing.T) {
 		if p.ID == "" || p.Title == "" || p.PublishDate.IsZero() || len(p.HashCode) != 64 {
 			t.Errorf("invalid parsed post: %+v", p)
 		}
+		// Every published article must have a search/preview snippet: add a
+		// "Description:" metadata line to any post whose opening can't provide one.
+		if p.Description == "" || utf8.RuneCountInString(p.Description) > maxDescriptionRunes {
+			t.Errorf("post %q has invalid Description %q", p.ID, p.Description)
+		}
 	}
 }
 
@@ -205,6 +212,7 @@ func FuzzParsePost(f *testing.F) {
 	f.Add([]byte("<!--\nBadLine\n-->\n# T\n"))
 	f.Add([]byte(""))
 	f.Add([]byte("<!--\nType: html\n-->\n# HTML\n<div>ok</div>\n"))
+	f.Add([]byte("<!--\nDescription: Summary\n-->\n# T\n\n<p>text</p>\n"))
 
 	publishDate := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC)
 	f.Fuzz(func(_ *testing.T, data []byte) {
