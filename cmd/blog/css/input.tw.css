@@ -80,7 +80,7 @@ Defaults
 }
 
 .code, .article code {
-    @apply inline-block px-2 rounded font-mono text-left text-lg whitespace-pre-wrap break-words bg-ink-0 text-fire leading-snug;
+    @apply inline-block px-2 rounded font-mono text-left text-lg whitespace-pre-wrap wrap-break-word bg-ink-0 text-fire leading-snug;
 }
 
 .pre > .code, .article pre > code {
