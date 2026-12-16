@@ -3,3 +3,18 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.0.0](https://github.com/dustedcodes/blog/compare/8543c4ae6eac4017fd289ec7209fce4e81bcce1f..v5.0.0) - 2026-12-16
+#### Features
+- add page descriptions, canonical URLs and article Open Graph metadata - ([025b5fa](https://github.com/dustedcodes/blog/commit/025b5faebc6a6fe42d85ed919db5dbc950f30f32)) - Dustin Moris Gorski
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) fail closed to production, add ETag revalidation and CSP, remove Disqus - ([5a2cd9e](https://github.com/dustedcodes/blog/commit/5a2cd9e1476a7dc553a48abff21a7e7e84f26576)) - Dustin Moris Gorski
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) add /livez and /readyz probes and JSON /version build metadata - ([c1a7d61](https://github.com/dustedcodes/blog/commit/c1a7d61e80f1199c0a6561727503348739fbb971)) - Dustin Moris Gorski
+- upgrade to go-pkg v0.2.0, ServeMux routing, and go-template standards - ([9adf111](https://github.com/dustedcodes/blog/commit/9adf1119ff0a8116ba0377ab5c5b616af02c17ca)) - Dustin Moris Gorski
+#### Bug Fixes
+- sync npm lock file with npm 11.21 so npm ci succeeds on Node 26 - ([838a9f3](https://github.com/dustedcodes/blog/commit/838a9f3efbb5abfdbee66dc87ca361bff612aec1)) - Dustin Moris Gorski
+#### Performance Improvements
+- serve pre-rendered feeds and sitemap with ETags and precompute blog listings - ([5ce3aad](https://github.com/dustedcodes/blog/commit/5ce3aad0d8cd2a24a44fd60509a48c0967966a09)) - Dustin Moris Gorski
+#### Documentation
+- rewrite README for external readers and document environment variables - ([08e27ce](https://github.com/dustedcodes/blog/commit/08e27ce1c07e4e25eb0f0f3288e2ef479ff1d7f2)) - Dustin Moris Gorski
+
+- - -
+
