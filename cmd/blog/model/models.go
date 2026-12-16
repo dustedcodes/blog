@@ -183,77 +183,104 @@ func (b Base) UserMessages(msgs ...template.HTML) UserMessage {
 	}
 }
 
-// Blog builds the year-grouped archive view model from blogPosts.
-func (b Base) Blog(blogPosts []*blog.Post) Blog {
-	catalog := map[int][]BlogPostLink{}
-	var years []int
-
-	for _, post := range blogPosts {
-		year := post.Year()
-		if !slices.Contains(years, year) {
-			years = append(years, year)
-		}
-		tags := make([]Tag, 0, len(post.Tags))
-		for _, tag := range post.Tags {
-			tags = append(tags, Tag{
-				Value: tag,
-				URL:   b.URLs.TagURL(tag),
-			})
-		}
-		catalog[year] = append(
-			catalog[year],
-			BlogPostLink{
-				Title:       post.Title,
-				Permalink:   b.URLs.BlogPostURL(post.ID),
-				PublishDate: post.PublishDate,
-				Tags:        tags,
-			})
-	}
-
-	slices.SortFunc(years, func(a, c int) int {
-		return cmp.Compare(c, a)
-	})
-
-	for _, year := range years {
-		slices.SortFunc(catalog[year], func(a, c BlogPostLink) int {
-			return c.PublishDate.Compare(a.PublishDate)
-		})
-	}
-
-	return Blog{
-		Base:        b,
-		Catalog:     catalog,
-		SortedYears: years,
-	}
+// Archive holds the blog post listings shown on the archive and tag pages, built once
+// from every post so those pages don't rebuild links per request. An Archive is
+// immutable after construction and safe for concurrent use; its slices and maps are
+// shared with every view model built from it, so they must never be modified.
+type Archive struct {
+	catalog     map[int][]BlogPostLink
+	sortedYears []int
+	tagged      map[string][]BlogPostLink
 }
 
-// Tagged builds a reverse-chronological listing view model for filtered blogPosts.
-func (b Base) Tagged(blogPosts []*blog.Post) Tagged {
-	blogPostLinks := make([]BlogPostLink, 0, len(blogPosts))
+// NewArchive builds the listings for blogPosts: posts grouped by publication year and by
+// tag, every group ordered newest-first (posts published on the same date keep their
+// input order), and years ordered newest-first. A nil urls is treated as empty URLs.
+func NewArchive(urls *URLs, blogPosts []*blog.Post) *Archive {
+	if urls == nil {
+		urls = &URLs{}
+	}
 
+	links := make([]BlogPostLink, 0, len(blogPosts))
 	for _, post := range blogPosts {
+		if post == nil {
+			continue
+		}
 		tags := make([]Tag, 0, len(post.Tags))
 		for _, tag := range post.Tags {
 			tags = append(tags, Tag{
 				Value: tag,
-				URL:   b.URLs.TagURL(tag),
+				URL:   urls.TagURL(tag),
 			})
 		}
-		blogPostLinks = append(blogPostLinks, BlogPostLink{
+		links = append(links, BlogPostLink{
 			Title:       post.Title,
-			Permalink:   b.URLs.BlogPostURL(post.ID),
+			Permalink:   urls.BlogPostURL(post.ID),
 			PublishDate: post.PublishDate,
 			Tags:        tags,
 		})
 	}
-
-	slices.SortFunc(blogPostLinks, func(a, c BlogPostLink) int {
+	slices.SortStableFunc(links, func(a, c BlogPostLink) int {
 		return c.PublishDate.Compare(a.PublishDate)
 	})
 
+	archive := &Archive{
+		catalog: map[int][]BlogPostLink{},
+		tagged:  map[string][]BlogPostLink{},
+	}
+	for _, link := range links {
+		year := link.PublishDate.Year()
+		if _, ok := archive.catalog[year]; !ok {
+			archive.sortedYears = append(archive.sortedYears, year)
+		}
+		archive.catalog[year] = append(archive.catalog[year], link)
+
+		for i, tag := range link.Tags {
+			// A post listing the same tag twice appears once on that tag's page.
+			if slices.ContainsFunc(link.Tags[:i], func(t Tag) bool { return t.Value == tag.Value }) {
+				continue
+			}
+			archive.tagged[tag.Value] = append(archive.tagged[tag.Value], link)
+		}
+	}
+	// Links are already newest-first, so years are too; sorting keeps the invariant
+	// explicit and independent of that detail.
+	slices.SortFunc(archive.sortedYears, func(a, c int) int {
+		return cmp.Compare(c, a)
+	})
+
+	return archive
+}
+
+// TaggedWith returns the newest-first listing of posts tagged with tag, and whether at
+// least one post has that tag. The returned slice is shared and must not be modified.
+func (a *Archive) TaggedWith(tag string) ([]BlogPostLink, bool) {
+	if a == nil {
+		return nil, false
+	}
+	links, ok := a.tagged[tag]
+	return links, ok
+}
+
+// Blog wraps b with the year-grouped listing of archive. A nil archive yields an empty
+// listing.
+func (b Base) Blog(archive *Archive) Blog {
+	if archive == nil {
+		return Blog{Base: b, Catalog: map[int][]BlogPostLink{}}
+	}
+	return Blog{
+		Base:        b,
+		Catalog:     archive.catalog,
+		SortedYears: archive.sortedYears,
+	}
+}
+
+// Tagged wraps b with a listing of blog post links, such as one returned by
+// Archive.TaggedWith.
+func (b Base) Tagged(blogPosts []BlogPostLink) Tagged {
 	return Tagged{
 		Base:      b,
-		BlogPosts: blogPostLinks,
+		BlogPosts: blogPosts,
 	}
 }
 

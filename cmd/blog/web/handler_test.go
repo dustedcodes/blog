@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -945,6 +946,9 @@ func TestConditionalRequestsReturnNotModified(t *testing.T) {
 		"/tagged/go",
 		"/testing-go-web-apps",
 		"/robots.txt",
+		"/feed/rss",
+		"/feed/atom",
+		"/sitemap.xml",
 	} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
@@ -1024,7 +1028,7 @@ func TestETagChangesWithBuildAndConfig(t *testing.T) {
 		return rec.Header().Get("ETag")
 	}
 
-	for _, path := range []string{"/", "/testing-go-web-apps", "/robots.txt"} {
+	for _, path := range []string{"/", "/testing-go-web-apps", "/robots.txt", "/feed/rss", "/feed/atom", "/sitemap.xml"} {
 		baseline := etagFor(t, fixtureConfig("Production"), path)
 
 		for name, mutate := range map[string]func(*config.Config){
@@ -1082,12 +1086,145 @@ func TestETagChangesWhenYearRollsOver(t *testing.T) {
 	})
 }
 
+func TestXMLDocumentsFollowYearRollover(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+		get := func(path string) *httptest.ResponseRecorder {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
+			}
+			return rec
+		}
+
+		documents := []struct {
+			path      string
+			copyright string // fmt verb for the year, or "" when the document has no year
+		}{
+			{"/feed/rss", "Copyright %d, Dustin Moris Gorski"},
+			{"/feed/atom", "Copyright © %d, Dusted Codes Limited"},
+			{"/sitemap.xml", ""},
+		}
+
+		year := time.Now().Year()
+		etags := map[string]string{}
+		for _, doc := range documents {
+			rec := get(doc.path)
+			etags[doc.path] = rec.Header().Get("ETag")
+			if doc.copyright != "" && !strings.Contains(rec.Body.String(), fmt.Sprintf(doc.copyright, year)) {
+				t.Fatalf("GET %s body missing current year %d", doc.path, year)
+			}
+		}
+
+		// Advance the fake clock into the next year.
+		time.Sleep(time.Until(time.Date(year+1, time.January, 1, 12, 0, 0, 0, time.Local)))
+
+		// Concurrent first requests after the rollover all see the new year's document.
+		var wg sync.WaitGroup
+		bodies := make([]string, 8)
+		for i := range bodies {
+			wg.Go(func() {
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/feed/rss", nil))
+				bodies[i] = rec.Body.String()
+			})
+		}
+		wg.Wait()
+		for i, body := range bodies {
+			if body != bodies[0] || !strings.Contains(body, fmt.Sprintf("Copyright %d,", year+1)) {
+				t.Errorf("concurrent GET /feed/rss #%d after rollover returned a stale or inconsistent feed", i)
+			}
+		}
+
+		for _, doc := range documents {
+			rec := get(doc.path)
+			etag := rec.Header().Get("ETag")
+			if doc.copyright == "" {
+				if etag != etags[doc.path] {
+					t.Errorf("GET %s ETag changed after year rollover: %q -> %q", doc.path, etags[doc.path], etag)
+				}
+				continue
+			}
+			if etag == etags[doc.path] {
+				t.Errorf("GET %s ETag %q unchanged after year rollover", doc.path, etag)
+			}
+			if !strings.Contains(rec.Body.String(), fmt.Sprintf(doc.copyright, year+1)) {
+				t.Errorf("GET %s body missing new year %d", doc.path, year+1)
+			}
+		}
+	})
+}
+
+func TestXMLDocumentsCachingAndHead(t *testing.T) {
+	t.Parallel()
+
+	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
+
+	for _, tc := range []struct {
+		path            string
+		wantContentType string
+	}{
+		{"/feed/rss", rss.ContentType},
+		{"/feed/atom", atom.ContentType},
+		{"/sitemap.xml", sitemap.ContentType},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			t.Parallel()
+
+			first := httptest.NewRecorder()
+			h.ServeHTTP(first, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if first.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", tc.path, first.Code)
+			}
+			if got := first.Header().Get("Cache-Control"); got != "public, max-age=3600" {
+				t.Errorf("GET %s Cache-Control = %q, want public, max-age=3600", tc.path, got)
+			}
+			etag := first.Header().Get("ETag")
+			if !isStrongSHA256ETag(etag) {
+				t.Errorf("GET %s ETag = %q, want quoted SHA-256 hex", tc.path, etag)
+			}
+
+			// The document is served from cache: repeated requests are byte-identical.
+			second := httptest.NewRecorder()
+			h.ServeHTTP(second, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if second.Body.String() != first.Body.String() {
+				t.Errorf("GET %s body differs between requests", tc.path)
+			}
+
+			head := httptest.NewRecorder()
+			h.ServeHTTP(head, httptest.NewRequest(http.MethodHead, tc.path, nil))
+			if head.Code != http.StatusOK {
+				t.Errorf("HEAD %s status = %d, want 200", tc.path, head.Code)
+			}
+			if got := head.Header().Get("Content-Type"); got != tc.wantContentType {
+				t.Errorf("HEAD %s Content-Type = %q, want %q", tc.path, got, tc.wantContentType)
+			}
+			if got := head.Header().Get("ETag"); got != etag {
+				t.Errorf("HEAD %s ETag = %q, want %q", tc.path, got, etag)
+			}
+			if head.Body.Len() != 0 {
+				t.Errorf("HEAD %s body length = %d, want 0", tc.path, head.Body.Len())
+			}
+
+			post := httptest.NewRecorder()
+			h.ServeHTTP(post, httptest.NewRequest(http.MethodPost, tc.path, nil))
+			if post.Code != http.StatusMethodNotAllowed {
+				t.Errorf("POST %s status = %d, want 405", tc.path, post.Code)
+			}
+		})
+	}
+}
+
 func TestDevModeDisablesHTTPCaching(t *testing.T) {
 	t.Parallel()
 
 	h, _ := newFixtureHandler(t, "Development", fixtureArticlesFS())
 
-	for _, path := range []string{"/", "/blog", "/about", "/tagged/go", "/testing-go-web-apps", "/robots.txt"} {
+	for _, path := range []string{"/", "/blog", "/about", "/tagged/go", "/testing-go-web-apps", "/robots.txt", "/feed/rss", "/feed/atom", "/sitemap.xml"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Header.Set("If-None-Match", "*")
 		rec := httptest.NewRecorder()

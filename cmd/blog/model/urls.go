@@ -1,7 +1,5 @@
 package model
 
-import "fmt"
-
 // URLs builds absolute and asset URLs for templates, feeds, and sitemaps.
 type URLs struct {
 	BaseURL string
@@ -40,12 +38,12 @@ func (u *URLs) AtomFeed() string {
 
 // BlogPostURL returns the absolute permalink for blogPostID.
 func (u *URLs) BlogPostURL(blogPostID string) string {
-	return fmt.Sprintf("%s/%s", u.BaseURL, blogPostID)
+	return u.BaseURL + "/" + blogPostID
 }
 
 // TagURL returns the absolute URL for a tag archive page.
 func (u *URLs) TagURL(tagName string) string {
-	return fmt.Sprintf("%s/tagged/%s", u.BaseURL, tagName)
+	return u.BaseURL + "/tagged/" + tagName
 }
 
 // Logo returns the CDN URL for the site logo image.

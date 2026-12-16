@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/atom"
@@ -61,7 +60,7 @@ func (h *Handler) blog(
 	if h.notModified(w, r, maxAgeShort, yearPart(base)) {
 		return
 	}
-	h.renderView(w, r, http.StatusOK, "blog", base.WithTitle("Blog").WithDescription(descriptionBlog).Blog(h.blogPosts))
+	h.renderView(w, r, http.StatusOK, "blog", base.WithTitle("Blog").WithDescription(descriptionBlog).Blog(h.archive))
 }
 
 func (h *Handler) tagged(
@@ -69,15 +68,10 @@ func (h *Handler) tagged(
 	r *http.Request,
 ) {
 	tagName := r.PathValue("tag")
-	var filtered []*blog.Post
-	for _, post := range h.blogPosts {
-		if slices.Contains(post.Tags, tagName) {
-			filtered = append(filtered, post)
-		}
-	}
+	tagged, ok := h.archive.TaggedWith(tagName)
 	// Only tags used by at least one post exist; anything else is a real 404 so
 	// crawlers and caches don't accumulate unbounded empty "soft 404" pages.
-	if len(filtered) == 0 {
+	if !ok {
 		h.notFound(w, r)
 		return
 	}
@@ -88,7 +82,7 @@ func (h *Handler) tagged(
 	viewModel := base.
 		WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).
 		WithDescription(fmt.Sprintf("Articles tagged with '%s' on %s, the blog of Dustin Moris Gorski.", tagName, model.SiteName)).
-		Tagged(filtered)
+		Tagged(tagged)
 	h.renderView(w, r, http.StatusOK, "tagged", viewModel)
 }
 
@@ -131,11 +125,9 @@ func (h *Handler) blogPost(
 		}
 	}
 
-	for _, blogPost := range h.blogPosts {
-		if blogPost.ID == blogPostID {
-			h.renderBlogPost(w, r, blogPost)
-			return
-		}
+	if blogPost, ok := h.postsByID[blogPostID]; ok {
+		h.renderBlogPost(w, r, blogPost)
+		return
 	}
 
 	h.notFound(w, r)
@@ -188,7 +180,12 @@ func (h *Handler) rss(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs()
+	h.serveYearlyDocument(w, r, &h.rssFeed, rss.ContentType)
+}
+
+// renderRSS renders the RSS feed of all blog posts, with year in its copyright notice.
+func (h *Handler) renderRSS(year int) ([]byte, error) {
+	urls := h.urls
 	channel := rss.NewChannel(
 		"Dusted Codes",
 		urls.BaseURL,
@@ -196,7 +193,7 @@ func (h *Handler) rss(
 		SetLanguage("en-gb").
 		SetWebMaster("dustin@dusted.codes", "Dustin Moris Gorski").
 		SetManagingEditor("dustin@dusted.codes", "Dustin Moris Gorski").
-		SetCopyright(fmt.Sprintf("Copyright %d, Dustin Moris Gorski", time.Now().Year())).
+		SetCopyright(fmt.Sprintf("Copyright %d, Dustin Moris Gorski", year)).
 		SetImage(rss.NewImage(urls.Logo(), "Dusted Codes", urls.BaseURL))
 
 	if len(h.blogPosts) > 0 {
@@ -228,18 +225,23 @@ func (h *Handler) rss(
 	}
 
 	data, err := rssFeed.ToXML(rss.XMLOptions{Indent: true})
-	if h.handleErr(w, r, err) {
-		return
+	if err != nil {
+		return nil, fmt.Errorf("failed to render RSS feed: %w", err)
 	}
-
-	h.writeXML(w, r, rss.ContentType, data)
+	return data, nil
 }
 
 func (h *Handler) atom(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs()
+	h.serveYearlyDocument(w, r, &h.atomFeed, atom.ContentType)
+}
+
+// renderAtom renders the Atom feed of all blog posts, with year in its rights notice.
+// Without posts, the feed's updated time is the time it was rendered.
+func (h *Handler) renderAtom(year int) ([]byte, error) {
+	urls := h.urls
 	updated := time.Now().UTC()
 	if len(h.blogPosts) > 0 {
 		updated = h.blogPosts[0].PublishDate.UTC()
@@ -260,7 +262,7 @@ func (h *Handler) atom(
 		AddLink(atom.NewLink(urls.BaseURL).SetRel(atom.RelAlternate)).
 		SetRights(
 			atom.NewText(
-				fmt.Sprintf("Copyright © %d, Dusted Codes Limited", time.Now().Year())))
+				fmt.Sprintf("Copyright © %d, Dusted Codes Limited", year)))
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
@@ -287,18 +289,22 @@ func (h *Handler) atom(
 	}
 
 	data, err := atomFeed.ToXML(atom.XMLOptions{Indent: true})
-	if h.handleErr(w, r, err) {
-		return
+	if err != nil {
+		return nil, fmt.Errorf("failed to render Atom feed: %w", err)
 	}
-
-	h.writeXML(w, r, atom.ContentType, data)
+	return data, nil
 }
 
 func (h *Handler) sitemap(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	urls := h.getURLs()
+	h.serveXMLDocument(w, r, h.sitemapXML, sitemap.ContentType)
+}
+
+// renderSitemap renders the XML sitemap of all pages and blog posts.
+func (h *Handler) renderSitemap() ([]byte, error) {
+	urls := h.urls
 	urlset := sitemap.NewURLSet().
 		AddURL(
 			sitemap.
@@ -336,11 +342,10 @@ func (h *Handler) sitemap(
 	}
 
 	data, err := urlset.ToXML(sitemap.XMLOptions{Indent: true})
-	if h.handleErr(w, r, err) {
-		return
+	if err != nil {
+		return nil, fmt.Errorf("failed to render sitemap: %w", err)
 	}
-
-	h.writeXML(w, r, sitemap.ContentType, data)
+	return data, nil
 }
 
 func (h *Handler) robots(

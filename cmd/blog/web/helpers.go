@@ -33,13 +33,6 @@ var defaultOpenGraphImage = blog.OpenGraphImage{
 	MimeType: "image/jpeg",
 }
 
-func (h *Handler) getURLs() *model.URLs {
-	return &model.URLs{
-		BaseURL: h.config.BaseURL,
-		CDN:     h.config.CDN,
-	}
-}
-
 // newBaseModel returns the default view model for r. Its canonical URL is built from the
 // configured BaseURL and the request's escaped path only, so neither a spoofed Host header
 // nor tracking query strings (?ref=…) can change which URL search engines index.
@@ -51,7 +44,7 @@ func (h *Handler) newBaseModel(r *http.Request) model.Base {
 		OpenGraphType:  model.OpenGraphTypeWebsite,
 		Year:           time.Now().Year(),
 		Assets:         h.assets,
-		URLs:           h.getURLs(),
+		URLs:           h.urls,
 		OpenGraphImage: defaultOpenGraphImage,
 	}
 }
@@ -87,6 +80,9 @@ func (h *Handler) writeJSON(w http.ResponseWriter, r *http.Request, v any) {
 func (h *Handler) writeXML(w http.ResponseWriter, r *http.Request, contentType string, data []byte) {
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
 	if _, err := w.Write(data); err != nil && !errors.Is(err, http.ErrBodyNotAllowed) {
 		slogctx.Error(r.Context(),
 			"Failed to write XML response.",

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/dustedcodes/go-pkg/http/htmlview"
 
@@ -23,6 +24,17 @@ type Handler struct {
 	articlesFS   fs.FS
 	blogPosts    []*blog.Post
 	mux          *http.ServeMux
+	urls         *model.URLs
+
+	// postsByID, archive, and the XML documents are derived from blogPosts once at
+	// construction, so requests only look them up. They are never modified afterwards
+	// (the feeds are only re-rendered when the calendar year changes).
+	postsByID  map[string]*blog.Post
+	archive    *model.Archive
+	rssFeed    yearlyDocument
+	atomFeed   yearlyDocument
+	sitemapXML *xmlDocument
+
 	// etagSeed fingerprints every build- and config-level input shared by all
 	// responses, so any deployment or configuration change invalidates cached ETags.
 	etagSeed string
@@ -120,13 +132,29 @@ func NewHandler(
 		assets = *siteAssets
 	}
 
+	urls := &model.URLs{
+		BaseURL: cfg.BaseURL,
+		CDN:     cfg.CDN,
+	}
+	posts := slices.DeleteFunc(slices.Clone(blogPosts), func(p *blog.Post) bool { return p == nil })
+	postsByID := make(map[string]*blog.Post, len(posts))
+	for _, post := range posts {
+		// Keep the first post for a duplicate ID, matching the previous linear lookup.
+		if _, ok := postsByID[post.ID]; !ok {
+			postsByID[post.ID] = post
+		}
+	}
+
 	h := &Handler{
 		config:       cfg,
 		assets:       &assets,
 		viewRenderer: viewRenderer,
 		articlesFS:   articlesFS,
-		blogPosts:    slices.Clone(blogPosts),
+		blogPosts:    posts,
 		mux:          http.NewServeMux(),
+		urls:         urls,
+		postsByID:    postsByID,
+		archive:      model.NewArchive(urls, posts),
 		etagSeed: digest.Fields(
 			cfg.ApplicationVersion,
 			cfg.ApplicationCommit,
@@ -137,6 +165,24 @@ func NewHandler(
 			assets.JSPath,
 		),
 	}
+	h.rssFeed.render = h.renderRSS
+	h.atomFeed.render = h.renderAtom
+
+	// Render the XML documents up front so a broken feed fails startup instead of
+	// requests, and the first requests don't pay for rendering.
+	year := time.Now().Year()
+	if _, err = h.rssFeed.get(year); err != nil {
+		return nil, err
+	}
+	if _, err = h.atomFeed.get(year); err != nil {
+		return nil, err
+	}
+	sitemapData, err := h.renderSitemap()
+	if err != nil {
+		return nil, err
+	}
+	h.sitemapXML = newXMLDocument(0, sitemapData)
+
 	h.registerRoutes()
 
 	return h, nil

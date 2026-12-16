@@ -240,6 +240,31 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		t.Errorf("live sitemap URL count = %d, want %d", len(urlset.URLs), wantSitemapURLs)
 	}
 
+	// 5b. Live feeds and sitemap revalidate through the full middleware stack, so feed
+	// readers polling with If-None-Match get an empty 304 instead of the whole feed.
+	for _, path := range []string{"/feed/rss", "/feed/atom", "/sitemap.xml"} {
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want 200", path, rec.Code)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=3600" {
+			t.Errorf("GET %s Cache-Control = %q, want public, max-age=3600", path, cc)
+		}
+		etag := rec.Header().Get("ETag")
+		if etag == "" {
+			t.Fatalf("GET %s missing ETag header", path)
+		}
+
+		condReq := newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil)
+		condReq.Header.Set("If-None-Match", etag)
+		condRec := httptest.NewRecorder()
+		app.ServeHTTP(condRec, condReq)
+		if condRec.Code != http.StatusNotModified || condRec.Body.Len() != 0 {
+			t.Errorf("conditional GET %s = %d with %d body bytes, want empty 304", path, condRec.Code, condRec.Body.Len())
+		}
+	}
+
 	// 6. Bundled CSS asset referenced by homepage is served with immutable cache & supports 304.
 	indexRec := httptest.NewRecorder()
 	app.ServeHTTP(indexRec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/", nil))

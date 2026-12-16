@@ -11,7 +11,7 @@ Feel free to fork it and create your own nerdy space on the web. Note that the t
 - Markdown posts with syntax highlighting, tags, and per-post Open Graph images
 - RSS and Atom feeds, XML sitemap, and `robots.txt`
 - SEO metadata on every page: meta descriptions (derived automatically for posts), canonical URLs, and Open Graph/Twitter Card tags
-- Strong ETags with `304 Not Modified` revalidation in production
+- Strong ETags with `304 Not Modified` revalidation in production, including the RSS/Atom feeds and sitemap, which are rendered once at startup and served from memory
 - Security headers (HSTS, minimal CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP), host allowlist, HTTPS redirect, and request-body limits
 - Explicit reverse-proxy trust (forwarded headers are ignored unless the proxy is listed)
 - `/livez` and `/readyz` health probes and graceful shutdown with a configurable drain delay
