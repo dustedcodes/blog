@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: slack suave fsharp
+	Description: A quick tutorial on building a custom Slack bot with F# and Suave that responds to Slack slash commands, in less than 5 minutes.
 -->
 
 # Creating a Slack bot with F# and Suave in less than 5 minutes

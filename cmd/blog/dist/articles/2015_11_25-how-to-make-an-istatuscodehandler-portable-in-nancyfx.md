@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: nancyfx architecture
+    Description: How to package NancyFx IStatusCodeHandler implementations in a reusable NuGet library without Nancy's auto-discovery wiring them up unintentionally.
 -->
 
 # How to make an IStatusCodeHandler portable in NancyFx

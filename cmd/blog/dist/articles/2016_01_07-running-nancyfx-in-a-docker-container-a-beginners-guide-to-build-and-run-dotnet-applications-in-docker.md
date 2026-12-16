@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: docker nancyfx dotnet
+    Description: A beginner's guide to building and running a .NET NancyFx web application on Mono in a Docker container, from Dockerfile to environment-specific settings.
 -->
 
 # Running NancyFx in a Docker container, a beginner's guide to build and run .NET applications in Docker

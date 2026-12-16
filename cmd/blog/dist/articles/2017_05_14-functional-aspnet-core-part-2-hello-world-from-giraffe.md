@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: giraffe aspnet-core fsharp
+	Description: ASP.NET Core Lambda is now Giraffe: an overview of the renamed functional F# web framework, its new features and what comes next.
 -->
 
 # Functional ASP.NET Core part 2 - Hello world from Giraffe

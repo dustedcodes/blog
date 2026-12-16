@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: tdd guard-clauses
+    Description: A common TDD pitfall: adding guard clauses without a failing test first, and how it lets later tests go green for the wrong reasons.
     Type: HTML
 -->
 

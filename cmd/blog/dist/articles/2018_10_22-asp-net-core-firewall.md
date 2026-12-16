@@ -1,5 +1,6 @@
 <!--
     Tags: aspnet-core firewall cloudflare security
+    Description: Introducing Firewall, ASP.NET Core middleware that filters requests by IP address, CIDR range, country or custom rules, such as only allowing Cloudflare.
 -->
 
 # ASP.NET Core Firewall

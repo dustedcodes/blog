@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: fsharp suave docker aws
+	Description: Buildstats.info has been rewritten in F# and Suave and now runs in Docker: a look at the migration and the lessons learned along the way.
 -->
 
 # BuildStats.info |> F#

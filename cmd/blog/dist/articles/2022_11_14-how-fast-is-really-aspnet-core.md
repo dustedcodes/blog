@@ -1,5 +1,6 @@
 <!--
     Tags: aspnet-core dotnet-core csharp
+    Description: A critical look at ASP.NET Core's TechEmpower benchmark results, what the fastest .NET entries actually measure and how they compare to other frameworks.
 -->
 
 # How fast is ASP.NET Core?

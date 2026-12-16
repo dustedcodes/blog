@@ -1,5 +1,6 @@
 <!--
     Tags: oss nuget npm github
+    Description: Why donations don't sustain open source, and how package managers could fund maintainers with sign-ins, flexible pricing and licences acquired via the CLI.
 -->
 
 # Fund OSS through package managers

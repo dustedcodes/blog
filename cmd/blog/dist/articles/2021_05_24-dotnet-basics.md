@@ -1,5 +1,6 @@
 <!--
     Tags: dotnet dotnet-core aspnet aspnet-core
+    Description: A beginner's guide to .NET basics: .NET Framework vs. .NET Core vs. Mono, C# vs. F# vs. VB.NET, IL code, the CLR, SDKs, runtimes and ASP.NET versions.
 -->
 
 # .NET Basics

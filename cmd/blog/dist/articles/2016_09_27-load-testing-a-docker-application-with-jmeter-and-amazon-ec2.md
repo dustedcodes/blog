@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: jmeter docker aws cloud
+	Description: A hands-on guide to load testing a Docker application with Apache JMeter, using two Amazon EC2 instances to run the app and the test.
 -->
 
 # Load testing a Docker application with JMeter and Amazon EC2

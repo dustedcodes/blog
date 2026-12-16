@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: giraffe aspnet-core fsharp dotnet-core web
+	Description: Giraffe 1.1.0 adds more routing handlers, better model binding and a brand new model validation API, plus a look at the roadmap ahead.
 -->
 
 # Giraffe 1.1.0 - More routing handlers, better model binding and brand new model validation API

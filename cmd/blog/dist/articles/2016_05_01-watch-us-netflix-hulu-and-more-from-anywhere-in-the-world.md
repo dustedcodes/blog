@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aws cloud netflix
+    Description: How to set up your own private proxy server on AWS EC2 in under 10 minutes to watch US Netflix, Hulu and more from anywhere in the world.
 -->
 
 # Watch US Netflix, Hulu and more from anywhere in the world

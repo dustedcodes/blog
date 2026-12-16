@@ -1,5 +1,6 @@
 <!--
     Tags: aspnet-core aspnet dotnet
+    Description: What changed in ASP.NET Core 1.0 (formerly ASP.NET 5), why Microsoft rewrote the framework from scratch and why it will replace classic ASP.NET.
 -->
 
 # Understanding ASP.NET Core 1.0 (ASP.NET 5) and why it will replace Classic ASP.NET

@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: ioc architecture dotnet disposable
+    Description: A common IDisposable mistake in .NET: why a class must not dispose dependencies it didn't create, and how to manage disposable dependencies correctly.
 -->
 
 # Don't dispose externally created dependencies

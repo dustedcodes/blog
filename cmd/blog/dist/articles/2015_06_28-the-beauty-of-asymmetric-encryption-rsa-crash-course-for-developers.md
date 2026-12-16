@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: security rsa asymmetric-encryption cryptography
+    Description: A developer-friendly crash course on asymmetric encryption, explaining step by step how the RSA algorithm works and why it is secure.
     Type: HTML
 -->
 

@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: microsoft-azure app-hosting-plan
+    Description: Why free tier test apps in Microsoft Azure can suddenly incur charges, and how separate App Service plans let you run free and paid web apps side by side.
     Type: HTML
 -->
 

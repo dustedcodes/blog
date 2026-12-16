@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: jmeter load-testing
+    Description: Tips for running Apache JMeter load tests from a CI build: test plans, JVM memory, properties, distributed runs and analysing the results.
 -->
 
 # JMeter Load Testing from a continuous integration build

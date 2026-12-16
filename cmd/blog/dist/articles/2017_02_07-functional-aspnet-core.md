@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: fsharp aspnet-core kestrel
+	Description: Building a functional web framework for F# on top of ASP.NET Core, composing small HttpHandler functions into complete web applications.
 -->
 
 # Functional ASP.NET Core

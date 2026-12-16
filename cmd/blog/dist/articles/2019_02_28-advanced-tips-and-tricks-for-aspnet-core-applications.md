@@ -1,5 +1,6 @@
 <!--
     Tags: aspnet-core logging architecture mvc
+    Description: Practical tips and tricks for real-world ASP.NET Core applications, covering logging with Serilog, startup configuration, exit codes and error handling.
 -->
 
 # Tips and tricks for ASP.NET Core applications

@@ -1,5 +1,6 @@
 <!--
     Tags: dotnet aspnet-core blazor
+    Description: An honest look at .NET Blazor's WASM, Server and Static SSR modes, how they compare to JavaScript SPAs and where Blazor could go next.
     Image.URL: https://cdn.dusted.codes/images/blog-posts/2023-11-19/dotnet-blazor-banner.png
     Image.Width: 1792
     Image.Height: 1024

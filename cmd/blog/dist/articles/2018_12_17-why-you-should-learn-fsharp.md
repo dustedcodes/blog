@@ -1,5 +1,6 @@
 <!--
     Tags: fsharp csharp functional-programming
+    Description: Why F# is a great language to learn: domain modelling, immutability, no nulls, simplicity, async programming, open source, tooling and more.
 -->
 
 # Why you should learn F#

@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: circleci nuget github svg
+    Description: Buildstats.info now supports CircleCI build history charts alongside AppVeyor and TravisCI, plus a new badge for NuGet packages.
 -->
 
 # CircleCI build history charts and NuGet badges by Buildstats.info

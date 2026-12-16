@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aspnet mvc powershell css javascript
+    Description: How to automate CSS and JavaScript minification in ASP.NET MVC 5 with PowerShell and post-build events, and serve minified files only in release builds.
 -->
 
 # Automating CSS and JavaScript minification in ASP.NET MVC 5 with PowerShell

@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: giraffe template aspnet-core fsharp
+    Description: How to build a dotnet new template with multiple project variants, using the Giraffe template and its different view engine options as an example.
 -->
 
 # Extending the Giraffe template with different view engine options

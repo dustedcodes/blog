@@ -1,5 +1,6 @@
 <!--
     Tags: architecture software-design ddd
+    Description: Why primitive obsession is harmful and how rich, dedicated types prevent bugs, protect you from future mistakes and stop unwanted side effects.
 -->
 
 # The type system is a programmer's best friend

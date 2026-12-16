@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: security password-hashing cryptography brute-force-attacks
+    Description: Why fast hashes like SHA-256 and SHA-512 are unfit for passwords even with a salt, and what makes a secure, key-stretching password hashing algorithm.
 -->
 
 # SHA-256 is not a secure password hashing algorithm

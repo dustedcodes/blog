@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aspnet mvc-5 csharp-6 razor
+    Description: Why C# 6 features such as string interpolation fail in ASP.NET MVC 5 Razor views, and how to configure the Roslyn compiler to make them work.
     Type: HTML
 -->
 

@@ -1,5 +1,6 @@
 <!--
     Tags: dotnet csharp fsharp
+    Description: Why environment variables and .env files are a simpler way to manage settings and secrets in .NET, with examples of loading .env files in C# and F#.
 -->
 
 # Using .env in .NET

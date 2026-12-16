@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: microsoft aspnet-core dotnet-core
+	Description: After plenty of criticism, a sincere thank you to Microsoft for .NET Core, ASP.NET Core, F# and its open source commitment.
 -->
 
 # Thank you Microsoft for being awesome

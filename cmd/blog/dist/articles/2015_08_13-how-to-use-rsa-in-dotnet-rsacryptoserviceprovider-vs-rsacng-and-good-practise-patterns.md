@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: dotnet rsa security asymmetric-encryption cryptography
+    Description: Comparing the RSA, RSACryptoServiceProvider and RSACng classes in .NET 4.6, with good practice patterns for using RSA safely in your own code.
     Type: HTML
 -->
 

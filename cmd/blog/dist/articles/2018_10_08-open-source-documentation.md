@@ -1,5 +1,6 @@
 <!--
 	Tags: documentation oss giraffe
+	Description: Why a single DOCUMENTATION.md file in the repository is the best way to document an open source project, for users and maintainers alike.
 -->
 
 # Open Source Documentation

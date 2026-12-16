@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: fsharp suave aspnet-core kestrel dotnet-core
+	Description: Introducing Suave.AspNetCore, which lets you run Suave web applications inside ASP.NET Core and on top of the Kestrel web server.
 -->
 
 # Running Suave in ASP.NET Core (and on top of Kestrel)

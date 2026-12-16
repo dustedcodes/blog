@@ -1,5 +1,6 @@
 <!--
     Tags: remote-work soft-skills
+    Description: Why tech companies cutting salaries for remote employees who move to cheaper areas is unfair, and why equal work deserves equal pay.
 -->
 
 # Equal pay for equal work

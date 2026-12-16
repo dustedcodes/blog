@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aws google-chrome
+    Description: A simple bookmarklet to filter the AWS Service Health Dashboard, so you can quickly find the status of affected services during an outage.
 -->
 
 # Filtering the AWS Service Health Dashboard

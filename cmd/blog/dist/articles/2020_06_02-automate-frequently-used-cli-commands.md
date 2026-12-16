@@ -1,5 +1,6 @@
 <!--
     Tags: devops kubernetes docker productivity
+    Description: A simple productivity tip: automate frequently used CLI commands with small shell scripts on your PATH, from switching kubectl contexts to Docker cleanup.
 -->
 
 # Automate frequently used CLI commands

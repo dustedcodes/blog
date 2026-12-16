@@ -1,5 +1,6 @@
 <!--
 	Tags: security cryptography
+	Description: Why rolling your own security software is usually a mistake, and why most businesses are better off relying on specialists who live and breathe security.
 -->
 
 # Stop doing security (yourself)

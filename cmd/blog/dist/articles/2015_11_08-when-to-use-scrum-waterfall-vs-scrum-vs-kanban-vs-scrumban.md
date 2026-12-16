@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: scrum kanban scrumban waterfall agile
+    Description: Waterfall vs. Scrum vs. Kanban vs. Scrumban: why not every team should use Scrum, and how to choose the right methodology for the work at hand.
     Type: HTML
 -->
 

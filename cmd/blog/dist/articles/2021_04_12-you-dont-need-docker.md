@@ -1,5 +1,6 @@
 <!--
     Tags: docker containers microservices
+    Description: A response to "you don't need Docker": why today's internet, user expectations and need to scale make containers worth adopting from day one.
 -->
 
 # You don’t need Docker

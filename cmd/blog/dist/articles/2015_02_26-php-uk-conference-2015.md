@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: php-uk versioning hhvm
+    Description: A .NET developer's impressions of the PHP UK Conference 2015 in London: the venue, the talks and what the PHP community has to offer.
     Type: HTML
 -->
 

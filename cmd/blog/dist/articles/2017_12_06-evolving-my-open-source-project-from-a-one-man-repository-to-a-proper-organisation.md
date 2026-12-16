@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: giraffe oss aspnet-core fsharp
+    Description: How Giraffe grew from a one-man repository into the giraffe-fsharp GitHub organisation, and why a healthy OSS project needs community and structure.
 -->
 
 # Evolving my open source project from a one man repository to an OSS organisation

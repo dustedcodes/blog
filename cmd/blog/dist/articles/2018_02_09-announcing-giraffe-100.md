@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: giraffe aspnet-core fsharp dotnet-core web
+	Description: Giraffe 1.0.0 is here: streaming, conditional HTTP headers, configurable serializers, XML docs and improved documentation for the F# web framework.
 -->
 
 # Announcing Giraffe 1.0.0

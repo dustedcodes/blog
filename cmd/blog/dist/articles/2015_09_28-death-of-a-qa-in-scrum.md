@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: scrum agile testing
+    Description: Why the traditional QA role no longer fits in Scrum teams, and why turning testers into developers who share ownership of code and tests works better.
     Type: HTML
 -->
 

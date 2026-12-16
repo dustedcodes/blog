@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: security brute-force-attacks
+    Description: The pros and cons of defences against distributed brute force attacks, from account lockouts and IP blocking to CAPTCHAs and strict password policies.
     Type: HTML
 -->
 

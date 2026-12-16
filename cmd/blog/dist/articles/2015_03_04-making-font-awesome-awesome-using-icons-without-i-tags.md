@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: font-awesome css
+    Description: How to use Font Awesome icons without littering your HTML with empty i-tags, comparing three approaches to keep markup clean and decoupled from styling.
     Type: HTML
 -->
 

@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: giraffe aspnet-core fsharp
+	Description: Giraffe, the functional ASP.NET Core web framework for F#, goes beta with a stable API, the new XmlViewEngine, continuations and task support.
 -->
 
 # Giraffe goes Beta

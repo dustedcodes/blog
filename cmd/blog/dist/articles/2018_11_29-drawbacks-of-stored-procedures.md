@@ -1,5 +1,6 @@
 <!--
     Tags: stored-procedures database architecture
+    Description: The drawbacks of stored procedures: testability, debugging, versioning, branching, maintainability, error handling, deployments and more.
 -->
 
 # Drawbacks of Stored Procedures

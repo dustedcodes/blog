@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: fsharp suave error-handling logging
+    Description: How to implement custom error handling and plug in your own logging in Suave, the lightweight functional F# web server.
 -->
 
 # Custom error handling and logging in Suave

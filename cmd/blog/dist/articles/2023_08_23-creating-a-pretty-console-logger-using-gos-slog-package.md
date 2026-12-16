@@ -1,5 +1,6 @@
 <!--
     Tags: golang slog logging
+    Description: How to build a pretty, colourised console logger for local development using Go's structured logging package log/slog.
 -->
 
 # Creating a pretty console logger using Go's slog package

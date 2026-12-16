@@ -1,5 +1,6 @@
 <!--
     Tags: golang security
+    Description: A step-by-step guide to building a small, secure note sharing service in Go with self-destructing notes, HTML views and Redis.
 -->
 
 # Building a secure note sharing service in Go

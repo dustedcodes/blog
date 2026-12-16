@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: appveyor travisci github svg
+    Description: Introducing an SVG widget that displays build history charts for AppVeyor and TravisCI builds, ready to embed in your GitHub README.
     Type: HTML
 -->
 

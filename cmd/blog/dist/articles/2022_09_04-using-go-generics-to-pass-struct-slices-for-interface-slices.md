@@ -1,5 +1,6 @@
 <!--
     Tags: golang
+    Description: Why Go won't let you pass a slice of structs where a slice of interfaces is expected, and how Go generics solve the problem elegantly.
 -->
 
 # Using Go generics to pass struct slices for interface slices

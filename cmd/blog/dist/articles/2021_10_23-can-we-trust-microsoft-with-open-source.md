@@ -1,5 +1,6 @@
 <!--
     Tags: dotnet aspnet-core oss
+    Description: The .NET Hot Reload controversy and what it reveals about Microsoft's commitment to open source, and what the .NET community can do about it.
 -->
 
 # Can we trust Microsoft with Open Source?

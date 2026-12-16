@@ -1,4 +1,5 @@
 ﻿<!--
+    Description: The very first post on Dusted Codes, announcing the launch of the blog with more content and incremental updates to follow.
 -->
 
 # Hello World

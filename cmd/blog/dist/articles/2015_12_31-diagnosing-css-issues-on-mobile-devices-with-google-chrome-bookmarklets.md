@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: css google-chrome
+    Description: How a simple Google Chrome bookmarklet helps diagnose CSS layout issues such as unwanted overflow and horizontal scrollbars on mobile devices.
 -->
 
 # Diagnosing CSS issues on mobile devices with Google Chrome bookmarklets

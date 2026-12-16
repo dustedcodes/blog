@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: aspnet dotnet aspnet-core architecture
+    Description: How to bring ASP.NET 5 style strongly typed configuration options to regular .NET applications, with a simple implementation you can reuse.
 -->
 
 # ASP.NET 5 like configuration in regular .NET applications

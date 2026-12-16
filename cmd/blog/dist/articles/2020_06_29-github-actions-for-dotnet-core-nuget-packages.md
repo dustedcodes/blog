@@ -1,5 +1,6 @@
 <!--
     Tags: devops github dotnet-core ci-cd nuget
+    Description: A complete GitHub Actions CI/CD pipeline for .NET Core NuGet packages: cross-platform tests, nightly builds, GitHub releases and versioning from Git tags.
 -->
 
 # GitHub Actions for .NET Core NuGet packages

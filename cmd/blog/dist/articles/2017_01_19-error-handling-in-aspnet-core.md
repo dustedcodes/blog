@@ -1,5 +1,6 @@
 ﻿<!--
 	Tags: aspnet-core mvc error-pages error-logging
+	Description: How unhandled exceptions, error pages and custom exception handlers work in ASP.NET Core MVC and middleware, and why error handling should come first.
 -->
 
 # Error Handling in ASP.NET Core

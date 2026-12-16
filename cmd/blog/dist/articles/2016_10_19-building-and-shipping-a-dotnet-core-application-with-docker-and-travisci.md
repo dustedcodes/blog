@@ -1,5 +1,6 @@
 ﻿<!--
     Tags: dotnet-core travisci docker
+    Description: How to build, test and ship a .NET Core application with TravisCI and Docker, including build and deployment scripts and pushing images to Docker Hub.
 -->
 
 # Building and shipping a .NET Core application with Docker and TravisCI
