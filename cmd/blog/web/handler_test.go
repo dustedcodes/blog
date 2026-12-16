@@ -171,7 +171,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Open Source | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/open-source">`, `<meta name="description" content="Open source projects by Dustin Moris Gorski`, "https://github.com/dustedcodes/go-pkg"},
+			wantSubstrings:   []string{"<title>Open Source | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/open-source">`, `<meta name="description" content="Open source projects by Dustin Moris Gorski`, `href="https://github.com/dustedcodes" target="_blank"`},
 		},
 		{
 			name:             "hire",
