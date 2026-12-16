@@ -4,22 +4,22 @@
 {{ define "main" }}
 <div class="article [&_p]:text-justify mb-10">
     <h1 class="h2 text-center! mt-0!">Open source</h1>
-    <p class="mt-0!">I started contributing to open source in 2013, and soon after I began publishing my own work in the open too. Over the years, I have become an active maintainer of several open source projects, some of which are listed below.</p>
+    <p class="mt-0!">I made my first open source contribution in 2013 and soon started publishing my own work in the open as well. Since then I have created and maintained a number of open source projects, a few of which are highlighted below.</p>
 
-    <p>The majority of my OSS work is spread across the following accounts:</p>
+    <p>You'll find most of my open source work under these GitHub accounts:</p>
 
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-5 gap-y-2 sm:gap-y-5 my-5 p-5 sm:[&>span]:col-span-3">
         <a href="https://github.com/dustinmoris">Personal GitHub:</a>
-        <span>Home of most personal projects</span>
+        <span>Home of most of my personal projects</span>
 
         <a href="https://github.com/giraffe-fsharp">Giraffe:</a>
-        <span>Organisation hosting all Giraffe related work</span>
+        <span>The organisation behind Giraffe and its related projects</span>
 
         <a href="https://github.com/dustedcodes/go-pkg">Dusted Go:</a>
-        <span>Reusable Go packages used by Dusted Codes Limited</span>
+        <span>Reusable Go packages that power Dusted Codes products</span>
 
         <a href="https://github.com/dustedcodes">Dusted Codes:</a>
-        <span>Projects owned by Dusted Codes Limited</span>
+        <span>Projects owned and maintained by Dusted Codes Limited</span>
     </div>
 
     <h2 class="text-center!">OSS spotlight</h2>
@@ -34,8 +34,8 @@
             </div>
         </header>
         <main>
-            <p>Giraffe is an F# micro web framework for building rich web applications. It has been heavily inspired and is similar to <a href="https://suave.io/" target="_blank">Suave</a>, but has been specifically designed with <a href="https://www.asp.net/core" target="_blank">ASP.NET Core</a> in mind and can be plugged into the ASP.NET Core pipeline via middleware. Giraffe applications are composed by so called HttpHandler functions which can be thought of a lighter and more functional form of ASP.NET Core's middleware.</p>
-            <p class="mt-5">It has been <a href="https://www.nuget.org/packages/Giraffe" target="_blank">installed more than 1.2 million times</a>, has <a href="https://github.com/giraffe-fsharp/Giraffe" target="_blank">more than 1800 GitHub stars</a> and has been <a href="https://learn.microsoft.com/en-us/dotnet/fsharp/scenarios/web-development" target="_blank">featured as a recommended F# web framework by Microsoft</a>.</p>
+            <p>Giraffe is a functional F# web framework for building rich web applications and APIs. Inspired by <a href="https://suave.io/" target="_blank">Suave</a>, it was designed from the ground up for <a href="https://dotnet.microsoft.com/apps/aspnet" target="_blank">ASP.NET Core</a> and plugs straight into its pipeline as middleware, so you get a functional programming model on top of a fast, battle-tested web server. Giraffe applications are composed from small <code>HttpHandler</code> functions, which you can think of as a lighter, more functional take on ASP.NET Core middleware.</p>
+            <p class="mt-5">Giraffe has been <a href="https://www.nuget.org/packages/Giraffe" target="_blank">downloaded more than 4.5 million times</a>, has <a href="https://github.com/giraffe-fsharp/Giraffe" target="_blank">over 2,200 stars on GitHub</a> and is <a href="https://learn.microsoft.com/en-us/dotnet/fsharp/scenarios/web-development" target="_blank">recommended by Microsoft as an F# web framework</a>.</p>
         </main>
     </article>
 
@@ -46,13 +46,13 @@
             </div>
             <div class="xs:col-span-3">
                 <h3 class="my-0! py-0!"><span class="text-center xs:text-left">Self Destruct Notes</span></h3>
-                <h4 class="my-3!"><span class="text-center xs:text-left">Create and read self destructing notes</span></h4>
+                <h4 class="my-3!"><span class="text-center xs:text-left">Share secrets with one-time, self-destructing notes</span></h4>
                 <a class="flex flex-row items-center justify-center xs:justify-start" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
             </div>
         </header>
         <main>
-            <p>Self Destruct Notes is a tiny web service written in Go which allows the secure sharing of secrets in a corporate environment. Instead of sharing sensitive information like user credentials or a user's PII directly in internal chats one can use this web service to create a unique one-time note that will automatically destroy after being read. This has the benefit that secret or sensitive data doesn't preserve in the history of a chat. Self-destruct-notes is an open source project which organisations must self host in their corporate environment.</p>
-            <p>Find out more in my blog post on <a href="/building-a-secure-note-sharing-service-in-go">&quot;Building a secure note sharing service in Go&quot;</a>.</p>
+            <p>Self Destruct Notes is a small Go web service for sharing secrets securely inside an organisation. Instead of pasting credentials or personal data straight into a team chat, you create a one-time note that is permanently deleted as soon as it has been read, so sensitive information never lingers in your chat history. It is designed to be self-hosted within your own infrastructure.</p>
+            <p>Read more about how it works in my blog post <a href="/building-a-secure-note-sharing-service-in-go">&quot;Building a secure note sharing service in Go&quot;</a>.</p>
         </main>
     </article>
 

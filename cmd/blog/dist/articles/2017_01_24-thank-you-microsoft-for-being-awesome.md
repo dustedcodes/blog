@@ -6,19 +6,19 @@
 
 OK so I have to admit that I can have a pretty big mouth sometimes, which is certainly not a good quality to have. I don't shy away to be (overly) critical if things annoy me:
 
-<a href="https://twitter.com/dustinmoris/status/689747287938109440" title="tweet-0"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/31644773584_a733c139dc_o.png" alt="tweet-0, Image by Dustin Moris Gorski"/></a>
+<a href="https://x.com/dustedcodes/status/689747287938109440" title="tweet-0"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/31644773584_a733c139dc_o.png" alt="tweet-0, Image by Dustin Moris Gorski"/></a>
 
 As you can see, about a year ago I was a little bit upset that a great new product received a not so great new name. I really hoped that [ASP.NET Core](https://www.asp.net/core) would have been named something much "cooler" for my taste.
 
 So my frustration continued...
 
-<a href="https://twitter.com/dustinmoris/status/689760562180415488" title="tweet-1"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/31644772444_27955fafaf_o.png" alt="tweet-1, Image by Dustin Moris Gorski"/></a>
+<a href="https://x.com/dustedcodes/status/689760562180415488" title="tweet-1"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/31644772444_27955fafaf_o.png" alt="tweet-1, Image by Dustin Moris Gorski"/></a>
 
 *(Let's be honest, it is probably a good thing that I don't have many Twitter followers.)*
 
 And even a year later I feel like I am still suffering sometimes:
 
-<a href="https://twitter.com/dustinmoris/status/817846764707389440" title="tweet-2"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/32109514750_f3d46e3f8e_o.png" alt="tweet-2, Image by Dustin Moris Gorski"/></a>
+<a href="https://x.com/dustedcodes/status/817846764707389440" title="tweet-2"><img src="https://cdn.dusted.codes/images/blog-posts/2017-01-24/32109514750_f3d46e3f8e_o.png" alt="tweet-2, Image by Dustin Moris Gorski"/></a>
 
 But I don't care about the name anymore.
 
