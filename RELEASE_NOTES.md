@@ -3,6 +3,12 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.0.1](https://github.com/dustedcodes/blog/compare/126e5754393ed59d55148080088ab645c9cc7c0c..v5.0.1) - 2026-12-17
+#### Bug Fixes
+- center page headings on small screens - ([126e575](https://github.com/dustedcodes/blog/commit/126e5754393ed59d55148080088ab645c9cc7c0c)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.0.0](https://github.com/dustedcodes/blog/compare/8543c4ae6eac4017fd289ec7209fce4e81bcce1f..v5.0.0) - 2026-12-16
 #### Features
 - add page descriptions, canonical URLs and article Open Graph metadata - ([025b5fa](https://github.com/dustedcodes/blog/commit/025b5faebc6a6fe42d85ed919db5dbc950f30f32)) - Dustin Moris Gorski
