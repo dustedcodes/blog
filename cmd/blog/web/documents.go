@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/dustedcodes/blog/internal/digest"
+	"github.com/dustedcodes/go-pkg/security/digest"
 )
 
 // xmlDocument is a pre-rendered XML response (feed or sitemap). It is immutable after

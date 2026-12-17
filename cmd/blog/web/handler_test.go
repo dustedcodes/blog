@@ -987,6 +987,8 @@ func TestConditionalRequestsReturnNotModified(t *testing.T) {
 				{"unquoted etag", http.MethodGet, []string{strings.Trim(etag, `"`)}, http.StatusOK},
 				{"empty header", http.MethodGet, []string{""}, http.StatusOK},
 				{"garbage", http.MethodGet, []string{`,,, W/ "`}, http.StatusOK},
+				{"malformed member stops the scan", http.MethodGet, []string{`junk, ` + etag}, http.StatusOK},
+				{"wildcard inside list is malformed", http.MethodGet, []string{etag[:len(etag)-1] + `x", *`}, http.StatusOK},
 			} {
 				req := httptest.NewRequest(tc.method, path, nil)
 				for _, v := range tc.ifNoneMatch {

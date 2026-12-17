@@ -8,15 +8,14 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/dustedcodes/go-pkg/http/conditional"
 	"github.com/dustedcodes/go-pkg/http/htmlview"
 	"github.com/dustedcodes/go-pkg/logging/slogctx"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
-	"github.com/dustedcodes/blog/internal/digest"
 )
 
 const (
@@ -161,8 +160,9 @@ func (h *Handler) notFound(
 // In production the response is cacheable publicly for maxAge and carries a strong ETag
 // derived from the handler's build/config seed plus parts, which must include every
 // other input that changes the representation (e.g. the rendered year or a post hash).
-// A matching If-None-Match yields 304. In development, templates and articles hot reload,
-// so responses are marked no-store and carry no validator.
+// A matching If-None-Match yields 304 (see conditional.NotModified). In development,
+// templates and articles hot reload, so responses are marked no-store and carry no
+// validator.
 func (h *Handler) notModified(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -170,35 +170,11 @@ func (h *Handler) notModified(
 	parts ...string,
 ) bool {
 	if !h.config.IsProduction() {
-		w.Header().Set("Cache-Control", "no-store")
-		return false
+		return conditional.NotModified(w, r, conditional.Policy{}, conditional.ETag{})
 	}
-
-	etag := `"` + digest.Fields(slices.Concat([]string{h.etagSeed}, parts)...) + `"`
-	w.Header().Set("Cache-Control", "public, max-age="+strconv.FormatInt(int64(maxAge/time.Second), 10))
-	w.Header().Set("ETag", etag)
-
-	if !etagMatches(r.Header.Values("If-None-Match"), etag) {
-		return false
-	}
-	w.WriteHeader(http.StatusNotModified)
-	return true
-}
-
-// etagMatches implements the If-None-Match weak comparison of RFC 9110 section 13.1.2:
-// "*" matches any current representation, and a W/ prefix on a listed tag is ignored.
-// etag must be a quoted strong entity tag. Header size is bounded by the server's
-// MaxHeaderBytes, so the scan is bounded too.
-func etagMatches(ifNoneMatch []string, etag string) bool {
-	for _, value := range ifNoneMatch {
-		for candidate := range strings.SplitSeq(value, ",") {
-			candidate = strings.TrimSpace(candidate)
-			if candidate == "*" || strings.TrimPrefix(candidate, "W/") == etag {
-				return true
-			}
-		}
-	}
-	return false
+	policy := conditional.Policy{Scope: conditional.Public, MaxAge: maxAge}
+	etag := conditional.ETagFromFields(slices.Concat([]string{h.etagSeed}, parts)...)
+	return conditional.NotModified(w, r, policy, etag)
 }
 
 // yearPart returns the year rendered into every HTML page footer as an ETag part, so

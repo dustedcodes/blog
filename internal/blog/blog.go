@@ -24,7 +24,7 @@ import (
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
 
-	"github.com/dustedcodes/blog/internal/digest"
+	"github.com/dustedcodes/go-pkg/security/digest"
 )
 
 const (

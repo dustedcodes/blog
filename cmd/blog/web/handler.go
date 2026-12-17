@@ -13,7 +13,7 @@ import (
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
 	"github.com/dustedcodes/blog/internal/config"
-	"github.com/dustedcodes/blog/internal/digest"
+	"github.com/dustedcodes/go-pkg/security/digest"
 )
 
 // Handler serves all blog HTML pages, feeds, sitemap, and utility routes.
