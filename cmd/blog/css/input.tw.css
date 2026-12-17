@@ -36,8 +36,14 @@ Theme (replaces tailwind.config.js)
 }
 
 /* ----------------
-Defaults
+Defaults & customs
+
+Kept in the components layer so that utility classes in templates always win
+over these defaults without the important (`!`) modifier. Unlayered CSS would
+beat every layer, utilities included.
 ---------------- */
+
+@layer components {
 
 .h1, .article h1 {
     @apply text-6xl text-center font-bold text-ink-6 mb-10 leading-snug;
@@ -127,9 +133,7 @@ Defaults
     @apply mt-4 not-italic text-base text-ink-5;
 }
 
-/* ----------------
-Customs
----------------- */
+/* Customs */
 
 .icon svg {
  @apply w-5 fill-ink-6;
@@ -142,6 +146,8 @@ Customs
 .share-links svg {
     @apply w-7 mx-5 sm:mx-0 my-3 sm:my-0 fill-ink-5 hover:fill-accent;
 }
+
+} /* @layer components */
 
 /* ----------------
 Hamburger menu icon

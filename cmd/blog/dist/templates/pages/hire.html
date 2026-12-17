@@ -4,14 +4,12 @@
 {{ define "main" }}
 <article class="article mb-10">
 
-    <div class="grid grid-flow-dense grid-cols-1 sm:grid-cols-3 gap-10 items-center [&_h2]:py-0 [&_p]:text-justify [&_svg]:max-h-48 sm:[&>div:nth-child(even)]:col-span-2 sm:[&>div:nth-child(4n-1)]:col-start-3 [&>div:nth-child(odd)]:hidden sm:[&>div:nth-child(odd)]:block [&>div>*]:mt-0!">
+    <div class="grid grid-flow-dense grid-cols-1 sm:grid-cols-3 gap-10 items-center [&_h2]:py-0 [&_p]:text-justify [&_svg]:max-h-48 sm:[&>div:nth-child(even)]:col-span-2 sm:[&>div:nth-child(4n-1)]:col-start-3 [&>div:nth-child(odd)]:hidden sm:[&>div:nth-child(odd)]:block [&>div>*]:mt-0">
         <div>
-
             {{ template "dustin-macbook" }}
-
         </div>
         <div>
-            <h1 class="h2"><span class="text-center xs:text-left">Hire me</span></h1>
+            <h1 class="h2 text-center sm:text-left">Hire me</h1>
             <p>Since 2018 I have worked as an independent software engineer through my own limited company, based in beautiful South West London. When I'm not already committed to a client, I'm available for time-and-materials or fixed-scope engagements, from a few days to several months. The services below are a good starting point, but they're not an exhaustive list. If you'd like to work together, drop me a line at <strong>dustin[at]dusted.codes</strong>.</p>
         </div>
 
@@ -19,7 +17,7 @@
             {{ template "tea" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">Software Development</span></h2>
+            <h2 class="text-center sm:text-left">Software Development</h2>
             <p>With nearly two decades of hands-on engineering experience, I can help you build almost any kind of web-based software, from a customer-facing web application to a highly scalable distributed backend. I have deep, practical experience with all three major cloud providers (AWS, Azure and Google Cloud) and with modern cloud-native tooling such as containers, Kubernetes and serverless platforms. Above all, I'm relentlessly delivery-focused: I balance features, deadlines and complexity so that you get working software early, a codebase that stays easy to change, and a strong return on your investment.</p>
         </div>
 
@@ -27,7 +25,7 @@
             {{ template "collaboration" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">Software &amp; Cloud Architecture</span></h2>
+            <h2 class="text-center sm:text-left">Software &amp; Cloud Architecture</h2>
             <p>Architecture decisions are the most expensive ones to get wrong. Choose the wrong boundaries, data model or cloud setup early on and you pay for it for years, in slow delivery, fragile releases, outages and a cloud bill that keeps growing. Good architecture is the opposite: a system that is simple to reason about, cheap to run, secure by default and easy to change as the business grows.</p>
             <p>I'm an architect who still writes code every day, so my designs are shaped by having built, shipped and run production systems myself rather than by theory. I start with your business goals, your team and your constraints, and design something that fits them, whether that's a well-structured monolith or a distributed system on Kubernetes. I can design a new platform from scratch, untangle an existing one or plan your move to the cloud, with a clear rationale behind every decision and the option for me to stay on and help build it out.</p>
         </div>
@@ -36,7 +34,7 @@
             {{ template "devops" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">DevOps &amp; GitOps</span></h2>
+            <h2 class="text-center sm:text-left">DevOps &amp; GitOps</h2>
             <p>DevOps is more than a pile of YAML files. Done well, it gives teams the autonomy, tooling and ownership to ship several times a day with confidence and to handle production issues themselves. Done badly, it leaves you with slow pipelines, nervous release days and a handful of people who are the only ones allowed to touch production.</p>
             <p>I'm a strong advocate of <strong>GitOps</strong> and have used it extensively to run production systems on Kubernetes. With GitOps, Git becomes the single source of truth for your applications and infrastructure: every change is a reviewed pull request, every environment is reproducible, every deployment is audited and a rollback is as simple as reverting a commit. Whether you're starting from scratch or fighting slow pipelines, flaky deployments or poor observability, I can help you put the right practices and tooling in place so that releasing becomes routine and your team can focus on delivering value to customers.</p>
         </div>
@@ -45,7 +43,7 @@
             {{ template "security" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">Security</span></h2>
+            <h2 class="text-center sm:text-left">Security</h2>
             <p>Security has never mattered more than it does today. Highly capable AI models have dramatically lowered the cost of finding and exploiting vulnerabilities, so attacks that once required specialist skills and weeks of effort can now be automated and launched at scale. At the same time, teams are shipping more code faster than ever, much of it AI-generated, which widens the attack surface. A single overlooked flaw can lead to a data breach, regulatory penalties and lasting damage to customer trust, and treating security as an afterthought is no longer an option.</p>
             <p>Security has been a core focus throughout my career and is what first drew me to software engineering. I help teams build security into their products from the start rather than bolting it on later, through security-focused code reviews, threat modelling, secure-by-default API design, software supply-chain hardening, the secure integration of third-party systems and the delivery of security-critical features. I also train engineers in defensive coding practices, so the knowledge stays with your team long after an engagement ends.</p>
         </div>
@@ -54,22 +52,22 @@
             {{ template "training" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">Training</span></h2>
+            <h2 class="text-center sm:text-left">Training</h2>
             <p class="mb-5">I deliver practical, hands-on training for engineering teams, tailored to your codebase, your tooling and your team's level of experience. Sessions can run as focused workshops or as ongoing coaching alongside your engineers, so new skills are applied to real work straight away. Topics include:</p>
-            <ul class="list-disc pl-5 mt-5 mb-0! pb-0!">
-                <li class="mt-1">Software design and SOLID principles</li>
-                <li class="mt-1">Test-driven and behaviour-driven development (TDD, BDD)</li>
-                <li class="mt-1">Domain-driven design (DDD)</li>
-                <li class="mt-1">Test automation</li>
-                <li class="mt-1">Pair programming and effective code reviews</li>
-                <li class="mt-1">Agile ways of working (Scrum, Kanban)</li>
-                <li class="mt-1">Secure coding practices</li>
-                <li class="mt-1">AI-assisted software development with LLMs</li>
-                <li class="mt-1">Go for backend developers</li>
-                <li class="mt-1">F# for C# developers</li>
-                <li class="mt-1">.NET, ASP.NET Core and Giraffe</li>
-                <li class="mt-1">Kubernetes and cloud native development</li>
-                <li class="mt-1">DevOps, CI/CD and GitOps</li>
+            <ul class="list-disc pl-5 mt-5 mb-0 pb-0">
+                <li>Software design and SOLID principles</li>
+                <li>Test-driven and behaviour-driven development (TDD, BDD)</li>
+                <li>Domain-driven design (DDD)</li>
+                <li>Test automation</li>
+                <li>Pair programming and effective code reviews</li>
+                <li>Agile ways of working (Scrum, Kanban)</li>
+                <li>Secure coding practices</li>
+                <li>AI-assisted software development with LLMs</li>
+                <li>Go for backend developers</li>
+                <li>F# for C# developers</li>
+                <li>.NET, ASP.NET Core and Giraffe</li>
+                <li>Kubernetes and cloud native development</li>
+                <li>DevOps, CI/CD and GitOps</li>
             </ul>
         </div>
 
@@ -77,11 +75,11 @@
             {{ template "opensource" }}
         </div>
         <div>
-            <h2><span class="text-center xs:text-left">Open Source Development</span></h2>
+            <h2 class="text-center sm:text-left">Open Source Development</h2>
             <p>If your business relies on one of my <a href="/open-source">open source projects</a>, such as Giraffe, you can work directly with the person who created it. I can fix a specific issue, fast-track a feature on the roadmap, build a custom integration for your needs or review how the project is used in your codebase. It's the quickest way to get exactly what you need, and it helps keep the project healthy for everyone who depends on it.</p>
             <p>To find out more or discuss a project, <a href="https://www.linkedin.com/in/dustinmoris/" target="_blank">connect with me on LinkedIn</a> or email me at <strong>dustin[at]dusted.codes</strong>.</p>
         </div>
     </div>
-    <p class="text-center! my-0! pt-10">I look forward to hearing from you!</p>
+    <p class="text-center my-0 pt-10">I look forward to hearing from you!</p>
 </article>
 {{ end }}
