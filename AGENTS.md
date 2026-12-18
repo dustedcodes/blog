@@ -41,7 +41,7 @@ docker build \
 - **Templates**: Stored in `cmd/blog/dist/templates/` and rendered via `github.com/dustedcodes/go-pkg/http/htmlview` with hot-reload in non-production environments.
 - **Static assets**: Served and bundled via `github.com/dustedcodes/go-pkg/http/middleware/assets` from `cmd/blog/dist/assets/`. Tailwind CSS **v4** input is `cmd/blog/css/input.tw.css`, compiled to `cmd/blog/dist/assets/output.css` (committed; CI fails if it is stale, so run `npm run build-css` after changing templates or CSS). Theme, colours, fonts, and the custom `xs` breakpoint live in the CSS `@theme` block (no `tailwind.config.js`); sources are limited to `cmd/blog/**/*.{html,js,md}` via `@source`. Use v4 syntax in templates: trailing important (`mt-0!`), opacity modifiers (`bg-ink-0/50`), and left-to-right variant stacking (`hover:[&_svg]:…`). Node.js is pinned via `.nvmrc` (current LTS).
 - **Docker**: `Dockerfile` base images are pinned by tag and digest; the runtime is `gcr.io/distroless/static` running as `nonroot` with a static (`CGO_ENABLED=0`, `-trimpath`) binary; `.dockerignore` is an allowlist. Keep build metadata `ARG`/`ENV` at the end of the final stage so earlier layers stay cacheable, and install npm packages with `npm ci --ignore-scripts`.
-- **CDN**: Static media in `./cdn` mirrors Cloudflare R2 (`https://cdn.dusted.codes`) and is uploaded manually with `rclone` by the maintainer (bucket and remote names are kept out of the repo; never run `rclone`).
+- **CDN**: Static media in `./cdn` mirrors Cloudflare R2 (`https://cdn.dusted.codes`) and is synced automatically via `.github/workflows/cdn-sync.yml` (`aws s3 sync --delete`) on pushes to `master` touching `cdn/**` (or manually via `workflow_dispatch`). Account ID, bucket name, and credentials live exclusively in GitHub Actions secrets (`R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) and are never written into the repo; never run `rclone` or upload directly from local agents.
 - **Workflow skills & hooks**: Shared workflow skills (`add-endpoint`, `new-post`, `preview`, `deps-bump`) live in `.claude/skills/` and are registered for Antigravity via `.agents/skills.json`. Shared lifecycle hooks live in `scripts/hooks/` (wired from both `.claude/settings.json` and `.agents/hooks.json`) to auto-format Go edits, rebuild `output.css`, guard generated/sensitive files, and run fast checks before finishing.
 
 ---
@@ -188,10 +188,10 @@ Release rules:
 
 ## 7. CI/CD & Supply-Chain Rules
 
-- **GitHub Actions** (`.github/workflows/build.yml`):
+- **GitHub Actions** (`.github/workflows/build.yml`, `.github/workflows/cdn-sync.yml`):
   - Keep top-level `permissions: contents: read` and `persist-credentials: false` on all read-only jobs; grant `contents: write` only on `release`, and `packages: write` / `attestations: write` / `id-token: write` / `artifact-metadata: write` only on `deploy` (which pushes the image and a Sigstore-signed SLSA provenance attestation via `actions/attest`).
   - **SHA-pin all GitHub Actions** to exact commit SHAs with trailing version comments (e.g. `# v7`, `# v4.2.0`) so Dependabot can update them safely. Never reference actions by tag or branch alone.
   - Pin `golangci-lint-action` to an explicit minor version (avoid `version: latest`) in step with the local version.
-  - Maintain `Build & Test` (`-race`, `GODEBUG=fips140=only`, Tailwind CSS check), `Lint & Format`, `Vulnerability Check` (`govulncheck`), `Commit Conventions` (PRs), `Release` (default-branch pushes), and `Deploy` (GHCR push on release tags).
+  - Maintain `Build & Test` (`-race`, `GODEBUG=fips140=only`, Tailwind CSS check), `Lint & Format`, `Vulnerability Check` (`govulncheck`), `Commit Conventions` (PRs), `Release` (default-branch pushes), `Deploy` (GHCR push on release tags), and `CDN Sync` (`cdn-sync.yml`, strict mirror of `./cdn` to Cloudflare R2 on `cdn/**` pushes to `master` using pre-installed `aws s3 sync` and secrets-only R2 configuration).
   - Never interpolate untrusted event data (`github.event.*` titles, bodies, branch names) directly into `run:` scripts; pass it through `env:` instead.
 - **Dependabot** (`.github/dependabot.yml`): Keep weekly updates active for `gomod`, `github-actions`, `npm` (with `tailwindcss` and `@tailwindcss/*` grouped), and `docker` (digest-pinned base images).

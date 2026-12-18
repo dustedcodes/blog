@@ -1,0 +1,100 @@
+name: CDN Sync
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'cdn/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview changes without uploading or deleting objects'
+        type: boolean
+        default: false
+      full_sync:
+        description: 'Upload all files regardless of size (omits --size-only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync CDN to Cloudflare R2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Sync ./cdn to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # AWS CLI v2 >= 2.23 defaults to CRC64NVME checksums that Cloudflare R2 rejects.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          FULL_SYNC: ${{ inputs.full_sync || false }}
+        run: |
+          set -euo pipefail
+
+          # Fail closed if any required R2 secret is missing or malformed.
+          declare -A required_secrets=(
+            [AWS_ACCESS_KEY_ID]=R2_ACCESS_KEY_ID
+            [AWS_SECRET_ACCESS_KEY]=R2_SECRET_ACCESS_KEY
+            [R2_ACCOUNT_ID]=R2_ACCOUNT_ID
+            [R2_BUCKET_NAME]=R2_BUCKET_NAME
+          )
+          for var in "${!required_secrets[@]}"; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::Missing required repository secret ${required_secrets[$var]}."
+              exit 1
+            fi
+          done
+
+          if [[ ! "${R2_ACCOUNT_ID}" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo "::error::R2_ACCOUNT_ID must be a 32-character Cloudflare account ID."
+            exit 1
+          fi
+
+          if [[ ! "${R2_BUCKET_NAME}" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]]; then
+            echo "::error::R2_BUCKET_NAME is not a valid R2 bucket name."
+            exit 1
+          fi
+
+          # Fail closed before --delete so an empty or missing checkout can never wipe the bucket.
+          if [ ! -d cdn ] || [ -z "$(find cdn -type f -print -quit)" ]; then
+            echo "::error::cdn/ directory is missing or empty; refusing to run --delete."
+            exit 1
+          fi
+
+          args=(
+            s3 sync ./cdn "s3://${R2_BUCKET_NAME}"
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            --delete
+            --no-progress
+            --exclude ".DS_Store"
+            --exclude "*/.DS_Store"
+          )
+
+          # Fresh checkouts set every file's mtime to now, which would re-upload the entire
+          # bucket on every run unless --size-only is used.
+          if [ "${FULL_SYNC}" != "true" ]; then
+            args+=(--size-only)
+          fi
+
+          if [ "${DRY_RUN}" = "true" ]; then
+            args+=(--dryrun)
+          fi
+
+          aws "${args[@]}"

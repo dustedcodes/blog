@@ -59,9 +59,9 @@ stat -f%z "$img"                           # Image.Size (bytes)
 file -b --mime-type "$img"                 # Image.MimeType
 ```
 
-The maintainer uploads `./cdn` to Cloudflare R2 by hand with `rclone`. Never run the
-upload yourself, and never write bucket or remote names into the repo. At the end, tell
-the user which new files under `./cdn` still need uploading.
+Pushes to `master` touching `cdn/**` automatically mirror `./cdn` to Cloudflare R2 via
+`.github/workflows/cdn-sync.yml` (`aws s3 sync --delete`). Never run uploads locally
+(e.g. `rclone`) and never write bucket or account IDs into the repo.
 
 ## 4. Verify
 
