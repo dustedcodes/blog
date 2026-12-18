@@ -3,6 +3,17 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.0.2](https://github.com/dustedcodes/blog/compare/87aaeb36eb0d1b0c4bb9d89443e43bef22365340..v5.0.2) - 2026-12-18
+#### Bug Fixes
+- (**web**) replace default social preview banner with 1280x640 redraw - ([4b9eedf](https://github.com/dustedcodes/blog/commit/4b9eedffab637fc252628dd19d9d7e56fb346ee2)) - Dustin Moris Gorski
+#### Documentation
+- trim AGENTS.md boilerplate and format package invariants - ([57b9ae8](https://github.com/dustedcodes/blog/commit/57b9ae877e95868293a03adc4a560b590e67a648)) - Dustin Moris Gorski
+- trim AGENTS.md of library rules and duplicated build steps - ([113a334](https://github.com/dustedcodes/blog/commit/113a334eb1d2143582f25e0ea03729545fe26e4a)) - Dustin Moris Gorski
+#### Refactoring
+- use go-pkg conditional and digest packages - ([87aaeb3](https://github.com/dustedcodes/blog/commit/87aaeb36eb0d1b0c4bb9d89443e43bef22365340)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.0.1](https://github.com/dustedcodes/blog/compare/126e5754393ed59d55148080088ab645c9cc7c0c..v5.0.1) - 2026-12-17
 #### Bug Fixes
 - center page headings on small screens - ([126e575](https://github.com/dustedcodes/blog/commit/126e5754393ed59d55148080088ab645c9cc7c0c)) - Dustin Moris Gorski
