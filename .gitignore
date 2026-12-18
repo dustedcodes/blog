@@ -37,3 +37,4 @@ node_modules
 
 # AI
 GEMINI.md
+.claude/settings.local.json
