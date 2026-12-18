@@ -11,7 +11,7 @@ Static blog engine and personal website for [dusted.codes](https://dusted.codes)
 - **Module**: `github.com/dustedcodes/blog`
 - **Go version**: defined in `go.mod`; keep it on the latest stable patch release (bump it promptly when `govulncheck` reports a standard-library vulnerability).
 - **Default branch**: `master`
-- **Kind**: application <!-- "library" (imported by other modules) or "application" (binary/service). Section 5 applies to libraries only. -->
+- **Kind**: application
 
 ### Common Commands
 
@@ -131,14 +131,7 @@ Record every package here with its purpose and the invariants that must not regr
 
 ## 5. Library-Specific Rules
 
-Apply this section when the module is a library imported by other modules. Applications may adopt it selectively.
-
-- **Sentinel errors**: Every package that can fail exports sentinel errors (`var ErrX = errors.New("<pkg>: ...")`), and returned errors wrap them (`fmt.Errorf("...: %w", ErrX)`) so callers can branch with `errors.Is`. Packages under `internal/` are the exception: they export no sentinels, their messages carry no package prefix, and public packages wrap their errors under their own sentinel.
-- **Guard nil/zero-value receivers**: Exported methods on types that require a constructor must never panic on a `nil` or zero-value receiver; return an `ErrUninitialized` sentinel (or `false` for boolean checks such as `Verify`) instead. Types with safe zero values must still guard `nil` receivers.
-- **Security-enforcing constructors fail closed**: When a constructor of a security control returns an error, it also returns a deny-all value, so a caller that ignores the error does not silently lose the control.
-- **Minimal exported surface**: Export only what callers need; keep helpers unexported or in `internal/`.
-- **Testable examples**: Provide `Example*` functions for the main entry points so usage examples compile and appear on pkg.go.dev.
-- **Semantic import versioning**: Once on `v1+`, a breaking change that cuts `v2.0.0+` must also update the module path in `go.mod` and all internal imports to `/v2`.
+Not applicable: this module is an application.
 
 ---
 
@@ -150,20 +143,7 @@ Run the full check suite before concluding any code change:
 ./build.sh
 ```
 
-Which executes:
-```bash
-go mod tidy
-go build ./...
-go vet ./...
-go test -race -count=1 ./...
-GODEBUG=fips140=only go test -count=1 ./...
-golangci-lint fmt --diff
-golangci-lint run ./...
-govulncheck ./...                     # falls back to `go run golang.org/x/vuln/cmd/govulncheck@latest`
-npm run build-css                     # fails if cmd/blog/dist/assets/output.css was stale
-```
-
-Node.js is put on `PATH` via `scripts/use-node.sh` (loads nvm and `.nvmrc` when `node` is missing).
+`build.sh` mirrors the CI checks (see the script for the exact steps). Node.js is put on `PATH` via `scripts/use-node.sh` (loads nvm and `.nvmrc` when `node` is missing).
 
 Testing expectations:
 - **Every package must have tests** covering happy paths, error/malformed inputs, security boundaries (spoofing, tampering, open redirect, path traversal, oversized input, nil inputs), and concurrency where applicable.
