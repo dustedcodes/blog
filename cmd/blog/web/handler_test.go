@@ -394,8 +394,12 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		if !strings.Contains(body, `<meta name="description" content="Dusted Codes is the blog and website of Dustin Moris Gorski`) {
 			t.Error("expected site-wide fallback description")
 		}
-		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg"`) {
+		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg"`) {
 			t.Error("expected default fallback OG image")
+		}
+		if !strings.Contains(body, `<meta property="og:image:width" content="1280" />`) ||
+			!strings.Contains(body, `<meta property="og:image:height" content="640" />`) {
+			t.Error("expected default fallback OG image dimensions 1280x640")
 		}
 	})
 
@@ -411,7 +415,7 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		if strings.Contains(body, "incomplete.png") {
 			t.Error("incomplete OG image should not be rendered")
 		}
-		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg"`) {
+		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg"`) {
 			t.Error("expected default fallback OG image")
 		}
 	})
@@ -604,7 +608,10 @@ func TestDynamicFeedAndSitemapContents(t *testing.T) {
 
 		// Second item has no OG image and must fall back to the default banner.
 		second := feed.Channel.Items[1]
-		if second.Enclosure == nil || second.Enclosure.URL != "https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg" {
+		if second.Enclosure == nil ||
+			second.Enclosure.URL != "https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg" ||
+			second.Enclosure.Length != 172699 ||
+			second.Enclosure.MIMEType != "image/jpeg" {
 			t.Errorf("second item Enclosure = %+v, want default OG image", second.Enclosure)
 		}
 	})

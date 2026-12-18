@@ -25,10 +25,10 @@ const (
 )
 
 var defaultOpenGraphImage = blog.OpenGraphImage{
-	URL:      "https://cdn.dusted.codes/images/general/dusted-codes-banner.jpg",
-	Width:    1200,
-	Height:   630,
-	Size:     1200 * 630,
+	URL:      "https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg",
+	Width:    1280,
+	Height:   640,
+	Size:     172699,
 	MimeType: "image/jpeg",
 }
 
