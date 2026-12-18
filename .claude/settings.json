@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(go test *)",
+      "Bash(./build.sh)",
+      "Bash(go vet *)",
+      "Bash(go build ./...)",
+      "Bash(golangci-lint run *)",
+      "Bash(golangci-lint fmt --diff)",
+      "Bash(golangci-lint version)",
+      "Bash(go list *)",
+      "Bash(go doc *)",
+      "Bash(go version)",
+      "Bash(gofmt -l *)",
+      "Bash(govulncheck *)",
+      "Bash(npm run build-css)",
+      "Bash(cog check)",
+      "Bash(cog verify *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-go.sh",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/build-css.sh",
+            "timeout": 60,
+            "statusMessage": "Rebuilding Tailwind CSS..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-vet.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
