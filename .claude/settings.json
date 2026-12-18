@@ -17,6 +17,12 @@
       "Bash(npm run build-css)",
       "Bash(cog check)",
       "Bash(cog verify *)"
+    ],
+    "deny": [
+      "Edit(**/RELEASE_NOTES.md)",
+      "Edit(**/cmd/blog/dist/assets/output.css)",
+      "Bash(git tag *)",
+      "Bash(cog bump *)"
     ]
   },
   "hooks": {
