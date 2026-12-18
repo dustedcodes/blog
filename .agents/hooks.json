@@ -1,0 +1,44 @@
+{
+  "repo-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/pre-tool-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "auto-format-and-css": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../scripts/hooks/format-go.sh",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "../scripts/hooks/build-css.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  },
+  "stop-check": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "../scripts/hooks/stop-check.sh",
+        "timeout": 120
+      }
+    ]
+  }
+}

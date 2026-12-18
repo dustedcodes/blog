@@ -20,9 +20,15 @@
     ],
     "deny": [
       "Edit(**/RELEASE_NOTES.md)",
+      "Write(**/RELEASE_NOTES.md)",
       "Edit(**/cmd/blog/dist/assets/output.css)",
+      "Write(**/cmd/blog/dist/assets/output.css)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Write(**/.env)",
       "Bash(git tag *)",
-      "Bash(cog bump *)"
+      "Bash(cog bump *)",
+      "Bash(rclone *)"
     ]
   },
   "hooks": {
@@ -32,12 +38,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-go.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/format-go.sh",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/build-css.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/build-css.sh",
             "timeout": 60,
             "statusMessage": "Rebuilding Tailwind CSS..."
           }
@@ -49,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-vet.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/stop-check.sh",
             "timeout": 120
           }
         ]

@@ -37,7 +37,7 @@ Check these pages, plus any page the change touches:
 | `/open-source` | `pages/oss.html` |
 | `/does-not-exist` | `pages/404.html` |
 
-- Use the browser tools (Claude in Chrome or the built-in browser) to screenshot each
+- Use available browser tools (built-in browser or browser extension) to screenshot each
   page at **375px** (below the custom `xs` breakpoint, 480px), **768px**, and
   **1280px**, and to read console errors.
 - Without a browser, `curl -s localhost:<port>/<path>` at least confirms status codes

@@ -71,5 +71,5 @@ the user which new files under `./cdn` still need uploading.
    changed and include it in the commit.
 3. Optionally preview with `cd cmd/blog && ENV_NAME=Development go run .` (it reads
    `dist/` relative to the working directory) and open `/{slug}`
-   (`/run` can do this and take a screenshot).
-4. Commit as `feat: add blog post "<title>"` (Conventional Commits; see AGENTS.md §7).
+   (see the `preview` skill for starting the dev server and taking screenshots).
+4. Commit as `feat: add blog post "<title>"` (Conventional Commits; see AGENTS.md §6).

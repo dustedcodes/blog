@@ -5,9 +5,9 @@ description: Workflow for adding or changing an HTTP route, page, or feed in cmd
 
 # Add or change an endpoint
 
-The rules live in AGENTS.md, not here: the `cmd/blog/web` and `cmd/blog/model` rows of
-§3 (caching/ETag, SEO tags, read-only routes, ...) and the two-tier testing requirement
-in §6. Re-read both before starting. This skill only gives the order of work.
+The rules live in AGENTS.md, not here: the `cmd/blog/web` and `cmd/blog/model` subsections
+of §3 (caching/ETag, SEO tags, read-only routes, ...) and the two-tier testing requirement
+in §5. Re-read both before starting. This skill only gives the order of work.
 
 1. **Route**: register it in `registerRoutes` (`cmd/blog/web/handler.go`) as a `GET` pattern,
    before the catch-all `GET /{slug}`. Development-only routes go inside
@@ -21,7 +21,7 @@ in §6. Re-read both before starting. This skill only gives the order of work.
 4. **Tests**: extend the existing table tests in `cmd/blog/web/handler_test.go` (tier 1)
    and `cmd/blog/main_test.go` (tier 2) rather than writing parallel ones.
 5. **Look at it**: use the `preview` skill for any visible page.
-6. **Docs**: update the AGENTS.md §3 row in the same commit if an invariant changed, and
-   README.md for user-visible behaviour or environment variables.
-7. **Verify**: run `./build.sh`, then `/code-review` (it checks the AGENTS.md rules). Add
-   `/security-review` for anything touching headers, redirects, or middleware.
+6. **Docs**: update the AGENTS.md §3 invariants in the same commit if an invariant changed,
+   and README.md for user-visible behaviour or environment variables.
+7. **Verify**: run `./build.sh`, then review the diff against the AGENTS.md invariants
+   (and perform a security review for anything touching headers, redirects, or middleware).

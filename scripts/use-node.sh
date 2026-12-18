@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced (not executed) by build.sh and the Claude Code CSS hook: put the
+# Sourced (not executed) by build.sh and the CSS build hook: put the
 # .nvmrc Node.js version on PATH when node is not already there, e.g. in a
 # non-interactive shell or when nvm is lazy-loaded by the user's shell profile.
 
