@@ -4,12 +4,23 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 go mod tidy
+go mod verify
 go build ./...
 go vet ./...
-go test -race -count=1 ./...
+go test -race -count=1 -cover ./...
 GODEBUG=fips140=only go test -count=1 ./...
 golangci-lint fmt --diff
 golangci-lint run ./...
+
+# Validate shell scripts and agent harness configs.
+shell_scripts=(build.sh scripts/use-node.sh scripts/hooks/*.sh)
+bash -n "${shell_scripts[@]}"
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck -x "${shell_scripts[@]}"
+fi
+if command -v jq >/dev/null 2>&1; then
+  jq empty .claude/settings.json .agents/skills.json .agents/hooks.json
+fi
 
 # Vulnerability check (CI: Vulnerability Check job).
 if command -v govulncheck >/dev/null 2>&1; then
@@ -19,12 +30,25 @@ else
 fi
 
 # Tailwind CSS must match the templates (CI: "Verify committed CSS is up to date").
+if [[ ! -d node_modules ]]; then
+  echo "error: node_modules is missing; run 'npm ci --ignore-scripts' first." >&2
+  exit 1
+fi
 # shellcheck source=scripts/use-node.sh
 . scripts/use-node.sh
+
+sha256_file() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1"
+  else
+    sha256sum "$1"
+  fi
+}
+
 css=cmd/blog/dist/assets/output.css
-before=$(shasum -a 256 "$css" 2>/dev/null || true)
+before=$(sha256_file "$css" 2>/dev/null || true)
 npm run --silent build-css >/dev/null 2>&1 || npm run build-css
-if [[ "$(shasum -a 256 "$css")" != "$before" ]]; then
+if [[ "$(sha256_file "$css")" != "$before" ]]; then
   echo "error: $css was stale; it has been rebuilt, commit the result." >&2
   exit 1
 fi
