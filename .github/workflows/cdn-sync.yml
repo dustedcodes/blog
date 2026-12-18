@@ -43,6 +43,7 @@ jobs:
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_JURISDICTION: eu # '', 'eu', or 'fedramp'
           DRY_RUN: ${{ inputs.dry_run || false }}
           FULL_SYNC: ${{ inputs.full_sync || false }}
         run: |
@@ -72,6 +73,15 @@ jobs:
             exit 1
           fi
 
+          case "${R2_JURISDICTION}" in
+            '')         endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" ;;
+            eu|fedramp) endpoint="https://${R2_ACCOUNT_ID}.${R2_JURISDICTION}.r2.cloudflarestorage.com" ;;
+            *)
+              echo "::error::Unsupported R2_JURISDICTION '${R2_JURISDICTION}' (expected '', 'eu', or 'fedramp')."
+              exit 1
+              ;;
+          esac
+
           # Fail closed before --delete so an empty or missing checkout can never wipe the bucket.
           if [ ! -d cdn ] || [ -z "$(find cdn -type f -print -quit)" ]; then
             echo "::error::cdn/ directory is missing or empty; refusing to run --delete."
@@ -80,7 +90,7 @@ jobs:
 
           args=(
             s3 sync ./cdn "s3://${R2_BUCKET_NAME}"
-            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            --endpoint-url "${endpoint}"
             --delete
             --no-progress
             --exclude ".DS_Store"
