@@ -16,7 +16,8 @@ Static blog engine and personal website for [dusted.codes](https://dusted.codes)
 ### Common Commands
 
 ```bash
-# Full Go verification suite (tidy, build, vet, race tests, FIPS 140-only tests, fmt diff, lint)
+# Full verification suite (tidy, build, vet, race tests, FIPS 140-only tests, fmt diff, lint,
+# govulncheck, stale Tailwind CSS check); mirrors CI
 ./build.sh
 
 # Build Tailwind CSS (production)
@@ -158,7 +159,11 @@ go test -race -count=1 ./...
 GODEBUG=fips140=only go test -count=1 ./...
 golangci-lint fmt --diff
 golangci-lint run ./...
+govulncheck ./...                     # falls back to `go run golang.org/x/vuln/cmd/govulncheck@latest`
+npm run build-css                     # fails if cmd/blog/dist/assets/output.css was stale
 ```
+
+Node.js is put on `PATH` via `scripts/use-node.sh` (loads nvm and `.nvmrc` when `node` is missing).
 
 Testing expectations:
 - **Every package must have tests** covering happy paths, error/malformed inputs, security boundaries (spoofing, tampering, open redirect, path traversal, oversized input, nil inputs), and concurrency where applicable.

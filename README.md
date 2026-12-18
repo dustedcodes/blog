@@ -89,11 +89,10 @@ npm run debug-css
 
 Open http://localhost:3000.
 
-Run the full verification suite (build, vet, race tests, FIPS 140-only tests, formatting, and lint) before committing:
+Run the full verification suite (build, vet, race tests, FIPS 140-only tests, formatting, lint, `govulncheck`, and a check that the committed Tailwind CSS is up to date) before committing:
 
 ```bash
-./build.sh
-npm run build-css   # the compiled CSS is committed; CI fails if it is stale
+./build.sh   # rebuilds output.css and fails if it was stale; commit the result
 ```
 
 Build the Docker image locally:
