@@ -15,8 +15,17 @@
       "Bash(gofmt -l *)",
       "Bash(govulncheck *)",
       "Bash(npm run build-css)",
+      "Bash(npm outdated)",
       "Bash(cog check)",
-      "Bash(cog verify *)"
+      "Bash(cog verify *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(bash -n *)",
+      "Bash(shellcheck *)",
+      "Bash(jq *)"
     ],
     "deny": [
       "Edit(**/RELEASE_NOTES.md)",
@@ -26,15 +35,30 @@
       "Read(**/.env)",
       "Edit(**/.env)",
       "Write(**/.env)",
+      "Read(**/.envrc)",
+      "Edit(**/.envrc)",
+      "Write(**/.envrc)",
       "Bash(git tag *)",
       "Bash(cog bump *)",
       "Bash(rclone *)"
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Read|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/pre-tool-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",

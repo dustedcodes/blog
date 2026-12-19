@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Stop (Claude Code and Antigravity): when the working tree has uncommitted Go,
-# template, or blog post changes, run cheap checks before finishing and send the
-# agent back to fix any failure. The full suite is still ./build.sh.
+# template, blog post, CSS, or harness changes, run fast checks before finishing
+# and send the agent back to fix any failure. A passing run is cached by
+# working-tree diff fingerprint in .git/ so follow-up turns on an unchanged
+# dirty tree exit immediately. The full suite is still ./build.sh.
 set -euo pipefail
 
 input=$(cat)
@@ -36,17 +38,72 @@ fi
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
-if ! go_changed=$(git status --porcelain -- '*.go' go.mod go.sum 2>/dev/null); then
+# shellcheck source=scripts/hooks/lib.sh
+. "$root/scripts/hooks/lib.sh"
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   allow_stop
 fi
-content_changed=$(git status --porcelain -- cmd/blog/dist/templates cmd/blog/dist/articles 2>/dev/null || true)
 
-[[ -n "$go_changed" || -n "$content_changed" ]] || allow_stop
+watched=(
+  '*.go' go.mod go.sum
+  cmd/blog/dist/templates cmd/blog/dist/articles cmd/blog/css 'cmd/blog/dist/*.js'
+  build.sh scripts/use-node.sh scripts/hooks .claude/settings.json .agents .mcp.json
+  AGENTS.md '*/AGENTS.md'
+)
+all_changed=$(git status --porcelain -- "${watched[@]}" 2>/dev/null || true)
+[[ -n "$all_changed" ]] || allow_stop
+
+cache_file=$(git rev-parse --git-path agent-stop-check.ok 2>/dev/null || true)
+fingerprint=$(stop_cache_fingerprint "$root" "$all_changed" "${watched[@]}")
+if [[ -n "$cache_file" && -f "$cache_file" && "$(cat "$cache_file" 2>/dev/null || true)" == "$fingerprint" ]]; then
+  allow_stop
+fi
+
+go_changed=$(git status --porcelain -- '*.go' go.mod go.sum 2>/dev/null || true)
+content_changed=$(git status --porcelain -- cmd/blog/dist/templates cmd/blog/dist/articles 2>/dev/null || true)
+css_sources_changed=$(git status --porcelain -- cmd/blog/css cmd/blog/dist/templates cmd/blog/dist/articles 'cmd/blog/dist/*.js' 2>/dev/null || true)
+harness_changed=$(git status --porcelain -- build.sh scripts/use-node.sh scripts/hooks .claude/settings.json .agents .mcp.json 2>/dev/null || true)
+agents_md_changed=$(git status --porcelain -- AGENTS.md '*/AGENTS.md' 2>/dev/null || true)
 
 if [[ -n "$go_changed" ]]; then
   if ! out=$({ go build ./... && go vet ./...; } 2>&1); then
     block_stop "go build/vet failed on the uncommitted changes; fix these before finishing:
 $out"
+  fi
+  if command -v golangci-lint >/dev/null 2>&1; then
+    if ! out=$(golangci-lint fmt --diff 2>&1); then
+      block_stop "golangci-lint fmt --diff reported unformatted Go files; run 'golangci-lint fmt' before finishing:
+$out"
+    fi
+  fi
+  changed_pkgs=()
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    file="${line:3}"
+    file="${file##* -> }"
+    [[ "$file" == *.go && -f "$file" ]] || continue
+    pkg="./$(dirname "$file")"
+    pkg="${pkg#./.}"
+    [[ -z "$pkg" ]] && pkg="."
+    seen=0
+    if ((${#changed_pkgs[@]} > 0)); then
+      for existing in "${changed_pkgs[@]}"; do
+        if [[ "$existing" == "$pkg" ]]; then
+          seen=1
+          break
+        fi
+      done
+    fi
+    if ((seen == 0)); then
+      changed_pkgs+=("$pkg")
+    fi
+  done <<<"$go_changed"
+  if ((${#changed_pkgs[@]} > 0)); then
+    if ! out=$(go test -count=1 "${changed_pkgs[@]}" 2>&1); then
+      block_stop "go test failed on modified Go packages (${changed_pkgs[*]}); fix these before finishing:
+$out"
+    fi
   fi
 fi
 
@@ -55,6 +112,61 @@ if [[ -n "$content_changed" ]]; then
     block_stop "template/article verification tests failed on the uncommitted changes; fix these before finishing:
 $out"
   fi
+fi
+
+if [[ -n "$css_sources_changed" && -d node_modules ]]; then
+  if node_err=$(. scripts/use-node.sh 2>&1); then
+    # shellcheck source=scripts/use-node.sh
+    . scripts/use-node.sh >&2
+    css=cmd/blog/dist/assets/output.css
+    before=$(sha256_file "$css" 2>/dev/null || true)
+    if ! out=$(npm run --silent build-css 2>&1); then
+      block_stop "npm run build-css failed on the uncommitted blog changes; fix these before finishing:
+$out"
+    fi
+    if [[ "$(sha256_file "$css")" != "$before" ]]; then
+      block_stop "$css was stale and has now been rebuilt; inspect the updated file and run ./build.sh before finishing."
+    fi
+  else
+    block_stop "Node.js setup failed while checking Tailwind CSS staleness:
+$node_err"
+  fi
+fi
+
+if [[ -n "$harness_changed" ]]; then
+  shell_scripts=(build.sh scripts/use-node.sh scripts/hooks/*.sh)
+  if ! out=$(bash -n "${shell_scripts[@]}" 2>&1); then
+    block_stop "bash syntax check failed on harness scripts:
+$out"
+  fi
+  if command -v shellcheck >/dev/null 2>&1; then
+    if ! out=$(shellcheck -x "${shell_scripts[@]}" 2>&1); then
+      block_stop "shellcheck failed on harness scripts:
+$out"
+    fi
+  fi
+  if ! out=$(jq empty .claude/settings.json .agents/skills.json .agents/hooks.json .mcp.json 2>&1); then
+    block_stop "JSON validation failed on agent harness configs:
+$out"
+  fi
+  if ! out=$("$root/scripts/hooks/test-hooks.sh" 2>&1); then
+    block_stop "hook test suite failed (scripts/hooks/test-hooks.sh):
+$out"
+  fi
+fi
+
+if [[ -n "$agents_md_changed" ]]; then
+  while IFS= read -r agents_file; do
+    [[ -z "$agents_file" ]] && continue
+    agents_bytes=$(wc -c <"$agents_file" | tr -d '[:space:]')
+    if ((agents_bytes > 24000)); then
+      block_stop "${agents_file} is ${agents_bytes} bytes, exceeding Antigravity's 24,000-byte per-file rule cap; trim it before finishing."
+    fi
+  done < <(find . -maxdepth 4 -name AGENTS.md -not -path './.git/*' -not -path './node_modules/*' | sort)
+fi
+
+if [[ -n "$cache_file" ]]; then
+  printf '%s\n' "$fingerprint" >"$cache_file" 2>/dev/null || true
 fi
 
 allow_stop

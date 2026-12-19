@@ -24,3 +24,10 @@ ci = { omit_from_changelog = true }
 test = { omit_from_changelog = true }
 build = { omit_from_changelog = true }
 style = { omit_from_changelog = true }
+
+[git_hooks.commit-msg]
+script = """
+#!/bin/sh
+set -e
+cog verify --file "$1"
+"""

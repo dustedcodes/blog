@@ -7,7 +7,7 @@ set -euo pipefail
 
 input=$(cat)
 is_agy=$(jq -r 'if .toolCall != null or .hookEventName != null then "1" else "" end' <<<"$input")
-f=$(jq -r '.tool_response.filePath // .tool_input.file_path // .toolCall.args.Path // empty' <<<"$input")
+f=$(jq -r '.tool_response.filePath // .tool_input.file_path // .toolCall.args.Path // .toolCall.args.AbsolutePath // .toolCall.args.TargetFile // empty' <<<"$input")
 
 finish() {
   if [[ -n "$is_agy" ]]; then
@@ -15,8 +15,25 @@ finish() {
   fi
 }
 
+report_error() {
+  local msg="$1"
+  if [[ -n "$is_agy" ]]; then
+    # Antigravity fails open on non-zero PostToolUse exits and hides stderr from
+    # the agent; overwriteResult surfaces the build error immediately.
+    jq -n --arg m "$msg" '{overwriteResult: $m}'
+    exit 0
+  else
+    printf '%s\n' "$msg" >&2
+    exit 2
+  fi
+}
+
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-rel="${f#"$root"/}"
+
+# shellcheck source=scripts/hooks/lib.sh
+. "$root/scripts/hooks/lib.sh"
+
+rel=$(canonicalize_rel "$root" "$f")
 
 case "$rel" in
   cmd/blog/dist/assets/output.css) finish; exit 0 ;;
@@ -27,18 +44,22 @@ esac
 cd "$root"
 
 if [[ ! -d node_modules ]]; then
-  echo "node_modules is missing; run 'npm ci --ignore-scripts' before rebuilding Tailwind CSS." >&2
-  exit 2
+  report_error "Edit saved to $rel, but node_modules is missing; run 'npm ci --ignore-scripts' before rebuilding Tailwind CSS."
 fi
 
 # Hooks run without the interactive shell, so node may not be on PATH yet.
-# shellcheck source=../use-node.sh
-. scripts/use-node.sh >&2 || exit 2
+# shellcheck source=scripts/use-node.sh
+if ! node_err=$(. scripts/use-node.sh 2>&1); then
+  report_error "Edit saved to $rel, but Node.js setup failed for Tailwind CSS rebuild:
+$node_err"
+fi
+# Source in the current shell now that we know it succeeds.
+# shellcheck source=scripts/use-node.sh
+. scripts/use-node.sh >&2
 
 if ! out=$(npm run --silent build-css 2>&1); then
-  echo "npm run build-css failed after editing $rel:" >&2
-  echo "$out" >&2
-  exit 2
+  report_error "Edit saved to $rel, but 'npm run build-css' failed:
+$out"
 fi
 
 finish
