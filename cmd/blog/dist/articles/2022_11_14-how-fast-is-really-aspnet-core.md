@@ -29,7 +29,7 @@ That is a bold claim and equally super impressive if true, so I was naturally cu
 
 [TechEmpower](https://www.techempower.com) is a software agency located in Los Angeles, California who run an independent framework benchmark on their servers. They publish all the [results on their website](https://www.techempower.com/benchmarks/) as well as the [framework code on GitHub](https://github.com/TechEmpower/FrameworkBenchmarks).
 
-The first thing that stood out to me was that the last official round ([Round 21](https://www.techempower.com/benchmarks/#section=data-r21)) was captured on 19th July 2022. The round before that ([Round 20](https://www.techempower.com/benchmarks/#section=data-r20)) ran in February 2021, which means there was a gap of more than a year between those two official rounds. I am not sure why they have only so few official rounds but I also discovered that they have a continuos benchmark run which can be viewed on their [Results Dashboard](https://tfb-status.techempower.com). However, since the last official round was not that long ago and the difference between the results from Round 21 and the [last completed run from the continuous benchmarks](https://www.techempower.com/benchmarks/#section=test&runid=da435f15-1b5b-4347-acbe-a68ced6efb39) is not that big I decided to stick with Round 21 for my further analysis.
+The first thing that stood out to me was that the last official round ([Round 21](https://www.techempower.com/benchmarks/#section=data-r21)) was captured on 19th July 2022. The round before that ([Round 20](https://www.techempower.com/benchmarks/#section=data-r20)) ran in February 2021, which means there was a gap of more than a year between those two official rounds. I am not sure why they have only so few official rounds but I also discovered that they have a continuous benchmark run which can be viewed on their [Results Dashboard](https://tfb-status.techempower.com). However, since the last official round was not that long ago and the difference between the results from Round 21 and the [last completed run from the continuous benchmarks](https://www.techempower.com/benchmarks/#section=test&runid=da435f15-1b5b-4347-acbe-a68ced6efb39) is not that big I decided to stick with Round 21 for my further analysis.
 
 TechEmpower divides their tests into the following categories:
 
@@ -49,7 +49,7 @@ So let's take a closer look at the Fortunes benchmark from Round 21:
 
 [![TechEmpower Benchmark Results Top 20 from Round 21](https://cdn.dusted.codes/images/blog-posts/2022-11-14/techempower-benchmarks-round-21.png)](https://cdn.dusted.codes/images/blog-posts/2022-11-14/techempower-benchmarks-round-21.png)
 
-To my astonishment ASP.NET Core ranks 9th in place amongst the top 10 fastest frameworks! Two further flavours of the ASP.NET Core benchmark also rank 13th and 14th out of the 439 completed benchmark runs. That is very impressive indeed!
+To my astonishment ASP.NET Core ranks in 9th place amongst the top 10 fastest frameworks! Two further flavours of the ASP.NET Core benchmark also rank 13th and 14th out of the 439 completed benchmark runs. That is very impressive indeed!
 
 ### What are the different ASP.NET Core benchmarks?
 
@@ -70,7 +70,7 @@ I'm not interested in checking out 15 different implementations of various ASP.N
 
 ![ASP.NET Core Benchmark Frameworks without MySQL and without Mono tests](https://cdn.dusted.codes/images/blog-posts/2022-11-14/aspnet-core-benchmark-frameworks-without-mysql-and-without-mono.png)
 
-I removed the Mono benchmarks and all the tests which used MySQL as the underlying database, because those tests performed significantly worse in comparison to the .NET Core with Postgres equivalents (which has the `pg` suffix in the labels).
+I removed the Mono benchmarks and all the tests which used MySQL as the underlying database, because those tests performed significantly worse in comparison to the .NET Core with Postgres equivalents (which have the `pg` suffix in the labels).
 
 Slowly the picture becomes clearer. The above screenshot also includes the framework "classification" which can be seen on the right hand side of the image. The top benchmark (which is the impressive one that ranks 9th overall) is classified as **"Platform"**. The next three benchmarks are classified as **"Micro"** and the last three benchmarks are classified as **"Full"**. There seems to be a very significant performance drop as one moves from the "Platform" tests down to the "Full" tests.
 
@@ -133,7 +133,7 @@ EXPOSE 8080
 ENTRYPOINT ["dotnet", "PlatformBenchmarks.dll"]
 ```
 
-The Dockerfile tells us that this test uses the `/PlatformBenchmakrs` code:
+The Dockerfile tells us that this test uses the `/PlatformBenchmarks` code:
 
 ```
 COPY PlatformBenchmarks .
@@ -189,11 +189,11 @@ The extent to which the .NET Team went is extraordinary.
 
 ASP.NET Core has many ways of implementing routing. They have Actions and Controllers, Endpoint Routing, Minimal APIs, or if someone wanted to operate on the **lowest level of ASP.NET Core** (= Platform), then they could work directly with the `Request` and `Response` objects from the `HttpContext`.
 
-Neither of these options can be found `/PlatformBenchmarks`:
+None of these options can be found in `/PlatformBenchmarks`:
 
 ![Highly optimised routing](https://cdn.dusted.codes/images/blog-posts/2022-11-14/optimised-routing.png)
 
-In fact, you won't find a `HttpContext` anywhere at all. It's almost like the .NET Team tried to avoid using ASP.NET Core at all cost, which is strange to say the least.
+In fact, you won't find an `HttpContext` anywhere at all. It's almost like the .NET Team tried to avoid using ASP.NET Core at all costs, which is strange to say the least.
 
 Sieving through the project reveals even more bizarre code which the .NET Team applied to "tweak" the benchmark score.
 
@@ -207,7 +207,7 @@ Instead there are more hardcoded statically initialised byte arrays:
 
 ![HTML Template Rendering Cheat](https://cdn.dusted.codes/images/blog-posts/2022-11-14/html-template-cheat.png)
 
-Of course the question remains if these sort of tricks are allowed? The lines might be a bit blurry but I am certain that this implementation pushes the boundaries of what one might consider a real templating engine.
+Of course the question remains if these sorts of tricks are allowed? The lines might be a bit blurry but I am certain that this implementation pushes the boundaries of what one might consider a real templating engine.
 
 Web frameworks don't have to participate in every category of the TechEmpower Benchmark tests. In fact it is encouraged to only enter the categories which apply to a particular framework. For example, if a low level ASP.NET Core implementation (a real one which uses ASP.NET Core with `HttpContext` and so on) doesn't have template rendering included then it shouldn't enter the competition for Fortunes. If a higher level framework such as ASP.NET Core MVC has HTML template rendering available then it can enter the Fortunes benchmark. Entering the Fortunes competition with random C# code that doesn't resemble a real web framework at all makes very little sense and really just tarnishes the credibility of the entire TechEmpower Framework Benchmark test.
 
@@ -233,7 +233,7 @@ private static readonly Timer s_timer = new Timer((s) => {
 }, null, 1000, 1000);
 ```
 
-You wonder how this is an optimisation? Well, the TechEmpower Benchmark will hit a web server many hundreds of thousand times **per second** to really test the limits of each framework. The `DateHeader` class will return the exact same timestamp for all those thousand requests and henceforth save itself from computing a new timestamp many thousand times. Then after one second the `Timer` (which runs on a separate thread) will sync a new timestamp exactly once and cache the timestamp for the next 300+ thousand requests. I'm impressed by the ingenuity. In all fairness the HTTP `Date` header doesn't accept timestamps more granular than a second and the [TechEmpower guidelines](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview) mention this to be an accepted optimisation.
+You wonder how this is an optimisation? Well, the TechEmpower Benchmark will hit a web server many hundreds of thousands of times **per second** to really test the limits of each framework. The `DateHeader` class will return the exact same timestamp for all those thousands of requests and therefore save itself from computing a new timestamp many thousands of times. Then after one second the `Timer` (which runs on a separate thread) will sync a new timestamp exactly once and cache the timestamp for the next 300+ thousand requests. I'm impressed by the ingenuity. In all fairness the HTTP `Date` header doesn't accept timestamps more granular than a second and the [TechEmpower guidelines](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview) mention this to be an accepted optimisation.
 
 The only question I have is if this benchmark is testing ASP.NET Core why does it need to replicate something which ASP.NET Core already has [out of the box](https://github.com/dotnet/aspnetcore/blob/v5.0.17/src/Servers/Kestrel/Core/src/Internal/Http/DateHeaderValueManager.cs)?
 
@@ -263,7 +263,7 @@ The [middleware](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac8
 
 ![Middleware Routing](https://cdn.dusted.codes/images/blog-posts/2022-11-14/middleware-routing.png)
 
-This is okay and [inline with the TechEmpower guidelines](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview), because operating directly on the `HttpContext` is canonical for the framework (as opposed to the benchmark before):
+This is okay and [in line with the TechEmpower guidelines](https://github.com/TechEmpower/FrameworkBenchmarks/wiki/Project-Information-Framework-Tests-Overview), because operating directly on the `HttpContext` is canonical for the framework (as opposed to the benchmark before):
 
 > In some cases, it is considered normal and sufficiently production-grade to use hand-crafted minimalist routing using control structures such as if/else branching. This is acceptable where it is considered canonical for the framework.
 
@@ -275,7 +275,7 @@ Overall it is a much more realistic (albeit not perfect) benchmark!
 
 ## ASP.NET Core Full Benchmarks
 
-Finally it was time to check out the "MVC" benchmarks. It also derives its code from the `/Benchmarks` folder but instead of operating on the raw `HttpContext` it actually initialises the [least required MVC middleware](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/CSharp/aspnetcore/Benchmarks/Startup.cs#L104-L114) with the Razor View Engine:
+Finally it was time to check out the "MVC" benchmarks. They also derive their code from the `/Benchmarks` folder but instead of operating on the raw `HttpContext` they actually initialise the [least required MVC middleware](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/CSharp/aspnetcore/Benchmarks/Startup.cs#L104-L114) with the Razor View Engine:
 
 ![MVC Core Middleware](https://cdn.dusted.codes/images/blog-posts/2022-11-14/mvc-middleware.png)
 
@@ -296,7 +296,7 @@ The Razor view matches what one would expect from this simple benchmark:
 
 This is the most realistic ASP.NET Core application which actually meets the spirit of the Fortunes benchmark.
 
-However, the results of this benchmark are **very different** to what Microsoft actively advertised to the .NET Community. The performance difference between a "fake" templating engine where a HTML response is being created **in memory** via a [cached StringBuilder](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/CSharp/aspnetcore/Benchmarks/Data/StringBuilderCache.cs) versus an actual templating engine which has to incur additional (expensive) I/O operations to read, parse and apply HTML templates from disk is enormous.
+However, the results of this benchmark are **very different** to what Microsoft actively advertised to the .NET Community. The performance difference between a "fake" templating engine where an HTML response is being created **in memory** via a [cached StringBuilder](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/CSharp/aspnetcore/Benchmarks/Data/StringBuilderCache.cs) versus an actual templating engine which has to incur additional (expensive) I/O operations to read, parse and apply HTML templates from disk is enormous.
 
 The latter only manages to serve **184k requests/sec** and **only ranks 109<sup>th</sup>** overall in the TechEmpower Framework Benchmarks for the Fortunes test. That is a staggering difference and something to be kept in mind when comparing ASP.NET Core to frameworks written in Java, Go or C++.
 
@@ -318,7 +318,7 @@ It uses a higher level router (`get("/fortunes", ctx -> {}`) as well as conventi
 
 This is pretty much the Java equivalent to the ASP.NET Core MVC (aka Full) benchmark.
 
-The interesting part is that this completely unoptimised fully fledged Java MVC framework **ranks overall 12<sup>th</sup>** in the Fortunes benchmark with an incredible **404k requests/sec**. It is essentially **more than twice as fast** as the ASP.NET Core equivalent, still beats the "Micro" implementation of the ASP.NET Core benchmark (which skips all the expensive I/O operations by using a fake templating engine) and even manages to compete with the infamous `/PlatformBenchmarks` application which in all honesty due to its differences is not even worth a comparison.
+The interesting part is that this completely unoptimised fully fledged Java MVC framework **ranks 12<sup>th</sup> overall** in the Fortunes benchmark with an incredible **404k requests/sec**. It is essentially **more than twice as fast** as the ASP.NET Core equivalent, still beats the "Micro" implementation of the ASP.NET Core benchmark (which skips all the expensive I/O operations by using a fake templating engine) and even manages to compete with the infamous `/PlatformBenchmarks` application which in all honesty due to its differences is not even worth a comparison.
 
 No disrespect to ASP.NET Core (because 184k requests/sec is still an amazing result) but it doesn't come anywhere near this Java framework when it comes to performance. Credit where credit is due.
 
@@ -328,7 +328,7 @@ What about Go?
 
 Sébastien Ros (developer working on ASP.NET Core performance at Microsoft) specifically called out Go and claimed that ASP.NET Core is still faster than Go in a like-for-like comparison. I was personally very interested in this claim as I have migrated several .NET Core projects to Go and seen dramatic performance increases as a result of it.
 
-At the time of writing this post the fasted Fortune benchmark is [atreugo](https://github.com/savsgio/atreugo) for Go.
+At the time of writing this post the fastest Fortune benchmark is [atreugo](https://github.com/savsgio/atreugo) for Go.
 
 Similar to Java, the actual [Go implementation](https://github.com/TechEmpower/FrameworkBenchmarks/tree/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/Go/atreugo) is kept extremely simple.
 
@@ -342,19 +342,19 @@ Templating is done the proper way too:
 
 ![atreugo template](https://cdn.dusted.codes/images/blog-posts/2022-11-14/atreugo-template.png)
 
-So where does this leave us overall? Well, just like with the fasted Java framework, the Go benchmark also compares to ASP.NET Core's "Full" implementation best. Anything other would simply not be fair. You cannot compare a benchmark which spits out in-memory crafted HTML (which is not even part of ASP.NET Core) versus one that actually uses a real templating engine that goes through expensive cycles of reading files from I/O, parsing them at runtime and having to execute their logic for every request (loops, variables, etc. in the template).
+So where does this leave us overall? Well, just like with the fastest Java framework, the Go benchmark also compares to ASP.NET Core's "Full" implementation best. Anything else would simply not be fair. You cannot compare a benchmark which spits out in-memory crafted HTML (which is not even part of ASP.NET Core) versus one that actually uses a real templating engine that goes through expensive cycles of reading files from I/O, parsing them at runtime and having to execute their logic for every request (loops, variables, etc. in the template).
 
 Nevertheless, the expensive Go implementation **ranks 22<sup>nd</sup>** overall in the TechEmpower Fortunes Benchmark with an equally impressive **381k requests/sec**. Not quite as fast as the Java one but **still more than 2x faster than the equivalent test in ASP.NET Core**.
 
 ### C++
 
-Hopefully this shouldn't be a big surprise, but currently C++ with the [drogon](https://github.com/drogonframework/drogon) framework **leads the Fortunes** benchmarks with a breathtaking **616k requests/sec** which beats every other framework by a long stretch (except Rust where the gap is not that big)! What makes this achievement even more astonishing is that it manages to do this with a [fully fledged MVC implementation](https://github.com/drogonframework/drogon). There is absolutely no shortcuts or trickery at play.
+Hopefully this shouldn't be a big surprise, but currently C++ with the [drogon](https://github.com/drogonframework/drogon) framework **leads the Fortunes** benchmarks with a breathtaking **616k requests/sec** which beats every other framework by a long stretch (except Rust where the gap is not that big)! What makes this achievement even more astonishing is that it manages to do this with a [fully fledged MVC implementation](https://github.com/drogonframework/drogon). There are absolutely no shortcuts or trickery at play.
 
 It even uses the [CSP templating engine](https://github.com/TechEmpower/FrameworkBenchmarks/tree/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/C%2B%2B/drogon/drogon_benchmark/views) which looks like this:
 
 ![drogon template](https://cdn.dusted.codes/images/blog-posts/2022-11-14/drogon-template.png)
 
-I love .NET but there is no mental gymnastics that one could convincingly apply in which .NET comes on top of C++. Any benchmark that suggests otherwise knows it's not being honest with itself.
+I love .NET but there is no mental gymnastics that one could convincingly apply in which .NET comes out on top of C++. Any benchmark that suggests otherwise knows it's not being honest with itself.
 
 ### Rust, Node.js, Kotlin and PHP
 
@@ -374,17 +374,17 @@ One claim which turned out to be (partially) true is that **ASP.NET Core is fast
 
 #### PHP
 
-Now this might actually take people by surprise, but if you haven't been paying attention then you might have missed all the work that has gone into PHP over the many years. Not least because Facebook invested a lot of effort into making PHP a better platform. It is now capable of serving an incredible **309k requests/sec** with it's [MVC-like implementation](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/PHP/mixphp/views/fortunes.php) delivered by [mixphp](https://github.com/TechEmpower/FrameworkBenchmarks/tree/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/PHP/mixphp). That is still significantly faster than ASP.NET Core's MVC framework and certainly deserves a mention too!
+Now this might actually take people by surprise, but if you haven't been paying attention then you might have missed all the work that has gone into PHP over the many years. Not least because Facebook invested a lot of effort into making PHP a better platform. It is now capable of serving an incredible **309k requests/sec** with its [MVC-like implementation](https://github.com/TechEmpower/FrameworkBenchmarks/blob/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/PHP/mixphp/views/fortunes.php) delivered by [mixphp](https://github.com/TechEmpower/FrameworkBenchmarks/tree/62aaac842e6bf51540bb838bb9ffaaad0d7c9e73/frameworks/PHP/mixphp). That is still significantly faster than ASP.NET Core's MVC framework and certainly deserves a mention too!
 
 #### Just(js)
 
-If you are a **JavaScript** developer don't feel too bad about the Node.js benchmarks, because [Just(js)](https://github.com/just-js/just) will knock you off your socks with a spectacular **538k requests/sec**. This is no joke, [Just(js)](https://just.billywhizz.io) comes **5<sup>th</sup> in the Fortunes benchmark** and is the only framework which competes in the realms of C++ and Rust. It is a remarkable achievement which is [not something that happened by mistake](https://just.billywhizz.io/blog/on-javascript-performance-01/). It is far ahead of every other ASP.NET Core benchmark and had to be mentioned as part of this post!
+If you are a **JavaScript** developer don't feel too bad about the Node.js benchmarks, because [Just(js)](https://github.com/just-js/just) will knock your socks off with a spectacular **538k requests/sec**. This is no joke, [Just(js)](https://just.billywhizz.io) comes **5<sup>th</sup> in the Fortunes benchmark** and is the only framework which competes in the realms of C++ and Rust. It is a remarkable achievement which is [not something that happened by mistake](https://just.billywhizz.io/blog/on-javascript-performance-01/). It is far ahead of every other ASP.NET Core benchmark and had to be mentioned as part of this post!
 
 ## Is ASP.NET Core actually fast?
 
 **Yes**, it certainly is!
 
-Especially if you think back to what Classic ASP.NET was during the .NET Framework times then it becomes very clear that ASP.NET Core is world's apart from its darker past.
+Especially if you think back to what Classic ASP.NET was during the .NET Framework times then it becomes very clear that ASP.NET Core is worlds apart from its darker past.
 
 Make no mistake, **ASP.NET Core is very fast** and certainly doesn't need to shy away from a healthy competition. However, it is **evidently not faster than Java, Go or C++**. Perhaps it will get there one day but at the moment this is not the case. I am certain that we haven't seen the ceiling for ASP.NET Core just yet and I look forward to what the .NET Team will deliver next. ASP.NET Core is a great platform and even though it's not the fastest (yet), it is still a joy!
 
@@ -392,7 +392,7 @@ I wish Scott Hunter and the rest of the ASP.NET Core Team didn't feel the need t
 
 #### Sidenotes
 
-One final interesting thing which came up during my research is that TechEmpower [switched their cloud hosting environment from AWS to Azure](https://www.techempower.com/benchmarks/#section=environment) around the time when Microsoft got interested in the tests. TechEmpower also receives its physical hardware for all their on-premise tests by Microsoft today.
+One final interesting thing which came up during my research is that TechEmpower [switched their cloud hosting environment from AWS to Azure](https://www.techempower.com/benchmarks/#section=environment) around the time when Microsoft got interested in the tests. TechEmpower also receives its physical hardware for all their on-premise tests from Microsoft today.
 
 ## Update after Twitter storm (15/11/2022)
 
@@ -402,7 +402,7 @@ No, I don't think the .NET Team had any malice in mind. I am confident the engin
 
 ### Fair comparisons?
 
-The TechEmpower Framework Benchmarks run over 300 different frameworks. Web frameworks consist of **many layers with a huge variety of functionality**. It's going to be impossible to have a 100% fair comparison when these web frameworks don't even have feature parity. I think there is still some value in having basic ground rules on the big things (e.g. db, templating engine, etc.) and accepting that those benchmarks won't be perfect without any flaws. A [Redditer perfectly pointed out all the other things](https://www.reddit.com/r/dotnet/comments/yuxkk7/comment/iwcaa5q/?utm_source=share&utm_medium=web2x&context=3) that one has to take into account. Has the garbage collector been turned off for the benchmarks? Are they using a fully HTTP compliant router? Should frameworks use the same templating engine? It's complicated and hence why I personally think it was quite unfair by Microsoft to "smear" other frameworks as being slow based on cherry picked results from greatly inconsistent implementations. This was precisely the whole point of me writing this post.
+The TechEmpower Framework Benchmarks run over 300 different frameworks. Web frameworks consist of **many layers with a huge variety of functionality**. It's going to be impossible to have a 100% fair comparison when these web frameworks don't even have feature parity. I think there is still some value in having basic ground rules on the big things (e.g. db, templating engine, etc.) and accepting that those benchmarks won't be perfect without any flaws. A [Redditor perfectly pointed out all the other things](https://www.reddit.com/r/dotnet/comments/yuxkk7/comment/iwcaa5q/?utm_source=share&utm_medium=web2x&context=3) that one has to take into account. Has the garbage collector been turned off for the benchmarks? Are they using a fully HTTP compliant router? Should frameworks use the same templating engine? It's complicated and hence why I personally think it was quite unfair of Microsoft to "smear" other frameworks as being slow based on cherry picked results from greatly inconsistent implementations. This was precisely the whole point of me writing this post.
 
 ### ASP.NET Core Platform Benchmark
 
@@ -412,4 +412,4 @@ The .NET Team pointed out on Twitter that the "Platform" benchmark is the lowest
 
 The [developer behind Just(js)](https://twitter.com/justjs14/status/1592189097782960133?s=20&t=YLN5ldr4cC00jXoc4PhesA) pointed me towards [an issue](https://github.com/TechEmpower/FrameworkBenchmarks/issues/7019) where "the ASP.NET team made a big collective (successful) effort to force the removal of postgres pipelining from the benchmarks for no particularly good reason". Honestly I don't know enough about it, but it made me look into [other GitHub issues](https://github.com/TechEmpower/FrameworkBenchmarks/issues/7402) and there is certainly an interest at Microsoft to [keep other frameworks in check](https://github.com/TechEmpower/FrameworkBenchmarks/issues/4769).
 
-There is also [another issue from 2019](https://github.com/TechEmpower/FrameworkBenchmarks/issues/4727) where someone pointed out that **concatenating hardcoded strings is cheating** and after [Ben Adams](https://twitter.com/ben_a_adams) tried to defend the ASP.NET Core benchmark it was finally [ruled that it is indeed against the rules](https://github.com/TechEmpower/FrameworkBenchmarks/issues/4727#issuecomment-489388402). The Rust framework which was  part of that discussion [made the necessary changes](https://github.com/TechEmpower/FrameworkBenchmarks/pull/4729) afterwards, but Ben and the .NET Team never adjusted theirs.
+There is also [another issue from 2019](https://github.com/TechEmpower/FrameworkBenchmarks/issues/4727) where someone pointed out that **concatenating hardcoded strings is cheating** and after [Ben Adams](https://twitter.com/ben_a_adams) tried to defend the ASP.NET Core benchmark it was finally [ruled that it is indeed against the rules](https://github.com/TechEmpower/FrameworkBenchmarks/issues/4727#issuecomment-489388402). The Rust framework which was part of that discussion [made the necessary changes](https://github.com/TechEmpower/FrameworkBenchmarks/pull/4729) afterwards, but Ben and the .NET Team never adjusted theirs.

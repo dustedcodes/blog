@@ -7,7 +7,7 @@
 
 ![.NET for Dummies](https://cdn.dusted.codes/images/blog-posts/2021-05-06/dotnet-for-dummies-2.png)
 
-So you want to learn .NET but you are [confused about the differences between .NET Framework and .NET Core](https://www.reddit.com/r/csharp/comments/n5av93/do_i_need_to_learn_asp_net_before_starting_asp/) or what the various versions of ASP.NET are or what the relationship is between C# and F#? If that is the case then you came to the right place. This guide will cover all the basics of .NET and shed some light on the various acronyms and buzz words behind it!
+So you want to learn .NET but you are [confused about the differences between .NET Framework and .NET Core](https://www.reddit.com/r/csharp/comments/n5av93/do_i_need_to_learn_asp_net_before_starting_asp/) or what the various versions of ASP.NET are or what the relationship is between C# and F#? If that is the case then you came to the right place. This guide will cover all the basics of .NET and shed some light on the various acronyms and buzzwords behind it!
 
 If you are new to .NET and you want to get a holistic overview of the entire platform and what parts really drive the framework and how they relate to each other then look no further because this blog post will cover them all!
 
@@ -34,7 +34,7 @@ If you are new to .NET and you want to get a holistic overview of the entire pla
 
 ## What is .NET?
 
-.NET is the top level name of a Microsoft technology used for building software. It is a twenty year old platform which has seen a lot of change and innovation over the years and which spans across many different domains. .NET can be used to develop web applications, games, IoT, machine learning, Desktop and mobile applications and much more. The term ".NET" is often used in a very far reaching meaning and used synonymously for a wide range of smaller parts of the platform such as the original .NET Framework, the newer .NET Core, or languages such as C#, F# and VB.NET.
+.NET is the top level name of a Microsoft technology used for building software. It is a twenty year old platform which has seen a lot of change and innovation over the years and which spans across many different domains. .NET can be used to develop web applications, games, IoT, machine learning, desktop and mobile applications and much more. The term ".NET" is often used in a very far reaching meaning and used synonymously for a wide range of smaller parts of the platform such as the original .NET Framework, the newer .NET Core, or languages such as C#, F# and VB.NET.
 
 When people talk about ".NET" they could mean anything from ASP.NET to PowerShell. In order to understand .NET one has to look at all the different pieces that make up the platform and look at them individually to get the full picture.
 
@@ -48,53 +48,53 @@ First of all .NET is not a programming language. It's a development platform. In
 - [F#](https://dotnet.microsoft.com/learn/fsharp) (A functional first language, similar to OCaml)
 - [VB.NET](https://docs.microsoft.com/en-gb/dotnet/visual-basic/) (An object oriented language which is the successor of VB6)
 
-VB.NET and C# were the first officially supported languages for .NET. VB.NET is the successor of Visual Basic 6.0 and whilst extremely similar in syntax yet a different language and incompatible with the classic version of Visual Basic.
+VB.NET and C# were the first officially supported languages for .NET. VB.NET is the successor of Visual Basic 6.0 and, whilst extremely similar in syntax, is a different language and incompatible with the classic version of Visual Basic.
 
-C# is a C-like object oriented language which first borrowed a lot of its early concepts from Java and was initially seen as an imitation of it. Today things stand very differently and C# is often being praised for its innovation and modern features which Java trails behind. The name [C# is a word play from taking C++ and adding two more + signs](https://www.donnfelker.com/how-did-c-get-its-name/) to it, so that it forms the hash character, or as .NET developers like to call it, the "sharp" sign.
+C# is a C-like object oriented language which first borrowed a lot of its early concepts from Java and was initially seen as an imitation of it. Today things stand very differently and C# is often praised for its innovation and modern features which Java trails behind. The name [C# is a wordplay from taking C++ and adding two more + signs](https://www.donnfelker.com/how-did-c-get-its-name/) to it, so that it forms the hash character, or as .NET developers like to call it, the "sharp" sign.
 
 <div class="tip"><p><strong>Fun fact:</strong> Initially C# was developed under the name &quot;Cool&quot; which stood for <strong>C</strong>-like <strong>O</strong>bject <strong>O</strong>riented <strong>L</strong>anguage but then was renamed to C# for trademark reasons.</p></div>
 
-A few years after .NET's initial release Microsoft Research and [Don Syme](https://twitter.com/dsyme) developed a completely new language called F#. Unlike C# and VB.NET "F-Sharp" was designed as a functional first multi paradigm language which took a lot of inspiration from Ocaml, Erlang, Python, Haskell and Scala at the time. For many years F# has been the leading source of inspiration for new features in C# and was the first .NET language to introduce features such as Linq, Async and pretty much all of the new features starting from C# 7 and onwards. It was also the first language to go open source before all of .NET became public.
+A few years after .NET's initial release Microsoft Research and [Don Syme](https://twitter.com/dsyme) developed a completely new language called F#. Unlike C# and VB.NET "F-Sharp" was designed as a functional first multi paradigm language which took a lot of inspiration from OCaml, Erlang, Python, Haskell and Scala at the time. For many years F# has been the leading source of inspiration for new features in C# and was the first .NET language to introduce features such as Linq, Async and pretty much all of the new features starting from C# 7 and onwards. It was also the first language to go open source before all of .NET became public.
 
 All three programming languages are primarily [statically typed languages](https://en.wikipedia.org/wiki/Type_system#Static_and_dynamic_type_checking_in_practice) which means that the compiler will provide type safety checks during development and compilation. Those type safety checks can prevent many hard to catch runtime errors which could otherwise occur.
 
 The opposite to a statically typed language is a dynamic one. Famous examples of dynamic languages are Python or JavaScript. For example, in C# one cannot accidentally assign a string value to a float variable but in JavaScript this would be totally fine.
 
-<div class="tip"><p><strong>Note:</strong> C# has the <code>dynamic</code> keyword which allows a developer to introduce dynamic behaviour into the language, but it remains an extremely rarely used feature which has been mostly reserved to excpeptional cases where interop with other systems is required.</p></div>
+<div class="tip"><p><strong>Note:</strong> C# has the <code>dynamic</code> keyword which allows a developer to introduce dynamic behaviour into the language, but it remains an extremely rarely used feature which has been mostly reserved for exceptional cases where interop with other systems is required.</p></div>
 
 ### IL Code and the CLI
 
-A term which often gets mentioned alongside .NET is so called "IL Code". IL code stands for intermediate language code and is the code to which C#, F# and VB.NET get translated to when an application gets compiled.
+A term which often gets mentioned alongside .NET is so called "IL Code". IL code stands for intermediate language code and is the code to which C#, F# and VB.NET get translated when an application gets compiled.
 
-In .NET it is perfectly possible (and not that uncommon) to have multiple projects of different languages mixed into a single solution. For example one can have several F# projects sitting alongside C# and talk to each other, forming a larger application.
+In .NET it is perfectly possible (and not that uncommon) to have multiple projects of different languages mixed into a single solution. For example one can have several F# projects sitting alongside C# and talking to each other, forming a larger application.
 
-This is possible because the CLI (Common Language Infrastructure, not to be mistaken with the "command line interface") is a language agnostic interface which allows code to be executed on different architectures without having the code to be rewritten for each specific platform.
+This is possible because the CLI (Common Language Infrastructure, not to be mistaken with the "command line interface") is a language agnostic interface which allows code to be executed on different architectures without the code having to be rewritten for each specific platform.
 
-At this point this might sound a little bit confusing but it will become much clearer when I will explain the .NET CLR in the next part.
+At this point this might sound a little bit confusing but it will become much clearer when I explain the .NET CLR in the next part.
 
 <div class="tip"><p><strong>Tip:</strong> One can use <a href="https://sharplab.io" target="_blank">sharplab.io</a> to translate .NET code into IL code and get a glimpse into the inner workings of the compiler.</p></div>
 
 ### SDK and Runtime (CLR)
 
-Software programmers write applications with the help of very high level languages which have human readable constructs such as `if`, `else`, `return`, `while`, `foreach`, `public`, `private` and so on. Of course this is not how a binary machine works and therefore every application code which was written in a high level programming language must get translated into native machine code at some point in time. We can broadly characterise a programming language into "**compiled**" and "**interpreted**" languages and "**managed**" and "**unmanaged**" code.
+Software programmers write applications with the help of very high level languages which have human readable constructs such as `if`, `else`, `return`, `while`, `foreach`, `public`, `private` and so on. Of course this is not how a binary machine works and therefore all application code which was written in a high level programming language must get translated into native machine code at some point in time. We can broadly categorise programming languages into "**compiled**" and "**interpreted**" languages and "**managed**" and "**unmanaged**" code.
 
 #### Compiled vs. Interpreted
 
-An interpreted language is a programming language where the code which gets written by a developer is the final code which gets shipped as the application. For example, in PHP a developer doesn't compile `.php` files into something else. PHP files are the final artefact which get shipped to a web server and only when an incoming request hits the server the PHP engine will read the `.php` files and interpret the code "just in time" to translate it into lower level machine code. If a developer made a mistake then they will not know until the code gets executed. This has the benefit that a developer can quickly modify raw `.php` files and get a quick feedback loop during development but on the other hand it means that many errors will not be found until the server runs the code. Typically an interpreted language also takes a slight performance hit because the runtime has to do the entire compilation at the time of execution.
+An interpreted language is a programming language where the code which gets written by a developer is the final code which gets shipped as the application. For example, in PHP a developer doesn't compile `.php` files into something else. PHP files are the final artefact which gets shipped to a web server and only when an incoming request hits the server will the PHP engine read the `.php` files and interpret the code "just in time" to translate it into lower level machine code. If a developer made a mistake then they will not know until the code gets executed. This has the benefit that a developer can quickly modify raw `.php` files and get a quick feedback loop during development but on the other hand it means that many errors will not be found until the server runs the code. Typically an interpreted language also takes a slight performance hit because the runtime has to do the entire compilation at the time of execution.
 
 In contrast a compiled language does all of the compilation work (or parts of it) ahead of time. For example Go requires code to be compiled directly into native machine code before an application can run. This means that a developer will be notified by the compiler about any potential errors well ahead of execution, but equally it means that changes to the code require an additional step during development before they can get tested.
 
 .NET is also a compiled language, but unlike Go or Rust it doesn't compile directly into native machine code but into the intermediate language (IL Code). The IL code is the artefact which gets shipped as the final application and the .NET runtime will do the final compilation step from IL code to native machine code using the JIT (just in time compiler) at runtime. This is why .NET applications get deployed as `.dll` files and not raw `.cs`, `.fs` or `.vb` files. This is also how C# and F# and VB.NET can talk to each other because they communicate at the IL level and not before. The model which .NET follows is popular with many other programming languages and provides some notable benefits. It is usually much faster than interpreted code because much of the compilation is done well in advance, but then still slightly slower than low level languages such as Rust or C++ which can compile directly into native machine instructions.
 
-The important take away is to understand why .NET has `.dll` files and that .NET requires a runtime to do the final compilation from IL code to machine code with the help of the JIT. This runtime is called the "CLR" (common language runtime) in .NET.
+The important takeaway is to understand why .NET has `.dll` files and that .NET requires a runtime to do the final compilation from IL code to machine code with the help of the JIT. This runtime is called the "CLR" (common language runtime) in .NET.
 
 <div class="tip"><p><strong>Fun fact:</strong> The source code compiler for C# and VB.NET is called <a href="https://github.com/dotnet/roslyn" target="_blank">Roslyn</a>, whereas <a href="https://github.com/dotnet/fsharp/blob/main/docs/compiler-guide.md" target="_blank">F# has its own compiler</a> called the <code>Fsharp.Compiler.Service</code> and a console application called <code>fsc</code> (fsharp compiler) which can be used to invoke the <code>FSharp.Compiler.Service</code> from the command line.</p></div>
 
 #### Managed vs. Unmanaged
 
-Managed code is simply code which requires the execution under the [CLI (Common Language Infrastructure)](#il-code-and-the-cli). Unmanaged code is code which runs outside the CLI. Without going too far into detail the point is that in theory one can invent any new framework (or language) which can run on .NET as long as it implements the CLI. If that is the case then [the language can be translated into IL code and get executed under the CLR (Common Language Runtime)](https://en.wikipedia.org/wiki/List_of_CLI_languages). All these abstractions make it possible to not only have more than one language for .NET but also multiple frameworks such as .NET Framework, .NET Core or Mono (more on this later).
+Managed code is simply code which requires execution under the [CLI (Common Language Infrastructure)](#il-code-and-the-cli). Unmanaged code is code which runs outside the CLI. Without going too far into detail the point is that in theory one can invent any new framework (or language) which can run on .NET as long as it implements the CLI. If that is the case then [the language can be translated into IL code and get executed under the CLR (Common Language Runtime)](https://en.wikipedia.org/wiki/List_of_CLI_languages). All these abstractions make it possible to not only have more than one language for .NET but also multiple frameworks such as .NET Framework, .NET Core or Mono (more on this later).
 
-<div class="tip"><p><strong>Fun fact:</strong> Microsoft has also developed a dynamic language runtime (DLR) which runs on the CLR and therefore can support dynamic languages on top of .NET. The most notable examples are <a href="https://ironpython.net" target="_blank">IronPython</a> and <a href="http://ironruby.net" target="_blank">IronRuby</a>, which are implementations of the Python and Ruby programming language for .NET.</p></div>
+<div class="tip"><p><strong>Fun fact:</strong> Microsoft has also developed a dynamic language runtime (DLR) which runs on the CLR and therefore can support dynamic languages on top of .NET. The most notable examples are <a href="https://ironpython.net" target="_blank">IronPython</a> and <a href="http://ironruby.net" target="_blank">IronRuby</a>, which are implementations of the Python and Ruby programming languages for .NET.</p></div>
 
 #### SDK vs. Runtime
 
@@ -103,7 +103,7 @@ Now that the purpose of the CLR (.NET runtime) is a bit clearer one can also exp
 - **SDK** (Software Development Kit with the runtime)
 - **Runtime** (only)
 
-The runtime is what an end user's machine or a server must have installed in order to run a .NET application. The SDK is the software development tool chain which allows programmers to develop .NET applications. In layman terms, the SDK is what produces a `.dll` file and the runtime is what can run it.
+The runtime is what an end user's machine or a server must have installed in order to run a .NET application. The SDK is the software development toolchain which allows programmers to develop .NET applications. In layman's terms, the SDK is what produces a `.dll` file and the runtime is what can run it.
 
 This is why the [official .NET page](https://dotnet.microsoft.com/download/dotnet/6.0) offers both options to download:
 
@@ -111,11 +111,11 @@ This is why the [official .NET page](https://dotnet.microsoft.com/download/dotne
 
 Software developers must download the .NET SDK in order to build .NET applications, but a web server or end user machine should only install the .NET runtime which is the much smaller installation.
 
-Another point which becomes very clear from the download page above is the loose relationship between the different .NET languages. As one can see C#, F# and VB.NET are at complete different stages in their life and therefore versioned differently. The languages can evolve independently and introduce new language features to their own liking as long as the associated compiler translates the source code into valid IL.
+Another point which becomes very clear from the download page above is the loose relationship between the different .NET languages. As one can see C#, F# and VB.NET are at completely different stages in their life and therefore versioned differently. The languages can evolve independently and introduce new language features to their own liking as long as the associated compiler translates the source code into valid IL.
 
-A careful observer might have also noticed the disparity between the .NET version, the .NET SDK and the .NET runtime. The official .NET version normally refers to the .NET runtime version, because that is essentially the final execution runtime which needs to be installed on a machine. The SDK can have a different version because the development tool chain can improve faster than the runtime itself and support new features and better development workflows whilst still targeting the same version of .NET.
+A careful observer might have also noticed the disparity between the .NET version, the .NET SDK and the .NET runtime. The official .NET version normally refers to the .NET runtime version, because that is essentially the final execution runtime which needs to be installed on a machine. The SDK can have a different version because the development toolchain can improve faster than the runtime itself and support new features and better development workflows whilst still targeting the same version of .NET.
 
-<div class="tip"><p><strong>Side note:</strong> Not every programming language requires an SDK and runtime. For example languages such as <a href="https://www.rust-lang.org" target="_blank">Rust</a> or <a href="https://golang.org" target="_blank">Go</a>, which directly compile into native machine code, don't require a runtime. These languages only have a <a href="https://golang.org/dl/" target="_blank">single download option</a> available which normally represents the SDK for building software. Coming from one of these languges can make .NET feel unusual, but in essence .NET is not any different than for example Java, which also has the JDK (Java Development Kit) for building software and the JRE (Java Runtime Environment) for running it.</p></div>
+<div class="tip"><p><strong>Side note:</strong> Not every programming language requires an SDK and runtime. For example languages such as <a href="https://www.rust-lang.org" target="_blank">Rust</a> or <a href="https://golang.org" target="_blank">Go</a>, which directly compile into native machine code, don't require a runtime. These languages only have a <a href="https://golang.org/dl/" target="_blank">single download option</a> available which normally represents the SDK for building software. Coming from one of these languages can make .NET feel unusual, but in essence .NET is not any different than for example Java, which also has the JDK (Java Development Kit) for building software and the JRE (Java Runtime Environment) for running it.</p></div>
 
 #### Summary of .NET components
 
@@ -165,7 +165,7 @@ Even though .NET Framework, .NET Core and Mono are officially labelled as "frame
 
 The original .NET Framework is what most people think of when they have negative connotations towards .NET. It was tightly coupled to Windows, the CLR could only run on Windows or Windows Server with IIS, it required Visual Studio to develop on it and it had absolutely no cross platform support. It was also relatively slow in execution and slow to evolve.
 
-Overall it worked well on Windows but started to increasingly lack capabilities and meet modern software development demands.
+Overall it worked well on Windows but started to increasingly lack capabilities and fail to meet modern software development demands.
 
 ## What is Mono?
 
@@ -175,9 +175,9 @@ Mono allowed Linux, macOS and other Unix developers to write and execute .NET ap
 
 <div class="tip"><p><strong>Fun fact:</strong> Mono was only possible because it implemented the <a href="#il-code-and-the-cli">Common Language Infrastructure (CLI)</a> which Microsoft released as an open standard (ECMA-335) in December 2000.</p></div>
 
-Only in 2016 when Microsoft changed its internal culture and started to adopt a more favourable relationship with the open source community they decided to acquire [Xamarin](https://xamarin.com/) (the company which owned Mono)  and hired Miguel de Icaza as the lead.
+It was only in 2016, when Microsoft changed its internal culture and started to adopt a more favourable relationship with the open source community, that they decided to acquire [Xamarin](https://xamarin.com/) (the company which owned Mono) and hired Miguel de Icaza as the lead.
 
-Today Mono is part of the official .NET eco system and powers strategic products such as [Microsoft's mobile development toolkit](https://dotnet.microsoft.com/apps/xamarin) and [Blazor](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor), a .NET WASM (web assembly) runtime for running .NET in the browser.
+Today Mono is part of the official .NET ecosystem and powers strategic products such as [Microsoft's mobile development toolkit](https://dotnet.microsoft.com/apps/xamarin) and [Blazor](https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor), a .NET WASM (web assembly) runtime for running .NET in the browser.
 
 ## What is .NET Core?
 
@@ -185,7 +185,7 @@ Today Mono is part of the official .NET eco system and powers strategic products
 
 Since the [release of .NET Core 1.0](https://devblogs.microsoft.com/dotnet/announcing-net-core-1-0/) Microsoft has steadily iterated over the product and eventually caught up with the original .NET Framework which led to the renaming of .NET Core to simply ".NET" again. The current version of .NET Core is called ".NET 5" and .NET 6 will be released later this year.
 
-.NET Core has truly lived up to its promises and revived the entire .NET eco system from the first day. It runs on Linux, macOS and Windows, it is being [openly developed on GitHub](https://github.com/dotnet/core) and runs [under an OSS license](https://github.com/dotnet/core/blob/main/LICENSE.TXT), it's a more light-weight standalone product which is decoupled from Windows and incredibly fast in comparison to .NET Framework.
+.NET Core has truly lived up to its promises and revived the entire .NET ecosystem from the first day. It runs on Linux, macOS and Windows, it is being [openly developed on GitHub](https://github.com/dotnet/core) and runs [under an OSS license](https://github.com/dotnet/core/blob/main/LICENSE.TXT), it's a more lightweight standalone product which is decoupled from Windows and incredibly fast in comparison to .NET Framework.
 
 <div class="tip">
 <p><strong>Fun fact:</strong></p>
@@ -197,7 +197,7 @@ Since the [release of .NET Core 1.0](https://devblogs.microsoft.com/dotnet/annou
 <p>The term Ryu means dragon in Japanese and is a reference to a book about compilers famously known as the <a href="https://en.wikipedia.org/wiki/Compilers:_Principles,_Techniques,_and_Tools" target="_blank">"Dragon Book"</a>.</p>
 </div>
 
-Today .NET Core represents the foundation of all new innovation in .NET and is being released on a yearly schedule, with every second year producing an LTS (long term support) version (.NET 6 going to be the next one).
+Today .NET Core represents the foundation of all new innovation in .NET and is being released on a yearly schedule, with every second year producing an LTS (long term support) version (.NET 6 is going to be the next one).
 
 Without doubt, any new .NET developer should start with .NET 5 or higher when learning .NET.
 
@@ -207,7 +207,7 @@ Without doubt, any new .NET developer should start with .NET 5 or higher when le
 
 Before .NET 5 became the unification of .NET Framework and .NET Core Microsoft created a specification called the ".NET Standard" which was meant to help developers to build Framework and Core compatible applications. .NET Standard was not a framework itself, but just a blueprint (specification) of available APIs.
 
-It worked as following, the higher the version of .NET Framework was, the higher it would implement a version of .NET Standard. The same was true for .NET Core. This meant that a .NET developer could target a specific version of .NET Standard and then be confident that it would be compatible with certain versions of .NET Framework and .NET Core.
+It worked as follows: the higher the version of .NET Framework was, the higher the version of .NET Standard it would implement. The same was true for .NET Core. This meant that a .NET developer could target a specific version of .NET Standard and then be confident that it would be compatible with certain versions of .NET Framework and .NET Core.
 
 It was a worthwhile idea but unfortunately has always caused some confusion with .NET developers and finally got phased out with the unification of .NET 5.
 
@@ -225,9 +225,9 @@ Much like the rest of .NET Framework, ASP.NET is mostly seen as a legacy platfor
 
 ## What is ASP.NET Core?
 
-For a long time Microsoft was bleeding existing developers to new emerging technologies, such as Node.js, Docker or the Cloud. These tools were purposefully built to tackle the problems of modern web demand and for the most part incompatible with Microsoft's Windows centric ASP.NET. As a result Microsoft decided to develop a new version of ASP.NET with the release of .NET Core. The aim was to provide a more light weight, composable and cross platform compatible web platform which could compete with other technologies on a level playing field. ASP.NET Core was released with the first version of .NET Core and remained the main focus of its initial releases. It played a huge role in the success of .NET Core and the adoption of .NET by a whole new generation of developers, scoring consistently high in [StackOverflow's yearly developer surveys](https://insights.stackoverflow.com/survey/2020).
+For a long time Microsoft was bleeding existing developers to new emerging technologies, such as Node.js, Docker or the Cloud. These tools were purposefully built to tackle the problems of modern web demand and for the most part incompatible with Microsoft's Windows centric ASP.NET. As a result Microsoft decided to develop a new version of ASP.NET with the release of .NET Core. The aim was to provide a more lightweight, composable and cross platform compatible web platform which could compete with other technologies on a level playing field. ASP.NET Core was released with the first version of .NET Core and remained the main focus of its initial releases. It played a huge role in the success of .NET Core and the adoption of .NET by a whole new generation of developers, scoring consistently high in [Stack Overflow's yearly developer surveys](https://insights.stackoverflow.com/survey/2020).
 
-ASP.NET Core is the future of web in .NET and often forms the baseline library for many other web frameworks too. One of those is [ASP.NET Core MVC](https://dotnet.microsoft.com/apps/aspnet/mvc), an object oriented model-view-controller framework sitting on top of ASP.NET Core, which allows developers to build rich web applications in an object oriented class driven approach. Other notable ASP.NET Core web frameworks are [Carter](https://github.com/CarterCommunity/Carter), [Giraffe](https://github.com/giraffe-fsharp/Giraffe), [Saturn](https://saturnframework.org), [Freya](https://github.com/xyncro/freya) or [Falco](https://github.com/pimbrouwers/Falco/), which have a slightly more light-weight and functional nature to building web applications in .NET.
+ASP.NET Core is the future of web in .NET and often forms the baseline library for many other web frameworks too. One of those is [ASP.NET Core MVC](https://dotnet.microsoft.com/apps/aspnet/mvc), an object oriented model-view-controller framework sitting on top of ASP.NET Core, which allows developers to build rich web applications in an object oriented class driven approach. Other notable ASP.NET Core web frameworks are [Carter](https://github.com/CarterCommunity/Carter), [Giraffe](https://github.com/giraffe-fsharp/Giraffe), [Saturn](https://saturnframework.org), [Freya](https://github.com/xyncro/freya) or [Falco](https://github.com/pimbrouwers/Falco/), which have a slightly more lightweight and functional nature to building web applications in .NET.
 
 In addition there are also .NET web frameworks that don't require ASP.NET Core at all. Famous examples of standalone web frameworks are [WebSharper](https://websharper.com) or [Suave](https://suave.io).
 
@@ -245,7 +245,7 @@ The easiest way to get started is by creating a simple console application:
 dotnet new console
 ```
 
-If someone wants to jump straight into web development then I'd recommend to begin with an empty ASP.NET Core application:
+If someone wants to jump straight into web development then I'd recommend beginning with an empty ASP.NET Core application:
 
 ```
 dotnet new web
@@ -257,7 +257,7 @@ A great resource to learn ASP.NET Core and find out about different project type
 
 ## Who is dotnet-bot?
 
-When Microsoft started to open source .NET they didn't want that all of the existing source will get attributed to a single person. Consequently Microsoft created a new GitHub user called [dotnet-bot](https://github.com/dotnet-bot) as a placeholder for the [initial commit](https://github.com/dotnet/coreclr/commit/ef1e2ab328087c61a6878c1e84f4fc5d710aebce). Later it has evolved into .NET's official mascot:
+When Microsoft started to open source .NET they didn't want all of the existing source to get attributed to a single person. Consequently Microsoft created a new GitHub user called [dotnet-bot](https://github.com/dotnet-bot) as a placeholder for the [initial commit](https://github.com/dotnet/coreclr/commit/ef1e2ab328087c61a6878c1e84f4fc5d710aebce). Later it evolved into .NET's official mascot:
 
 ![dotnet-bot](https://cdn.dusted.codes/images/blog-posts/2021-05-06/dotnet-bot.svg)
 
@@ -265,13 +265,13 @@ You can design your own dotnet-bot mod at [mod-dotnet-bot.net](https://mod-dotne
 
 ## Why is everything .NET?
 
-At last one might ask why is everything called something something .NET? Isn't that causing a lot of confusion and part of the reason why guides like this have to be written in the first place? Well yes, but it's also important to remember that Microsoft is still a big corporation after all. That means that things have to be complicated enough to justify corporate prices and policies and Microsoft also doesn't want to disenfranchise all the corporate consultants who have made an entire career out of distilling everything .NET.
+Lastly, one might ask why everything is called something something .NET? Isn't that causing a lot of confusion and part of the reason why guides like this have to be written in the first place? Well yes, but it's also important to remember that Microsoft is still a big corporation after all. That means that things have to be complicated enough to justify corporate prices and policies and Microsoft also doesn't want to disenfranchise all the corporate consultants who have made an entire career out of distilling everything .NET.
 
 Just think of all the certifications alone!
 
 ![Laughing at my own joke ;)](https://cdn.dusted.codes/images/blog-posts/2021-05-06/joke.gif)
 
-Jokes aside, there is no real reason why everything is called something .NET. Someone at Microsoft probably really likes the name .NET and because they are boss everything will remain and continue to be .NET until they eventually retire :)
+Jokes aside, there is no real reason why everything is called something .NET. Someone at Microsoft probably really likes the name .NET and because they are the boss everything will remain and continue to be .NET until they eventually retire :)
 
 ## Useful links
 

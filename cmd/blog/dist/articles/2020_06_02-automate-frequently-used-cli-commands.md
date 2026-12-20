@@ -7,7 +7,7 @@
 
 Welcome back to my blog! I haven’t written anything here for more than a year now, which is something I very much regret, but I mostly blame real life for it! Luckily due to the COVID-19 pandemic everything has slowed down a bit and I get to spend more time on my blog, side projects and some writing again. It’s always hard to get back to something after a long break, so I thought I'd start with a short blog post on a little productivity tip to break the current blogging hiatus!
 
-Every developer has a range of commonly used CLI commands which they have to run frequently in order to execute some everyday tasks. These commands often have a bunch of additional flags and arguments attached to them which are really hard to remember if you only need to run them once every so often. One way of making it easier to run these commands is to [configure short Aliases](https://thorsten-hans.com/5-types-of-zsh-aliases) which are much easier to remember if you're using something like [zsh](https://www.zsh.org/) or [bash](https://www.gnu.org/software/bash/) as your preferred shell (aliases also work in the [KornShell](http://www.kornshell.org/) and [Bourne shell](https://en.wikipedia.org/wiki/Bourne_shell) too). However, if you don't have a fancy Unix shell because you work on a restricted environment, an older version of Windows or you don't have the option of installing [WSL (Windows Subsystem for Linux)](https://docs.microsoft.com/en-us/windows/wsl/) on your Windows machine then there's another option which luckily works across most operating systems regardless which version or shell you're using!
+Every developer has a range of commonly used CLI commands which they have to run frequently in order to execute some everyday tasks. These commands often have a bunch of additional flags and arguments attached to them which are really hard to remember if you only need to run them once every so often. One way of making it easier to run these commands is to [configure short Aliases](https://thorsten-hans.com/5-types-of-zsh-aliases) which are much easier to remember if you're using something like [zsh](https://www.zsh.org/) or [bash](https://www.gnu.org/software/bash/) as your preferred shell (aliases also work in the [KornShell](http://www.kornshell.org/) and [Bourne shell](https://en.wikipedia.org/wiki/Bourne_shell) too). However, if you don't have a fancy Unix shell because you work on a restricted environment, an older version of Windows or you don't have the option of installing [WSL (Windows Subsystem for Linux)](https://docs.microsoft.com/en-us/windows/wsl/) on your Windows machine then there's another option which luckily works across most operating systems regardless of which version or shell you're using!
 
 ## Good old shell/batch scripts
 
@@ -36,7 +36,7 @@ Then you have to add this path to your `PATH` environment variable and voila, an
 
 #### PATH on Windows
 
-Note that when you're changing the `PATH` variable on Windows the `set PATH=%PATH%;C:\Users\<username>\useful-scripts` command will only set the path for the current terminal session and the change will not persist until the next one. In Windows 7 or later you can use the `setx` command to permanently set the `PATH` variable, however it's not very intuitive, because the command `setx PATH %PATH%;C:\Users\<username>\useful-scripts` will merge all values from your system wide `PATH` into your user specific `PATH` variable. Using `setx /M` will do the opposite, merge your user specific `PATH` values into the system wide `PATH` variable. Both are not recommended as it may cause unwanted side effects.
+Note that when you're changing the `PATH` variable on Windows the `set PATH=%PATH%;C:\Users\<username>\useful-scripts` command will only set the path for the current terminal session and the change will not persist until the next one. In Windows 7 or later you can use the `setx` command to permanently set the `PATH` variable, however it's not very intuitive, because the command `setx PATH %PATH%;C:\Users\<username>\useful-scripts` will merge all values from your system wide `PATH` into your user specific `PATH` variable. Using `setx /M` will do the opposite, merge your user specific `PATH` values into the system wide `PATH` variable. Neither is recommended as it may cause unwanted side effects.
 
 The GUI still remains the easiest way of permanently editing your `PATH` variable in Windows today.
 
@@ -50,7 +50,7 @@ $usefulScripts = "C:\Users\<username>\useful-scripts"
 
 #### PATH on Linux and macOS
 
-Adding `/users/<username>/useful-scripts` to the `PATH` environment variable on Linux or macOS is fairly straight forward. You can either [add it to the profile of your preferred shell](https://stackabuse.com/how-to-permanently-set-path-in-linux/) or set it system wide by adding it to `/etc/profile.d` on Linux or `/etc/paths.d` on macOS.
+Adding `/users/<username>/useful-scripts` to the `PATH` environment variable on Linux or macOS is fairly straightforward. You can either [add it to the profile of your preferred shell](https://stackabuse.com/how-to-permanently-set-path-in-linux/) or set it system wide by adding it to `/etc/profile.d` on Linux or `/etc/paths.d` on macOS.
 
 ## Useful Scripts
 
@@ -58,7 +58,7 @@ Now let's explore some example scripts which might be useful to add to your newl
 
 ### Switching kubectl context
 
-A command which I frequently use is to authenticate the `kubectl` CLI with a specific Kubernetes cluster. I manage more than one Kubernetes cluster in Microsoft Azure as well as a few other ones in the Google Cloud Platform. Authenticating with an AKS cluster requires to run the following command:
+A command which I frequently use is to authenticate the `kubectl` CLI with a specific Kubernetes cluster. I manage more than one Kubernetes cluster in Microsoft Azure as well as a few other ones in the Google Cloud Platform. Authenticating with an AKS cluster requires running the following command:
 
 ```
 az aks get-credentials --name <cluster-name> --resource-group <resource-group-name>
@@ -80,7 +80,7 @@ Having to type out all these commands every single time when wanting to connect 
 
 For example I'd like to only have to type `gcp-cluster-1` if I want to authenticate with `cluster-1` in GCP and only have to type `aks-cluster-a` when I'd like to authenticate with `cluster-a` in Azure.  
 
-Creating the following scripts inside `useful-scripts` will exactly enable this:
+Creating the following scripts inside `useful-scripts` will enable exactly this:
 
 ###### /users/&lt;username&gt;/useful-scripts/gcp-cluster-1
 
@@ -148,7 +148,7 @@ docker image prune -a -f
 
 ### Output all custom scripts
 
-Creating these sort of helper scripts is a nice way of simplifying and speeding up every day workflows. One script which I always like to include is an `sos` script which will output all other scripts in case I have ever forgetten any of the other scripts :)
+Creating these sorts of helper scripts is a nice way of simplifying and speeding up everyday workflows. One script which I always like to include is an `sos` script which will output all other scripts in case I have ever forgotten any of the other scripts :)
 
 ###### sos.bat on Windows
 

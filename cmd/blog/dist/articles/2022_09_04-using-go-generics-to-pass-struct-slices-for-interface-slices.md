@@ -75,7 +75,7 @@ Well there were mainly three options:
 2. Create a "generic" conversion function using `interface{}`
 3. Create a "generic" conversion function using reflection
 
-Option 1 is extremely tedious and option 2 and 3 provide very weak (or basically no) type safety (because checks would be only performed at runtime).
+Option 1 is extremely tedious and options 2 and 3 provide very weak (or basically no) type safety (because checks would be only performed at runtime).
 
 Since Go 1.18 one can use [Generics](https://go.dev/blog/intro-generics) to tackle the issue.
 
@@ -89,11 +89,11 @@ func GreetHumans[T Human](humans []T) {
 }
 ```
 
-This makes it possible to pass the `heroes` slice into the `GreetHumans` functions now.
+This makes it possible to pass the `heroes` slice into the `GreetHumans` function now.
 
 However, sometimes it's not possible to make a function generic. Methods (functions on a type) require all type parameters to be on the type. [Parameterized methods are not allowed](https://go.googlesource.com/proposal/+/refs/heads/master/design/43651-type-parameters.md#No-parameterized-methods).
 
-The good news is that even in this case Generics can help to provide a much better conversion function then the previously listed options:
+The good news is that even in this case Generics can help to provide a much better conversion function than the previously listed options:
 
 ```go
 func CastToHumans[T Human](humans []T) []Human {
@@ -107,6 +107,6 @@ func CastToHumans[T Human](humans []T) []Human {
 
 Here the generic `CastToHumans` function provides type safety at the time of compilation. It still remains an expensive operation but at least it cannot be used in an improper way any longer.
 
-I wasn't sure if this is going to work and I was positively surprised to find out that it does indeed.
+I wasn't sure if this was going to work and I was positively surprised to find out that it does indeed.
 
 It's another neat use case of Generics in Go!

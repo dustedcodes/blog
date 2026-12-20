@@ -29,7 +29,7 @@ For the purpose of this blog post I'll keep the service very rudimental and use 
 
 First let’s create a simple Go project to kick things off.
 
-I'll start with a basic `main.go` file which yields a typical "hello world" message and then I run a couple `go mod` commands to initiliase the project:
+I'll start with a basic `main.go` file which yields a typical "hello world" message and then I run a couple `go mod` commands to initialise the project:
 
 #### main.go:
 
@@ -64,7 +64,7 @@ go 1.17
 
 ## Creating a simple hello world web server
 
-Next I’m going to change the `main` function from a `hello world` console application to a `hello world` web server. We’re going to read the `PORT` environment variable to establish the port which our HTTP server should be listening to. If that variable is not set then we’ll default to port `3000`.
+Next I’m going to change the `main` function from a `hello world` console application to a `hello world` web server. We’re going to read the `PORT` environment variable to establish the port which our HTTP server should be listening on. If that variable is not set then we’ll default to port `3000`.
 
 The “web server” itself will be a basic HTTP handler of the form `func (http.ResponseWriter, *http.Request)`:
 
@@ -110,7 +110,7 @@ Now that we have a super tiny web server running we can add basic routing for th
 - `POST /` (handles the form post to persist a new note)
 - `GET /{noteID}` (returns a previously saved note)
 
-So far our web server is just a singe function and we had to use the `http.HandlerFunc` wrapper in order to implement the `http.Handler` interface on the function. Another way of defining the server would have been to create a struct type which implements the `http.Handler` interface by exposing a `ServeHTTP` function. Personally I prefer this option because I know that we will require some dependencies for Redis and other functionality later on and management of those dependencies will be easier that way.
+So far our web server is just a single function and we had to use the `http.HandlerFunc` wrapper in order to implement the `http.Handler` interface on the function. Another way of defining the server would have been to create a struct type which implements the `http.Handler` interface by exposing a `ServeHTTP` function. Personally I prefer this option because I know that we will require some dependencies for Redis and other functionality later on and management of those dependencies will be easier that way.
 
 Below I have refactored the `webServer` function into a `Server` struct and added some basic routing to it:
 
@@ -188,7 +188,7 @@ That's a very quick and neat way to keep the Go web server code well structured 
 
 ##  Adding HTML views
 
-The next step is to add some basic HTML to the project. We need a HTML template which we can return on the `/` index page when someone visits the service.
+The next step is to add some basic HTML to the project. We need an HTML template which we can return on the `/` index page when someone visits the service.
 
 It's up to an individual to decide how they like to structure their code, but I generally place all web content which needs to get shipped alongside the Go executable into a `/dist` folder. With this in mind I've added two initial HTML templates to the project:
 
@@ -197,9 +197,9 @@ It's up to an individual to decide how they like to structure their code, but I 
 
 The `layout.html` is the main layout page which can be re-used by other templates. Other programming languages might call this a "master page" (e.g. MVC). The `index.html` is the template which mainly includes the HTML form for creating a new note.
 
-For simplicity I've kept them extremely small and I've added only a tiny bit of CSS to make the UI passable to the eye. If you're not familiar with Go's templating language then I'd recommend to have a quick look at the [templates in my Git repository](https://github.com/dustinmoris/self-destruct-notes/tree/main/dist) itself.
+For simplicity I've kept them extremely small and I've added only a tiny bit of CSS to make the UI passable to the eye. If you're not familiar with Go's templating language then I'd recommend having a quick look at the [templates in my Git repository](https://github.com/dustinmoris/self-destruct-notes/tree/main/dist) itself.
 
-In order to respond with a HTML template on the index (`/`) route I added one helper function to our `Server` struct and covered the `/` route in the `handleGET` handler:
+In order to respond with an HTML template on the index (`/`) route I added one helper function to our `Server` struct and covered the `/` route in the `handleGET` handler:
 
 #### Helper function:
 
@@ -319,7 +319,7 @@ server := &Server{
 }
 ```
 
-The code is mostly self explanatory but I'll do a quick run through anyway. Similar to the port we also read the Redis URL (connection string) from an environment variable which I chose to call `REDIS_URL`. If none was provided then we assume a default Redis instance to run behind the default port `6370`. Using the `redis.ParseURL` function we can convert the "magic" string variable into a strongly typed object which encapsulates all the Redis options. Using the `redisOptions` object we can then initialise a Redis client. Go has a neat way of deferring the closure of the connection to the end of the function using the `defer` keyword:
+The code is mostly self explanatory but I'll do a quick run through anyway. Similar to the port we also read the Redis URL (connection string) from an environment variable which I chose to call `REDIS_URL`. If none was provided then we assume a default Redis instance is running on the default port `6379`. Using the `redis.ParseURL` function we can convert the "magic" string variable into a strongly typed object which encapsulates all the Redis options. Using the `redisOptions` object we can then initialise a Redis client. Go has a neat way of deferring the closure of the connection to the end of the function using the `defer` keyword:
 
 ```go
 defer redisClient.Close()
@@ -331,7 +331,7 @@ Finally a cache object is being initialised using the `redisClient` and then pas
 
 ## Saving notes
 
-Now that the `Server` struct has everything it needs we can implement the actual logic to persist a message. For that purpose we'll extend the `handlePOST` method, which is the handler which we call when someone sends a HTTP POST to the root (`/`) of the application.
+Now that the `Server` struct has everything it needs we can implement the actual logic to persist a message. For that purpose we'll extend the `handlePOST` method, which is the handler which we call when someone sends an HTTP POST to the root (`/`) of the application.
 
 For good measure let's run some basic validation first:
 
@@ -419,7 +419,7 @@ if err != nil {
 
 The `RedisCache` object which our `Server` is holding makes the storing of the note super easy.
 
-By the way, the `s.badRequest(...)` and `s.serverError(...)` functions are further two small convenience methods which I've added to the `Server` struct to make error responses slightly easier:
+By the way, the `s.badRequest(...)` and `s.serverError(...)` functions are two further small convenience methods which I've added to the `Server` struct to make error responses slightly easier:
 
 ```go
 func (s *Server) badRequest(
@@ -517,7 +517,7 @@ If everything went according to plan then creating a note should return a respon
 
 ## Retrieving notes
 
-At last we need to implement the logic to retrieve a previously saved note. This can be done inside the `handleGET` method. I would like to point out that `handlePOST` and `handleGET` are obviously not brilliant function names for a larger web application, but for this small app where our service has only ever 3 endpoints to deal with those names are appropriate enough. It keeps a nice balance between structure and simplicity for an app that won't need more than 250 lines of code when finished.
+At last we need to implement the logic to retrieve a previously saved note. This can be done inside the `handleGET` method. I would like to point out that `handlePOST` and `handleGET` are obviously not brilliant function names for a larger web application, but for this small app where our service only ever has 3 endpoints to deal with those names are appropriate enough. It keeps a nice balance between structure and simplicity for an app that won't need more than 250 lines of code when finished.
 
 Reading a note from Redis is very easy using its key. In order to get the key we assume that everything that follows the forward slash in the URL will be part of the note ID:
 
@@ -618,7 +618,7 @@ I have also added a [GitHub Action to build and publish](https://github.com/dust
 
 ## Next steps
 
-This web service was just a little toy project to dip my toes into Go. I am not planning on making it much better beyond this point, although if someone would send me a PR I would probably accept it. If I did want to improve it I'd probably swap Redis for a different db and also encrypt the note before persisting it for additional security against database attacks.
+This web service was just a little toy project to dip my toes into Go. I am not planning on making it much better beyond this point, although if someone sent me a PR I would probably accept it. If I did want to improve it I'd probably swap Redis for a different db and also encrypt the note before persisting it for additional security against database attacks.
 
 ## How to run
 
@@ -653,7 +653,7 @@ docker compose up
 
 ## Closing words
 
-I love how quickly I was able to build a web service using Go. The standard library and the `net/http` package in particular are super powerful and include all the functionality which one would expect to build rich web applications with ease. I also admire how there was no unnecessary boilerplate to begin with. The web project feels very light-weight and close to the metal. There is no layers of bloatware, no hard requirement or pull towards a certain paradigm and no unnecessary additional packages for simple use cases like mine. At the moment the entire web application is essentially a single `main.go` file and less than a handful of HTML pages. However, it doesn't mean that the project is unstructured or "dirty" in any way. It's production ready code as far as I am concerned. It was very easy for me to expand on structure as the application grew, keeping things easy to understand and easy to maintain. Every single line of code has a purpose and adds functionality which makes sense.
+I love how quickly I was able to build a web service using Go. The standard library and the `net/http` package in particular are super powerful and include all the functionality which one would expect to build rich web applications with ease. I also admire how there was no unnecessary boilerplate to begin with. The web project feels very light-weight and close to the metal. There are no layers of bloatware, no hard requirement or pull towards a certain paradigm and no unnecessary additional packages for simple use cases like mine. At the moment the entire web application is essentially a single `main.go` file and less than a handful of HTML pages. However, it doesn't mean that the project is unstructured or "dirty" in any way. It's production ready code as far as I am concerned. It was very easy for me to expand on structure as the application grew, keeping things easy to understand and easy to maintain. Every single line of code has a purpose and adds functionality which makes sense.
 
 If the application continued to grow then I could apply the same principles as I already did before and further break down the `handleGET` and `handlePOST` methods into smaller parts. I would continue to keep the main routing logic inside the `ServeHTTP` method of the `Server` struct, which is the main entry point of the (web) app.
 

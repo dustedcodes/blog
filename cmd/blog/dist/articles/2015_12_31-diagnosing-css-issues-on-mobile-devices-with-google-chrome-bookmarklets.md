@@ -5,7 +5,7 @@
 
 # Diagnosing CSS issues on mobile devices with Google Chrome bookmarklets
 
-Yesterday, when I was browsing my blog on my mobile phone I discovered a small CSS issue on one of the pages. One of my recent blog posts had a horizontal scrollbar which shouldn't have been there. A page element caused an overflow, but it was not visible which element was responsible for it.
+Yesterday, when I was browsing my blog on my mobile phone, I discovered a small CSS issue on one of the pages. One of my recent blog posts had a horizontal scrollbar which shouldn't have been there. A page element caused an overflow, but it was not visible which element was responsible for it.
 
 When I tried to diagnose the issue on my computer I struggled to replicate it to the same extent as it was present on my mobile phone. I was too lazy to go through the entire page source to search for the needle in the haystack and decided to quickly create a [Google Chrome bookmarklet](https://support.google.com/chrome/answer/95745?hl=en) to help me with the investigation.
 
@@ -25,14 +25,14 @@ When I execute this in the console it will outline every element on the page:
 
 With this it should be easy to spot the overflowing element. Now I had to find a way to execute it inside the mobile version of Google Chrome.
 
-For this purpose I created a new bookmarklet on my Desktop, which then got automatically synchronised to my phone.
+For this purpose I created a new bookmarklet on my desktop, which then got automatically synchronised to my phone.
 
 A bookmarklet in Google Chrome allows you to execute JavaScript code on an already rendered page.
 
 This is how you create it:
 
 1.  <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> in Google Chrome
-2.  Right click &quot;Bookmarks bar&quot; on the left
+2.  Right-click &quot;Bookmarks bar&quot; on the left
 3.  Click Add Page
 4.  Pick a random name, e.g.: Outline Elements
 5.  Type in the following snippet:
@@ -47,7 +47,7 @@ Only seconds later it appeared on my phone as well:
 
 <img class="half-width" src="https://cdn.dusted.codes/images/blog-posts/2015-12-31/23447431843_deb816c10b_o.png" alt="mobile-google-chrome-bookmarks-bar, Image by Dustin Moris Gorski">
 
-However, when I click on the bookmarklet from the bookmarks menu on my phone everything freezes and nothing happens. It turns out that I have to execute it from the address bar.
+However, when I click on the bookmarklet from the bookmarks menu on my phone, everything freezes and nothing happens. It turns out that I have to execute it from the address bar.
 
 Just start typing the name of your bookmarklet and Google Chrome will auto-suggest the item for you:
 

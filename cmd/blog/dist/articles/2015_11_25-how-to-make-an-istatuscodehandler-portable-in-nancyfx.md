@@ -5,11 +5,11 @@
 
 # How to make an IStatusCodeHandler portable in NancyFx
 
-I am currently working on several micro services using the [NancyFx](http://nancyfx.org/) framework with many projects sharing the same underlying architecture.
+I am currently working on several microservices using the [NancyFx](http://nancyfx.org/) framework with many projects sharing the same underlying architecture.
 
 The [IStatusCodeHandler](https://github.com/NancyFx/Nancy/blob/master/src/Nancy/IStatusCodeHandler.cs) interface is one of the core infrastructure components which is used by many Nancy projects to intercept and process a Nancy context before the final response gets returned to the client.
 
-Having a few identical implemenations of IStatusCodeHandler I wanted to extract them into a re-usable NuGet package.
+Having a few identical implementations of IStatusCodeHandler I wanted to extract them into a re-usable NuGet package.
 
 The problem is that Nancy automagically detects all implementations of IStatusCodeHandler and wires them up in the Nancy pipeline. In other words, if a library exposes an IStatusCodeHandler implementation then it gets automatically hooked into your Nancy application just by adding a reference to the assembly.
 
@@ -59,6 +59,6 @@ Enabling the handler is as easy as adding one line of code to your application s
     }
 }</code></pre>
 
-The fact that the `_isEnabled` flag is static is not a problem, because it would either never change or only once during the application startup and remain that way for the rest of the application's lifetime.
+The fact that the `_isEnabled` flag is static is not a problem, because it would either never change or change only once during the application startup and remain that way for the rest of the application's lifetime.
 
 It is a very simple but effective trick to make IStatusCodeHandler classes re-usable across multiple projects.

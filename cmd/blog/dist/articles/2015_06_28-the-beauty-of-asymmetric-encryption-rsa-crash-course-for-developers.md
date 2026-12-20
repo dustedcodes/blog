@@ -18,13 +18,13 @@
 
 <p>While modern cryptology has a long history dating back to AD 800, asymmetric encryption is only a very recent discovery starting in the mid-70s.</p>
 <p>Previously every symmetric encryption algorithm had the fundamental problem of the secret key distribution. Two parties had to find a way to share a secret key via an insecure channel before they could successfully exchange private messages.</p>
-<p>Only in 1977 (a year after <a href="https://en.wikipedia.org/wiki/Whitfield_Diffie">Whitfield Diffie</a> and <a href="https://en.wikipedia.org/wiki/Martin_Hellman">Martin Hellman</a> introduced the <a href="https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange">Diffie-Hellman key exchange</a> algorithm) three scientists, <a href="https://en.wikipedia.org/wiki/Ron_Rivest">Ron Rivest</a>, <a href="https://en.wikipedia.org/wiki/Adi_Shamir">Adi Shamir</a> and <a href="https://en.wikipedia.org/wiki/Leonard_Adleman">Leonard Adleman</a>, succeeded in inventing the first publicly known asymmetric encryption algorithm named RSA. Back then GCHQ, a UK intelligence agency has independently developed the first public key algorithm in 1973 and 1974, but this was kept secret until the mid 80s.</p>
+<p>Only in 1977 (a year after <a href="https://en.wikipedia.org/wiki/Whitfield_Diffie">Whitfield Diffie</a> and <a href="https://en.wikipedia.org/wiki/Martin_Hellman">Martin Hellman</a> introduced the <a href="https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange">Diffie-Hellman key exchange</a> algorithm) three scientists, <a href="https://en.wikipedia.org/wiki/Ron_Rivest">Ron Rivest</a>, <a href="https://en.wikipedia.org/wiki/Adi_Shamir">Adi Shamir</a> and <a href="https://en.wikipedia.org/wiki/Leonard_Adleman">Leonard Adleman</a>, succeeded in inventing the first publicly known asymmetric encryption algorithm named RSA. Back then GCHQ, a UK intelligence agency, had independently developed the first public key algorithm in 1973 and 1974, but this was kept secret until the mid-80s.</p>
 
 <p>Today RSA is the de-facto standard asymmetric encryption algorithm and is used in many areas such as <a href="https://en.wikipedia.org/wiki/Transport_Layer_Security">TLS/SSL</a>, <a href="https://en.wikipedia.org/wiki/Secure_Shell">SSH</a>, digital signatures and <a href="https://en.wikipedia.org/wiki/Pretty_Good_Privacy">PGP</a>.</p>
 
 <h2>Basics</h2>
 
-<p>Before cracking down the RSA algorithm I would like to scratch on some basics, which are essential to understand the nature of RSA.</p>
+<p>Before breaking down the RSA algorithm, I would like to touch on some basics which are essential to understand the nature of RSA.</p>
 
 <h3>Public-key encryption</h3>
 
@@ -33,28 +33,28 @@
 <p>Each private key has only one matching public key. A message encrypted with the public key can only be decrypted with the related private key.</p>
 
 <h4>Alice, Bob and Eve</h4>
-<p>Alice and Bob want to communicate privately and Eve wants to eavesdrop. Both, Alice and Bob have their individual public and private key pair.</p>
+<p>Alice and Bob want to communicate privately and Eve wants to eavesdrop. Both Alice and Bob have their individual public and private key pair.</p>
 <p>Alice uses Bob's public key to encrypt a private message before sending it to Bob. Bob can use his private key to decrypt the message. Now Bob can use Alice's public key to reply to Alice without Eve being able to understand any of the transmitted data. Finally Alice decrypts Bob's message with her own private key.</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-28/18626777534_fc5524c031_o.gif" alt="Public Key Encryption, Image by Dustin Moris Gorski">
 <p>The public key is available to everyone, while the private key is only known to the key holder. There is never the requirement to share a secret key via an insecure channel.</p>
 
 <h4>Integrity and Authenticity</h4>
-<p>Now theoretically Eve could equally use Alice's or Bob's public key and send them a private message. It wouldn't help her directly to read anyone's encrypted message, but she could trick either one of them to believe her message was from Bob or Alice and provoke them to make a mistake.</p>
+<p>Now theoretically Eve could equally use Alice's or Bob's public key and send them a private message. It wouldn't help her directly to read anyone's encrypted message, but she could trick either one of them into believing her message was from Bob or Alice and provoke them to make a mistake.</p>
 <p>Eve could also intercept and tamper with the encrypted message, so that after decryption it will read something different.</p>
-<p>Just by encrypting a message neither Bob or Alice can ever be sure that the message hasn't been modified (integrity) by Eve nor that the message wasn't sent from Eve in the first place (authenticity).</p>
+<p>Just by encrypting a message neither Bob nor Alice can ever be sure that the message hasn't been modified (integrity) by Eve or that the message wasn't sent from Eve in the first place (authenticity).</p>
 <p>Luckily RSA offers a solution to this problem. Similar to encrypting a message, the algorithm can also be used for signing it. Bob can use his private key to compute a signature from his message. The signature would be unique to the message and no other message would compute the same signature.</p>
 <p>Alice can then use Bob's public key to verify if the message and the attached signature match. Because she uses Bob's public key she can be sure that the message came from Bob. Only Bob can create a correct signature with his private key. Additionally Alice will easily know if the message has been modified or not. If Eve changed the message or the attached signature, then Alice will not be able to verify the signature with Bob's public key and therefore know that someone has tampered with the data.</p>
-<p>By providing an additional signature Alice and Bob can trust each others messages.</p>
+<p>By providing an additional signature Alice and Bob can trust each other's messages.</p>
 
 <h4>Encrypting and signing</h4>
-<p>Encrypting or signing are not exclusive. For example Alice can first encrypt her message and then use the resulting cipher as the base for computing a valid signature. Afterwards Bob has to first verify the signature based on the cipher and when that goes well he can proceed to decrypt the message. Now both have established a trusted and secure way of communicating privately.</p>
+<p>Encrypting and signing are not mutually exclusive. For example Alice can first encrypt her message and then use the resulting cipher as the base for computing a valid signature. Afterwards Bob has to first verify the signature based on the cipher and when that goes well he can proceed to decrypt the message. Now both have established a trusted and secure way of communicating privately.</p>
 
 <h3>One-way functions</h3>
 <p>The concept of encrypting a message with one key and not being able to decrypt with the same key is based on one-way functions. As the name suggests the characteristic of a one-way function is that it is not reversible other than with a trial and error approach.</p>
 <p>This can be achieved if there is an infinite amount of values which lead to the same result, if there is some information lost as part of the algorithm or if the time to decrypt takes immensely longer than to encrypt.</p>
 <h4>A simple example of a one-way function</h4>
-<p>Let's say the initial value is 264. The one-way function reads as following:</p>
-<p><em>You start from the centre of a map. Now take your value and divide it by it's last digit. The result is a new value x. Now draw a line x centimetres north east and mark a new point on the map. Next take your original value and subtract it by x. The result is y. Draw another line, starting from the last point, y centimetres south west. The final point is the end result.</em></p>
+<p>Let's say the initial value is 264. The one-way function reads as follows:</p>
+<p><em>You start from the centre of a map. Now take your value and divide it by its last digit. The result is a new value x. Now draw a line x centimetres north east and mark a new point on the map. Next take your original value and subtract x from it. The result is y. Draw another line, starting from the last point, y centimetres south west. The final point is the end result.</em></p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-28/19247927141_e7b4b378a8_o.gif" alt="Example of a one way function, Image by Dustin Moris Gorski">
 <p>In this example we would divide 264 by 4 and retrieve 66 for x. Additionally we subtract 66 from 264 and retrieve y = 198. We draw both lines and determine the final point on the map, which represents the end result of the one-way function.</p>
 <p>Now just from knowing the final point on the map and the definition of the function it is not possible to easily deduce the original value.</p>
@@ -63,7 +63,7 @@
 <p>Modular arithmetic is full of one-way functions. It is also known as clock arithmetic, because it can be illustrated by a finite amount of numbers arranged in a loop, like on a clock:</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-28/19051127700_2dd7074ef4_o.gif" alt="Clock Arithmetic, Image by Dustin Moris Gorski">
 <p>The dark circle represents the clock. The blue numbers represent the value 17. If you arrange all numbers from 1 to 17 clockwise in a loop, then the end value results in 5. In other words 17 mod 12 equals 5.</p>
-<p>The short-cut and common way of calculating the modulus is by dividing the original value by x. The reminder equals the modulus.</p>
+<p>The short-cut and common way of calculating the modulus is by dividing the original value by x. The remainder equals the modulus.</p>
 <p>The modulus operation is a great one-way function, because it is fairly simple and has an infinite amount of possible values giving the same result.</p>
 
 <h3>Prime numbers</h3>
@@ -73,14 +73,14 @@
     <footer><cite><a href="https://en.wikipedia.org/wiki/Prime_number">Prime number</a>, Wikipedia</cite></footer>
 </blockquote>
 <p><em>Example of prime numbers: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, ...</em></p>
-<p>What's important to know is that there is <a href="https://en.wikipedia.org/wiki/Prime_number#Euclid.27s_proof">an infinite amount of prime numbers</a> and there is no effective formula to calculate a prime number or to validate a given number to be prime or not.</p>
+<p>What's important to know is that there is <a href="https://en.wikipedia.org/wiki/Prime_number#Euclid.27s_proof">an infinite amount of prime numbers</a> and there is no effective formula to calculate a prime number or to validate whether a given number is prime or not.</p>
 
 <h3>Prime factorisation</h3>
 <p>Factorisation is the process of decomposing a positive integer into a product of smaller numbers.</p>
 <p>For example the number 759 can be decomposed into 3 and 253.<br />In other words 759 = 3 * 253.</p>
 <p>If one continues the process you will eventually end up with all numbers being prime numbers (= prime factorisation). In our case 253 can be further broken down into 11 and 23.</p>
 <p>Finally you can say <strong>759 = 3 * 11 * 23.</strong></p>
-<p>Primes become rarer as we progress through the integers and there is a race in finding the next highest prime number in history.</p>
+<p>Primes become rarer as we progress through the integers and there is a race to find the next highest prime number in history.</p>
 
 <h2>The RSA algorithm</h2>
 <p>As genius as the algorithm is, it is fairly short and can be demonstrated with a relatively small example.</p>
@@ -132,7 +132,7 @@ var decimals = binary.Select(b => Convert.ToInt32(b)).ToArray();</code></pre>
 
 <h2>Real world application</h2>
 <p>RSA is considerably slow due to the calculation with large numbers. In particular the decryption where d is used in the exponent is slow. There are ways to speed it up by remembering p and q, but it is still slow in comparison to symmetric encryption algorithms.</p>
-<p>A common practise is to use RSA only for the encryption of a secret key, which then is used in a symmetric encryption algorithm. Typically the message to encrypt is a lot longer than the secret key itself, therefore this is a very effective method to benefit from the security of an asymmetric- and the speed of a symmetric encryption algorithm.</p>
+<p>A common practice is to use RSA only for the encryption of a secret key, which then is used in a symmetric encryption algorithm. Typically the message to encrypt is a lot longer than the secret key itself, therefore this is a very effective method to benefit from the security of an asymmetric algorithm and the speed of a symmetric encryption algorithm.</p>
 <h3>Key length</h3>
 <p>With the fast development of computer chips the recommended key length for RSA changes over time.</p>
 <blockquote>

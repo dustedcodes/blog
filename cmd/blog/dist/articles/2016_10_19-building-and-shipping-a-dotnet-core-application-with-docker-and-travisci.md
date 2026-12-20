@@ -7,9 +7,9 @@
 
 With the .NET Core ecosystem slowly maturing since the [first official release](http://www.hanselman.com/blog/NETCore10IsNowReleased.aspx) this year I started to increasingly spend more time playing and building software with it.
 
-I am a big fan of managed CI systems like [AppVeyor](https://www.appveyor.com/) and [TravisCI](https://travis-ci.org/) and one of the first things I wanted to work out was how easily I could build and ship a [.NET Core](https://www.microsoft.com/net/core#windows) application with one of these tools. This was a major consideration for me because I would have been less interested in building a .NET Core app if the deployment story wasn't great yet and I am not very keen in building my own CI server as I don't think this is the best use of a developer's time. Luckily I was very happy to find out that the deployment experience and integration with TravisCI is extremely easy and intuitive, which is what I will be trying to cover in this blog post today.
+I am a big fan of managed CI systems like [AppVeyor](https://www.appveyor.com/) and [TravisCI](https://travis-ci.org/) and one of the first things I wanted to work out was how easily I could build and ship a [.NET Core](https://www.microsoft.com/net/core#windows) application with one of these tools. This was a major consideration for me because I would have been less interested in building a .NET Core app if the deployment story wasn't great yet and I am not very keen on building my own CI server as I don't think this is the best use of a developer's time. Luckily I was very happy to find out that the deployment experience and integration with TravisCI is extremely easy and intuitive, which is what I will be trying to cover in this blog post today.
 
-Up until now I was more or less tied down to AppVeyor as the only vendor which uses Windows Server VMs for its build nodes and therefore the only viable option of building full .NET framework applications. TravisCI and [other popular CI platforms](https://circleci.com/) use Linux nodes for their build jobs and .NET support was limited to the [Mono framework](http://www.mono-project.com/) at most. However, with .NET Core being the first officially Microsoft supported cross platform framework my options have suddenly increased from one to many. TravisCI already offered a good integration with Mono and now that [.NET Core is part of their default offering](https://docs.travis-ci.com/user/languages/csharp/#Testing-Against-Mono-and-.NET-Core) I was keen to give it a shot.
+Up until now I was more or less tied down to AppVeyor as the only vendor which uses Windows Server VMs for its build nodes and therefore the only viable option for building full .NET framework applications. TravisCI and [other popular CI platforms](https://circleci.com/) use Linux nodes for their build jobs and .NET support was limited to the [Mono framework](http://www.mono-project.com/) at most. However, with .NET Core being the first officially Microsoft supported cross platform framework my options have suddenly increased from one to many. TravisCI already offered a good integration with Mono and now that [.NET Core is part of their default offering](https://docs.travis-ci.com/user/languages/csharp/#Testing-Against-Mono-and-.NET-Core) I was keen to give it a shot.
 
 In this blog post I will be covering what I believe is a typical deployment scenario for a .NET Core application which will be shipped as a Docker image to either the [official Docker Hub](https://hub.docker.com/) or a private registry.
 
@@ -35,9 +35,9 @@ After the command has completed I can run `dotnet restore` to restore all depend
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-10-19/30273420621_c451bc8473_o.png" alt="dotnet-restore-and-run, Image by Dustin Moris Gorski">
 
-This is literally all I had to do to get a simple C# console app running and therefore will stop at this point and move on to the next part where I will set up a build and deployment pipeline in TravisCI.
+This is literally all I had to do to get a simple C# console app running and therefore I will stop at this point and move on to the next part where I will set up a build and deployment pipeline in TravisCI.
 
-If you want to learn more about building .NET Core applications then I would highly recommend to check out the [official ASP.NET Core tutorials](https://docs.asp.net/en/latest/tutorials/index.html) or read [other great blog posts](https://www.asp.net/community/articles) by developers who have covered this topic extensively.
+If you want to learn more about building .NET Core applications then I would highly recommend checking out the [official ASP.NET Core tutorials](https://docs.asp.net/en/latest/tutorials/index.html) or reading [other great blog posts](https://www.asp.net/community/articles) by developers who have covered this topic extensively.
 
 ## 2. Setting up TravisCI for building a .NET Core application
 
@@ -71,14 +71,14 @@ After that I have to set access permissions for two script files in the `before_
   - chmod a+x ./build.sh
   - chmod a+x ./deploy.sh</code></pre>
 
-The [chmod command](https://en.wikipedia.org/wiki/Chmod) changes the access permissions of my build and deployment script to allow execution by any user on the system. TravisCI recommends to set `chmod ugo+x` which is effectdively the same as `chmod a+x`, where `a` is a shortcut for `ugo`.
+The [chmod command](https://en.wikipedia.org/wiki/Chmod) changes the access permissions of my build and deployment scripts to allow execution by any user on the system. TravisCI recommends setting `chmod ugo+x` which is effectively the same as `chmod a+x`, where `a` is a shortcut for `ugo`.
 
 Following `before_script` I am going to set the `script` step which is responsible for the actual build instructions:
 
 <pre><code>script:
   - ./build.sh</code></pre>
 
-At last I am giong to define a `deploy` step as well, which will automatically trigger only after the `script` setp has successfully completed:
+Lastly I am going to define a `deploy` step as well, which will automatically trigger only after the `script` step has successfully completed:
 
 <pre><code>deploy:
   - provider: script
@@ -101,14 +101,14 @@ If you have to store access credentials to 3rd party platforms like a private re
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-10-19/30347448781_1f15e0ded6_o.png" alt="docker-hub-collaborators, Image by Dustin Moris Gorski" class="two-third-width">
 
-After defining the `script` and `deploy` step I am basically done with the `.travis.yml` file.
+After defining the `script` and `deploy` steps I am basically done with the `.travis.yml` file.
 
-Note that I purposefully didn't choose to place the individual build and deployment instructions directly into the `script` step, because I wanted to seperate out the actual build instructions from the TravisCI configuration.
+Note that I purposefully didn't choose to place the individual build and deployment instructions directly into the `script` step, because I wanted to separate out the actual build instructions from the TravisCI configuration.
 
 This has a few advantages:
 - There is a clear distinction between environment setup and the actual build steps which are required to build and deploy the project. The `.travis.yml` file is the definition for the build environment and the `build.sh` and `deploy.sh` script files are the recipe to build and deploy an application.
 - The build and deploy scripts are completely independent from the CI platform and I could easily switch the CI provider at any given time.
-- The actual build and deployment scripts can be executed from anywhere. Both are a generic bash script which developers can run on their personal machines to build, test and deploy a project.
+- The actual build and deployment scripts can be executed from anywhere. Both are generic bash scripts which developers can run on their personal machines to build, test and deploy a project.
 
 The last point is probably the most important in my view. Even though managed CI systems are super easy to integrate with, it can be a pain if you are tied down to a particular provider. Imagine you have a new developer joining your team and the first question they ask is how to build your project. It would be a pain to tell them to open up the `.travis.yml` file and follow all the instructions manually if you could just tell them to run `build.sh` and it will work.
 
@@ -149,7 +149,7 @@ dotnet restore
 dotnet test
 dotnet build -c Release</code></pre>
 
-The first line is not necessarily required, but it is good practice to include `#!/bin/bash` at top of the script so the shell knows which interpreter to run. The second line tells the shell to exit immediately if a command fails with a non zero exit code (`set -e`) and to print shell input lines as they are read (`set -v`).
+The first line is not necessarily required, but it is good practice to include `#!/bin/bash` at the top of the script so the shell knows which interpreter to run. The second line tells the shell to exit immediately if a command fails with a non-zero exit code (`set -e`) and to print shell input lines as they are read (`set -v`).
 
 The last three commands are using the normal `dotnet` CLI to [restore](https://docs.microsoft.com/en-us/dotnet/articles/core/tools/dotnet-restore), [build](https://docs.microsoft.com/en-us/dotnet/articles/core/tools/dotnet-build) and [test](https://docs.microsoft.com/en-us/dotnet/articles/core/tools/dotnet-test) the application.
 
@@ -213,6 +213,6 @@ MINOR=${tag_array[1]}
 BUILD=${tag_array[2]}
 SEMVER="$MAJOR.$MINOR.$BUILD"</code></pre>
 
-Place that snippet after the `dotnet publish` command in the `deploy.sh` and use `$SEMVER` instead of `$TAG` when building and publishing the Docker images.
+Place that snippet after the `dotnet publish` command in `deploy.sh` and use `$SEMVER` instead of `$TAG` when building and publishing the Docker images.
 
 If you want to see a full working example you can check out [one of my open source projects](https://github.com/dustinmoris/NewsHacker) where I use this setup to publish a Docker image of an F# .NET Core application.

@@ -5,7 +5,7 @@
 
 # Tips and tricks for ASP.NET Core applications
 
-This is a small collection of some tips and tricks which I keep repeating myself in every ASP.NET Core application. There's nothing ground breaking in this list, but some general advice and minor tricks which I have picked up over the course of several real world applications.
+This is a small collection of some tips and tricks which I keep repeating in every ASP.NET Core application. There's nothing groundbreaking in this list, but some general advice and minor tricks which I have picked up over the course of several real-world applications.
 
 ## Logging
 
@@ -56,7 +56,7 @@ public class Program
 
 ### Tip 2: Flush the logger before the application terminates
 
-Make sure to put `Log.CloseAndFlush();` into the `finally` block of your try-catch block so that no log data is getting lost when the application terminates before all logs have been written to the log stream.
+Make sure to put `Log.CloseAndFlush();` into the `finally` block of your try-catch block so that no log data gets lost when the application terminates before all logs have been written to the log stream.
 
 ### Tip 3: Enrich your log entries
 
@@ -83,7 +83,7 @@ Log.Logger =
         .CreateLogger();
 ```
 
-This will allow one to better visualise if issues had been resolved (or appeared) after a certain version has been deployed and it will also make it very easy to filter out any logs which might have accidentally been written from a different environment (e.g. a developer was debugging locally with the production connection string in their settings).
+This will allow one to better visualise if issues have been resolved (or appeared) after a certain version has been deployed and it will also make it very easy to filter out any logs which might have accidentally been written from a different environment (e.g. a developer was debugging locally with the production connection string in their settings).
 
 ## Startup Configuration
 
@@ -135,7 +135,7 @@ Middleware and dependencies are obviously two different things and therefore the
 
 ### Tip 4: Create 'Config' classes
 
-One nice way to combat this is by creating a `Config` folder in the root of your ASP.NET Core application and create `<FeatureName>Config` classes for each feature/functionality which needs to be registered in `Startup`:
+One nice way to combat this is by creating a `Config` folder in the root of your ASP.NET Core application and creating `<FeatureName>Config` classes for each feature/functionality which needs to be registered in `Startup`:
 
 ```
 public static class SwaggerConfig
@@ -216,7 +216,7 @@ public static class ApplicationBuilderExtensions
 
 The `When` extension method will invoke a `compose` function only if a given `predicate` is true.
 
-Now with the `When` method someone can set up conditional middleware in a much nicer and fluent way:
+Now with the `When` method someone can set up conditional middleware in a much nicer and more fluent way:
 
 ```
 public void Configure(IApplicationBuilder app, IHostingEnvironment env)
@@ -256,9 +256,9 @@ private readonly RequestDelegate NotFoundHandler =
 
 If you don't do this then a request which couldn't be matched by any middleware will be left unhandled (unless you have another web server sitting behind Kestrel).
 
-### Tip 7: Return non zero exit code on failure
+### Tip 7: Return non-zero exit code on failure
 
-Return a non zero exit code when the application terminates with an error. This will allow parent processes to pick up the fact that the application terminated unexpectedly and give them a chance to handle such a situation more gracefully (e.g. when your ASP.NET Core application is run from a Kubernetes cluster):
+Return a non-zero exit code when the application terminates with an error. This will allow parent processes to pick up the fact that the application terminated unexpectedly and give them a chance to handle such a situation more gracefully (e.g. when your ASP.NET Core application is run from a Kubernetes cluster):
 
 ```
 try
@@ -290,7 +290,7 @@ Server errors are unexpected exceptions which get thrown by an application. [Nor
 
 Client errors are mistakes which a client can make when sending a request to the server. These normally include things like missing or wrong authentication data, badly formatted request bodies, calling endpoints which do not exist or perhaps sending data in an unsupported format. Most of these errors will get picked up by a built-in ASP.NET Core feature which will return a corresponding `4xx` HTTP error back to the client.
 
-Business logic errors are application specific errors which are not handled by ASP.NET Core by default because they are very unique to each individual application. For example an invoicing application might want to throw an exception when a customer tries to raise an invoice with an unsupported currency whereas an online gaming application might want to throw an error when a user ran out of credits.
+Business logic errors are application specific errors which are not handled by ASP.NET Core by default because they are very unique to each individual application. For example an invoicing application might want to throw an exception when a customer tries to raise an invoice with an unsupported currency whereas an online gaming application might want to throw an error when a user runs out of credits.
 
 These errors are often raised from lower level domain code and might want to return a specific `4xx` or `5xx` HTTP response back to the client.
 
@@ -331,7 +331,7 @@ Afterwards one can use the newly created exception classes to throw more meaning
 throw new InsufficientCreditsException();
 ```
 
-This has now the benefit that the ASP.NET Core application can look for domain exceptions from a central point (e.g. custom error middleware) and handle them accordingly:
+This now has the benefit that the ASP.NET Core application can look for domain exceptions from a central point (e.g. custom error middleware) and handle them accordingly:
 
 ```
 public class DomainErrorHandlerMiddleware
@@ -365,14 +365,14 @@ This architecture has a few benefits:
 - The domain layer can throw meaningful exceptions
 - The domain layer works nicely with the higher level web layer without tight coupling
 - Domain exceptions are clearly distinguishable from other errors
-- Domain exceptions are self documenting
+- Domain exceptions are self-documenting
 - The web layer can handle all domain errors in a unified way without having to replicate the same try-catch block across multiple controllers
 - The additional error code in the response can be parsed and understood by third party clients
 - The custom exception types can be easily documented through Swagger
 
 ### Tip 9: Expose an endpoint which returns all error codes
 
-When you followed tip 8 and implemented a custom exception type with a unique error code for each error case then it can be extremely handy to expose all possible error codes through a single API endpoint. This will allow third party clients to quickly retrieve a list of the latest possible error codes and their meaning:
+If you followed tip 8 and implemented a custom exception type with a unique error code for each error case then it can be extremely handy to expose all possible error codes through a single API endpoint. This will allow third party clients to quickly retrieve a list of the latest possible error codes and their meaning:
 
 ```
 [HttpGet("/error-codes")]
@@ -395,7 +395,7 @@ public ActionResult<IDictionary<int, string>> ErrorCodes()
 
 ### Tip 10: Expose a version endpoint
 
-Another really useful thing to have in an API (or website) is a version endpoint. Often it can be extremely helpful to customer support staff, QA or other members of a team to quickly be able to establish what version of an application is being deployed to an environment.
+Another really useful thing to have in an API (or website) is a version endpoint. Often it can be extremely helpful to customer support staff, QA or other members of a team to quickly be able to establish what version of an application is deployed to an environment.
 
 This version is different than the customer facing API version which often only includes the major version number (e.g. https://my-api.com/v3/some/resource).
 
@@ -416,7 +416,7 @@ public ActionResult<string> Info()
 
 ### Tip 11: Remove the 'Server' HTTP header
 
-Whilst one is at configuring their ASP.NET Core application they might as well remove the `Server` HTTP header from every HTTP response by deactivating that setting in Kestrel:
+Whilst one is configuring their ASP.NET Core application they might as well remove the `Server` HTTP header from every HTTP response by deactivating that setting in Kestrel:
 
 ```
 .UseKestrel(k => k.AddServerHeader = false)
@@ -424,7 +424,7 @@ Whilst one is at configuring their ASP.NET Core application they might as well r
 
 ### Tip 12: Working with Null Collections
 
-My last tip on this list is not specific to ASP.NET Core but all of .NET Core development where a collection or `IEnumerable` type is being used.
+My last tip on this list is not specific to ASP.NET Core, but applies to all of .NET Core development where a collection or `IEnumerable` type is being used.
 
 How often do .NET developers write something like this:
 
@@ -440,7 +440,7 @@ if (someCollection != null && someCollection.Count > 0)
 }
 ```
 
-Adding a one line extension method can massively simplify the above code across an entire applicatoin:
+Adding a one-line extension method can massively simplify the above code across an entire application:
 
 ```
 public static class EnumerableExtensions
@@ -461,7 +461,7 @@ foreach(var item in someCollection.OrEmptyIfNull())
 }
 ```
 
-Or converting the `IEnumerbale` to an `IList` and use the `ForEach` LINQ extension method to turn this into a one liner:
+Or convert the `IEnumerable` to an `IList` and use the `ForEach` LINQ extension method to turn this into a one-liner:
 
 ```
 someCollection.OrEmptyIfNull().ToList().ForEach(i => i.DoSomething());

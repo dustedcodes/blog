@@ -9,7 +9,7 @@ The quiet Christmas period is always a good time to explore new technologies and
 
 ## What is Docker?
 
-I assume you have some basic knowledge of what [Docker](https://www.docker.com/) is, how it revolutionized the way we ship software into the cloud and what the benefits are of a container over a VM. If anything of this doesn't make sense, then I would highly recommend to make yourself familiar with the basic concept of containers and why it is desirable to run applications in a container first.
+I assume you have some basic knowledge of what [Docker](https://www.docker.com/) is, how it revolutionized the way we ship software into the cloud and what the benefits are of a container over a VM. If any of this doesn't make sense, then I would highly recommend making yourself familiar with the basic concept of containers and why it is desirable to run applications in a container first.
 
 A few good resources to get you started are:
 
@@ -66,7 +66,7 @@ Now it is time to actually create a .NET web application which can run on Mono.
 
 First I create a new project using the template for a regular console application, targeting .NET Framework 4.6.1.
 
-The project is entirely empty except the `Program.cs` file:
+The project is entirely empty except for the `Program.cs` file:
 
 <pre><code>class Program
 {
@@ -85,7 +85,7 @@ Install-Package Mono.Posix
 
 The first package installs the [NancyFx](http://nancyfx.org/) web framework. Nancy is a lightweight .NET framework for building HTTP based services. You can think of it like a counterpart of ASP.NET, except it has nothing to do with ASP.NET, IIS or the System.Web namespace.
 
-You can still host Nancy applications on IIS, but you can equally host it somewhere else like a console application. This is exactly what we will do and why we install [Nancy.Hosting.Self](https://www.nuget.org/packages/Nancy.Hosting.Self/) as the second package.
+You can still host Nancy applications on IIS, but you can equally host them somewhere else like a console application. This is exactly what we will do and why we install [Nancy.Hosting.Self](https://www.nuget.org/packages/Nancy.Hosting.Self/) as the second package.
 
 The third package installs the [POSIX interface for Mono and .NET](https://www.nuget.org/packages/Mono.Posix/).
 
@@ -115,7 +115,7 @@ Console.ReadLine();
 host.Stop();
 </code></pre>
 
-If I would want to run this on Windows then I would be done now, but on Linux I want to wait for Unix termination signals instead.
+If I wanted to run this on Windows then I would be done now, but on Linux I want to wait for Unix termination signals instead.
 
 A way to detect if the application is running on Mono is with this little helper method:
 
@@ -139,7 +139,7 @@ Another helper method exposes the Unix termination signals:
 }
 </code></pre>
 
-I add both methods to my `Program` class and change the `Main` method to support both, Windows and Unix termination:
+I add both methods to my `Program` class and change the `Main` method to support both Windows and Unix termination:
 
 <pre><code>host.Start();
 
@@ -206,7 +206,7 @@ class Program
 }
 </code></pre>
 
-All I am missing now is at least one Nancy Module which serves HTTP requests. This is done by implementing a new module which derives from `Nancy.NancyModule` and registering at least one route. I setup a &quot;Nancy: Hello World&quot; message on the root `/` endpoint and an OS version string on the `/os` endpoint:
+All I am missing now is at least one Nancy Module which serves HTTP requests. This is done by implementing a new module which derives from `Nancy.NancyModule` and registering at least one route. I set up a &quot;Nancy: Hello World&quot; message on the root `/` endpoint and an OS version string on the `/os` endpoint:
 
 <pre><code>using System;
 using Nancy;
@@ -231,7 +231,7 @@ The application is very simple but certainly enough to deploy the first version 
 
 ### Create a Dockerfile
 
-First I need to build a Docker image which will contain the entire application and all of its dependencies. For this I have to create a recipe which defines what exactly goes into the image. The recipe is a `Dockerfile`, an ordinary human readable text file with instructions on how to compose an image. It is important to name the file exactly as shown, without a file extension and a capital &quot;D&quot;.
+First I need to build a Docker image which will contain the entire application and all of its dependencies. For this I have to create a recipe which defines what exactly goes into the image. The recipe is a `Dockerfile`, an ordinary human readable text file with instructions on how to compose an image. It is important to name the file exactly as shown, without a file extension and with a capital &quot;D&quot;.
 
 It is good practice to add the Dockerfile into your project folder, because it may change when your project changes:
 
@@ -263,17 +263,17 @@ If you look at the [official Mono repository](https://hub.docker.com/_/mono/) yo
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-01-07/24213790396_54b8ec37c9_o.png" alt="mono-latest-image-tag, Image by Dustin Moris Gorski">
 
-It depends on your use case which tag makes the most sense for your application. Currently they all have been built from the same Dockerfile, but only tag `4.2.1.102` is explicit enough to always guarantee the exact same build. Personally I would chose this one for a production application:
+It depends on your use case which tag makes the most sense for your application. Currently they all have been built from the same Dockerfile, but only tag `4.2.1.102` is explicit enough to always guarantee the exact same build. Personally I would choose this one for a production application:
 
 <pre><code>FROM mono:4.2.1.102</code></pre>
 
-The next two instructions are very straight forward. I want to create a new folder called `/app` and copy all relevant files, which are required to execute the application, into this folder. Remember that the Dockerfile gets copied into the build output folder. This means that I basically have to copy everything from the same directory where the Dockerfile sits into the `/app` folder:
+The next two instructions are very straightforward. I want to create a new folder called `/app` and copy all relevant files, which are required to execute the application, into this folder. Remember that the Dockerfile gets copied into the build output folder. This means that I basically have to copy everything from the same directory where the Dockerfile sits into the `/app` folder:
 
 <pre><code>RUN mkdir /app
 COPY . /app
 </code></pre>
 
-My Nancy application has been configured to listen to port 8888. With the [EXPOSE](https://docs.docker.com/engine/reference/builder/#expose) instruction I inform Docker that the container listens to this specific port:
+My Nancy application has been configured to listen on port 8888. With the [EXPOSE](https://docs.docker.com/engine/reference/builder/#expose) instruction I inform Docker that the container listens on this specific port:
 
 <pre><code>EXPOSE 8888
 </code></pre>
@@ -356,7 +356,7 @@ This is pretty awesome. With almost no effort we managed to run a Nancy .NET app
 You can map the Docker IP address to a friendly DNS by editing your Windows hosts file:
 
 1. Open `C:\Windows\System32\drivers\etc\hosts` as an administrator
-2. Add a new mapping to a memorable DNS, e.g: `192.168.99.100	docker.local`
+2. Add a new mapping to a memorable DNS, e.g.: `192.168.99.100	docker.local`
 3. Save the file
 
 Now you can type `docker.local:8888` into your browser and get the same result:
@@ -381,21 +381,21 @@ Let's make a small change to the Nancy IndexModule:
 }
 </code></pre>
 
-It is a fairly straight forward change. I load an environment setting with the name &quot;Secret&quot; into a local variable and expose it later.
+It is a fairly straightforward change. I load an environment setting with the name &quot;Secret&quot; into a local variable and expose it later.
 
 This environment setting could be anything, but typically it includes sensitive data like encryption keys, database connection strings or other environment specific settings such as error log paths.
 
-Needles to say that exposing the secret to the public is only for the purpose of this demo to show that it works.
+Needless to say, exposing the secret to the public is only for the purpose of this demo to show that it works.
 
 Now I need to compile the application and build a new Docker image again, following the same instructions as before. I tagged the new image with `docker-demo-nancy:0.2.0`.
 
 Before I launch a new container I want to stop the current one to avoid a clash on port 8888, otherwise I would happily run them side by side.
 
-After I ran `docker stop {container-id}` I launch a new container with:
+After I run `docker stop {container-id}` I launch a new container with:
 
 <pre><code>docker run -d -p 8888:8888 -e Secret=S3cReT docker-demo-nancy:0.2.0</code></pre>
 
-The `docker run` command takes in one or many `-e` options to specify environment settings. There are a few [more options on specifiying environment settings](https://docs.docker.com/engine/reference/commandline/run/#set-environment-variables-e-env-env-file), but the only one which you would ever want to use in a live environment is the [`--env-file`](https://docs.docker.com/engine/reference/commandline/run/#set-environment-variables-e-env-env-file) option to load all environment variables from an external file.
+The `docker run` command takes in one or many `-e` options to specify environment settings. There are a few [more options for specifying environment settings](https://docs.docker.com/engine/reference/commandline/run/#set-environment-variables-e-env-env-file), but the only one which you would ever want to use in a live environment is the [`--env-file`](https://docs.docker.com/engine/reference/commandline/run/#set-environment-variables-e-env-env-file) option to load all environment variables from an external file.
 
 This has many advantages:
 
@@ -414,10 +414,10 @@ Going to [docker.local:8888/secret](http://docker.local:8888/secret) will expose
 
 ## Recap
 
-This brings me to the end of my first blog post on running .NET applications in Docker. I hope I could shed more light on some of the Docker basics and demonstrate how quick and easy you can build .NET applications for Docker.
+This brings me to the end of my first blog post on running .NET applications in Docker. I hope I could shed more light on some of the Docker basics and demonstrate how quickly and easily you can build .NET applications for Docker.
 
 For this demo I chose the NancyFx framework to build a web application, but I could have equally written a regular .NET application which can run on Mono or used ASP.NET 5 which does not only run on Mono but also on the new CoreCLR which is cross platform compatible.
 
-Obviously there is a lot more that comes into running .NET apps in Docker which I haven't covered in this blog post. Some of these things are debugging applications in a Docker container, building Docker images from your CI and managing containers in production. Watch out for further blog posts where I will drill down into some of those topics!
+Obviously there is a lot more that goes into running .NET apps in Docker which I haven't covered in this blog post. Some of these things are debugging applications in a Docker container, building Docker images from your CI and managing containers in production. Watch out for further blog posts where I will drill down into some of those topics!
 
 *The full [source code of the demo application](https://github.com/dustinmoris/Docker-Demo-Nancy) can be found on GitHub. I have also uploaded the Docker images to [my public repository on Docker Hub](https://hub.docker.com/r/dustinmoris/docker-demo-nancy/).*

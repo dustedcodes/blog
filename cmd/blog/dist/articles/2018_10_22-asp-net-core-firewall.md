@@ -9,9 +9,9 @@ About a month ago I experienced an issue with one of my online services which is
 
 After a quick Google search I discovered that [bypassing Cloudflare](https://blog.christophetd.fr/bypassing-cloudflare-using-internet-wide-scan-data/) is not that difficult and actually quite [well documented on the internet](https://support.cloudflare.com/hc/en-us/articles/115003687931-Warning-about-exposing-your-origin-IP-address-via-DNS-records). To my rescue I also discovered that [Cloudflare publishes a list of all their IPv4 and IPv6 addresses](https://www.cloudflare.com/ips/) which web administrators (is that even still a thing?) can use to set up IP address filtering on their web services to specifically prevent scenarios like this. I needed a quick solution and therefore went on another internet search for an ASP.NET Core middleware which would block all incoming requests which did not originate from a known Cloudflare address. The closest I could find was an article on a [Client IP safelist](https://docs.microsoft.com/en-us/aspnet/core/security/ip-safelist?view=aspnetcore-2.1), but it didn't allow me to "safelist" an entire IP address range like the ones which Cloudflare has made public (e.g. `103.21.244.0/22`).
 
-Knowing that I couldn't afford to run with this issue for much longer I decided to quickly hack my own IP address filtering middleware together. After a couple of hours of mad programming and copy pasting from Stackoverflow  I had a quick and dirty solution deployed to production. It wasn't perfect, but it worked. My initial hack was able to validate an incoming IP address against all of Cloudflare's published CIDR notations and either grant or deny access to the requested resource. I was really happy how well it worked and after my pressing issue had been solved I wanted to deploy the same solution to all of my other ASP.NET Core services too.
+Knowing that I couldn't afford to run with this issue for much longer I decided to quickly hack my own IP address filtering middleware together. After a couple of hours of mad programming and copy-pasting from Stack Overflow I had a quick and dirty solution deployed to production. It wasn't perfect, but it worked. My initial hack was able to validate an incoming IP address against all of Cloudflare's published CIDR notations and either grant or deny access to the requested resource. I was really happy with how well it worked and after my pressing issue had been solved I wanted to deploy the same solution to all of my other ASP.NET Core services too.
 
-A week later I published a slightly more polished version of the middleware as a NuGet package called [Firewall](https://www.nuget.org/packages/Firewall/). Today I deployed another version with major architectural improvements which made [Firewall](https://github.com/dustinmoris/Firewall) a much more flexible and useful library to a wider range of applications. In the rest of this blog post I would like to demonstrate some of the features which Firewall can do for an ASP.NET Core application.
+A week later I published a slightly more polished version of the middleware as a NuGet package called [Firewall](https://www.nuget.org/packages/Firewall/). Today I deployed another version with major architectural improvements which made [Firewall](https://github.com/dustinmoris/Firewall) a much more flexible and useful library to a wider range of applications. In the rest of this blog post I would like to demonstrate some of the features which Firewall provides for an ASP.NET Core application.
 
 ## How Firewall works
 
@@ -58,7 +58,7 @@ namespace BasicApp
 
 The main feature can be enabled through the `UseFirewall()` extension method, which registers the `FirewallMiddleware` in the ASP.NET Core pipeline.
 
-Rules for the Firewall are configured through the so called `FirewallRulesEngine`. The [Firewall NuGet package](https://www.nuget.org/packages/Firewall/) comes with a set of default rules which are ready to use. For example the `ExceptFromCloudflare()` extension method will automatically configure the Firewall to retrieve the latest version of all of Cloudflare's IPv4 and IPv6 address ranges and subsequently validate incoming requests against them:
+Rules for the Firewall are configured through the so-called `FirewallRulesEngine`. The [Firewall NuGet package](https://www.nuget.org/packages/Firewall/) comes with a set of default rules which are ready to use. For example the `ExceptFromCloudflare()` extension method will automatically configure the Firewall to retrieve the latest version of all of Cloudflare's IPv4 and IPv6 address ranges and subsequently validate incoming requests against them:
 
 ```
 app.UseFirewall(
@@ -82,7 +82,7 @@ app.UseFirewall(
         .ExceptFromLocalhost());
 ```
 
-In the example above an incoming request will be first checked if it came from the same host, then if it came from the web administrator's home address and afterwards if it came from one of Cloudflare's IP addresses before the request will get denied. The request needs to satisfy only one of the rules in order to pass validation.
+In the example above an incoming request will first be checked to see if it came from the same host, then if it came from the web administrator's home address and afterwards if it came from one of Cloudflare's IP addresses before the request gets denied. The request needs to satisfy only one of the rules in order to pass validation.
 
 The reverse order of validation might seem a little bit weird at first, but it is simply explained by exposing the underlying architecture which is nothing more than a standard decorator composition pattern:
 
@@ -171,6 +171,6 @@ public void Configure(IApplicationBuilder app)
 }
 ```
 
-It is important to understand that this HTTP header is not guaranteed to be safe (as anything else which is client generated) and therefore it is not recommended to set the `ForwardedLimit` to a value greater than 1 unless the application is also set up with a list of trusted proxies (`KnownProxies` or `KnownNetworks`). If this is not done correctly then a malicious user could pretend to be a trusted source by setting the `X-Forwarded-For` header to a known (trusted) IP address.
+It is important to understand that this HTTP header is not guaranteed to be safe (like anything else which is client-generated) and therefore it is not recommended to set the `ForwardedLimit` to a value greater than 1 unless the application is also set up with a list of trusted proxies (`KnownProxies` or `KnownNetworks`). If this is not done correctly then a malicious user could pretend to be a trusted source by setting the `X-Forwarded-For` header to a known (trusted) IP address.
 
 If you think this short article was useful or if you've got your own ASP.NET Core website running behind Cloudflare then please go and check out the [Firewall](https://github.com/dustinmoris/Firewall) project and secure your application against unwanted traffic too.

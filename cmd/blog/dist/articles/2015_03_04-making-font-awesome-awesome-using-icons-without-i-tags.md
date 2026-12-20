@@ -10,7 +10,7 @@
 <p>There is one thing which I don't find that awesome though. It pollutes your HTML with a lot of styling markup.</p>
 <p>Let me explain the problem with an example...</p>
 <h2>The Problem</h2>
-<p>The default way to include an icon into your website is by adding an &lt;i&gt; tag into your HTML code; like this:</p>
+<p>The default way to include an icon in your website is by adding an &lt;i&gt; tag to your HTML code, like this:</p>
 <pre><code>&lt;i class=&quot;fa fa-car&quot;&gt;&lt;/i&gt;</code></pre>
 <p>
     For example, the <a href="http://fortawesome.github.io/Font-Awesome/icon/car/">car icon</a> will render into:<br /><i class="fa fa-car"></i>
@@ -21,7 +21,7 @@
 <h2>Solutions out in the wild</h2>
 <p>A quick Google search brought up some solutions to the problem. None of them without any drawback though.</p>
 <h3>#1 Shipping a modified copy of Font Awesome</h3>
-<p>By providing your own copy of Font Awesome you'd obviously be able to do what you like and easily solve the problem, however this appraoch has some major issues:</p>
+<p>By providing your own copy of Font Awesome you'd obviously be able to do what you like and easily solve the problem, however this approach has some major issues:</p>
 <ol>
     <li>I don't want to maintain a custom copy of Font Awesome</li>
     <li>The library is quite big and I really want to benefit from the public CDN</li>
@@ -41,15 +41,15 @@
     vertical-align: middle;
 }
 </code></pre>
-<p>The result will be visually perfect, but there are a few things which I don't like about this appraoch:</p>
+<p>The result will be visually perfect, but there are a few things which I don't like about this approach:</p>
 <ol>
     <li>I have to add custom CSS for each tag which I want to decorate</li>
     <li>The unicode character can change</li>
-    <li>It is not readable! CSS code is still code and deserves the same best practices like any other code</li>
+    <li>It is not readable! CSS code is still code and deserves the same best practices as any other code</li>
 </ol>
 
 <h2>Analysing the Font Awesome CSS classes</h2>
-<p>After I wasn't really satisfied with any of the proposed solutions I tried to find a better one.</p>
+<p>Since I wasn't really satisfied with any of the proposed solutions, I tried to find a better one.</p>
 <h3>Let's break it down</h3>
 <p>Each icon consists of two CSS classes - the shared &quot;fa&quot; class and an icon-specific class like &quot;fa-car&quot;. Setting only the icon-specific class will result in a not very meaningful unicode character:</p>
 <pre><code>&lt;a class=&quot;fa-car&quot; href=&quot;#&quot;&gt;This is a link&lt;/a&gt;</code></pre>
@@ -59,7 +59,7 @@
 <p>Evidently this class only adds the content to the ::before attribute of the target element. The conclusion is that the actual styling gets applied via the &quot;fa&quot; class:</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-03-04/16523945879_3588abcda2_o.png" alt="CSS source code of the Font Awesome fa class, Image by Dustin Moris Gorski">
 <p>Now this makes sense. The content from the ::before attribute gets rendered inside the original tag and therefore also picks up the styling from the fa class.</p>
-<p>Everything from the fa class could equally go into the icon class as part of the ::before attribute, but I can see why the Font Awesome team has extracted it into a shared class, because it is the same for every icon and would be otherwise a maintenance nightmare.</p>
+<p>Everything from the fa class could equally go into the icon class as part of the ::before attribute, but I can see why the Font Awesome team has extracted it into a shared class, because it is the same for every icon and would otherwise be a maintenance nightmare.</p>
 
 <h2>The ultimate solution (or at least the best I came up with)</h2>
 <p>After inspecting the code I realised that all I need is to create one additional class in a custom style sheet to fix the problem:</p>
@@ -84,7 +84,7 @@
     <li>I can continue to use the original Font Awesome CDN library</li>
     <li>I don't need to add empty i-tags</li>
     <li>It doesn't interfere with other CSS on targeted elements</li>
-    <li>I don't have to make a custom CSS change for each individual icon (unlike the unicode appraoch)</li>
+    <li>I don't have to make a custom CSS change for each individual icon (unlike the unicode approach)</li>
     <li>The code is readable!</li>
 </ul>
 <p>
@@ -93,6 +93,6 @@
 <p>
     Result:<br /><a class="icon fa-car" href="#">This is a link</a>
 </p>
-<p>Especially the fact that I don't have to use the unicode characters is very appealing. When I read the code &quot;icon fa-car&quot; it is pretty obvious what the rendered result will look like.</p>
+<p>The fact that I don't have to use the unicode characters is especially appealing. When I read the code &quot;icon fa-car&quot; it is pretty obvious what the rendered result will look like.</p>
 <h2>Conclusion</h2>
-<p>At the moment I haven't found a drawback with this appraoch, but there might be something which I have overlooked. If you know of any issues or if you know an even better appraoch, then please let me know! Feedback is much appreciated!</p>
+<p>At the moment I haven't found a drawback with this approach, but there might be something which I have overlooked. If you know of any issues or if you know an even better approach, then please let me know! Feedback is much appreciated!</p>

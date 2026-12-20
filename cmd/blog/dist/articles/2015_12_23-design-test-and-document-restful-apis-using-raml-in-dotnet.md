@@ -15,14 +15,14 @@ Intuitive API design is obviously very important, but equally important and ofte
 
 Having said that we all know how difficult it is to keep documentation up to date. It is very loosely coupled to the actual implementation without any enforcement other than a human trial and error process.
 
-In this article I would like to demonstrate how we can close this gap by building a RESTful API with a design- and test first approach using [RAML](http://raml.org/).
+In this article I would like to demonstrate how we can close this gap by building a RESTful API with a design- and test-first approach using [RAML](http://raml.org/).
 
 I will showcase an entire end to end scenario by building a simple demo API and covering the following steps:
 
 1.   [Design an API using RAML](#design-an-api-using-raml)
 2.   [Generate a client from the RAML document](#generate-a-client-from-the-raml-document)
 3.   [Write tests using the auto-generated client](#write-tests-using-the-auto-generated-client)
-4.   [Implement the API to satisfay the tests](#implement-the-api-to-satisfy-the-tests)
+4.   [Implement the API to satisfy the tests](#implement-the-api-to-satisfy-the-tests)
 5.   [Document and review an API using the Anypoint Platform](#document-and-review-an-api-using-the-anypoint-platform)
 
 But first let me briefly introduce you to RAML:
@@ -40,7 +40,7 @@ At the time of writing there are two public specifications:
 
 In this blog post I will be using RAML 0.8 and assume that you are familiar enough with the spec to follow my simple examples as part of the demo.
 
-For further reading I would recommend to go through the official RAML tutorials explaining the basic concepts and more advanced features in your own time and at your own pace:
+For further reading I would recommend going through the official RAML tutorials explaining the basic concepts and more advanced features in your own time and at your own pace:
 
 -   [RAML 100 Tutorial (Basics)](http://raml.org/developers/raml-100-tutorial)
 -   [RAML 200 Tutorial (Advanced)](http://raml.org/developers/raml-200-tutorial)
@@ -54,7 +54,7 @@ As I mentioned earlier, for the purpose of this demo I would like to build a ver
 -   ***GET** /status/{parcelId}* will return the status of a parcel
 -   ***PUT** /status/{parcelId}* will update the status of a parcel
 
-RAML is a [YAML](http://www.yaml.org/) based language and designed for human readability. The beauty of this is that you can write RAML in a basic editor without fancy syntax highlighting and it will be still easy to read and understand.
+RAML is a [YAML](http://www.yaml.org/) based language and designed for human readability. The beauty of this is that you can write RAML in a basic editor without fancy syntax highlighting and it will still be easy to read and understand.
 
 However, there is a good [Atom](https://atom.io/) plugin called [API Workbench](http://apiworkbench.com/) which I am using to kick start my API:
 
@@ -177,7 +177,7 @@ traits:
 
 Every trait has a unique name. In this case I called it `requiresValidParcelId`.
 
-Perhaps you noticed the `schema: ErrorMessage` in the declaration of the response body. Shared schemas is another feature of RAML. I created an `ErrorMessage` schema to describe the JSON payload of an error response:
+Perhaps you noticed the `schema: ErrorMessage` in the declaration of the response body. Shared schemas are another feature of RAML. I created an `ErrorMessage` schema to describe the JSON payload of an error response:
 
 <pre><code>...
 schemas:
@@ -194,9 +194,9 @@ schemas:
         }
       }</code></pre>
 
-Overall it is the same principle as to how I defined the success response in my previous example, except that this one is declared in a separate section which allows multiple re-use inside RAML.
+Overall it is the same principle as how I defined the success response in my previous example, except that this one is declared in a separate section which allows it to be reused multiple times inside RAML.
 
-At last I need to hook up my endpoint with the trait:
+Lastly, I need to hook up my endpoint with the trait:
 
 <pre><code>...
 /status/{parcelId}:
@@ -339,7 +339,7 @@ After a successful install I have an additional context menu when I right click 
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-23/23596120010_2895ee90f2_o.png" alt="RAML-Demo-Add-RAML-Reference, Image by Dustin Moris Gorski">
 
-A click on that menu item pops up a pretty much self-explaining dialog:
+A click on that menu item pops up a pretty much self-explanatory dialog:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-23/23783503252_f6263a16ef_o.png" alt="RAML-Demo-Add-RAML-Reference-Dialog, Image by Dustin Moris Gorski">
 
@@ -395,9 +395,9 @@ public async Task IntegrationTest1()
             parcelId);</strong>
 }</code></pre>
 
-The amazing thing is that the entire client code has been auto-generated during the import. Every member of the class such as the `StatusParcelId` or the `Put(...)` method, as well as the `StatusParcelIdPutRequestContent` DTO class have been auto-magically created for me.
+The amazing thing is that the entire client code was auto-generated during the import. Every member of the class such as the `StatusParcelId` or the `Put(...)` method, as well as the `StatusParcelIdPutRequestContent` DTO class, has been auto-magically created for me.
 
-Remember, all I have done so far was to describe my API using RAML and with a few additional clicks in Visual Studio I am now able to write full fletched integration tests against an API which doesn't even exist yet!
+Remember, all I have done so far was to describe my API using RAML and with a few additional clicks in Visual Studio I am now able to write full-fledged integration tests against an API which doesn't even exist yet!
 
 I find this pretty cool.
 
@@ -496,7 +496,7 @@ For that reason I'll make it short and fast forward the implementation to the po
 
 This (quick and dirty) snippet doesn't implement the entire API, but enough to make the test go green.
 
-After cheating myself through step 4 let's move on to the next and final part of this article and look at another important criteria of building a RESTful API.
+After cheating myself through step 4 let's move on to the next and final part of this article and look at another important criterion of building a RESTful API.
 
 <h2 id="document-and-review-an-api-using-the-anypoint-platform">5. Document and review an API using the Anypoint Platform</h2>
 
@@ -520,7 +520,7 @@ This is where I find the [Anypoint Platform](https://anypoint.mulesoft.com/apipl
 
 Among many other features [Anypoint](https://anypoint.mulesoft.com/) allows me to document and publish my API with an interactive designer (much like the API Workbench but even richer) and create a live Portal at no cost.
 
-The designer is exceptionally well done. It offers many features like syntax highlighting, intellisense, instant RAML validation and auto-suggestion of available nodes:
+The designer is exceptionally well done. It offers many features like syntax highlighting, IntelliSense, instant RAML validation and auto-suggestion of available nodes:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-23/23881341396_87c12df3f3_o.png" alt="RAML-Demo-Anypoint-Designer-Editor, Image by Dustin Moris Gorski">
 
@@ -534,7 +534,7 @@ It even goes as far as allowing me to interact with a mocked service while worki
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-23/23881341456_e44ba5d047_o.png" alt="RAML-Demo-Anypoint-Designer-Preview, Image by Dustin Moris Gorski">
 
-When I click the Try It button it displays me a form with all relevant parameters pre-populated with the values from the examples in my RAML:
+When I click the Try It button it displays a form with all relevant parameters pre-populated with the values from the examples in my RAML:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-23/23907433735_0847e4e5c9_o.png" alt="RAML-Demo-Anypoint-Designer-TryIt-Request, Image by Dustin Moris Gorski">
 

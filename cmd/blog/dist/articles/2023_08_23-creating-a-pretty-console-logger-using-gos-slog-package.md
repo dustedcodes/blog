@@ -17,11 +17,11 @@ So my next question was: How difficult can it be to create one myself? Luckily, 
 
 ## Objectives
 
-First let's address some of the shortcomings in the implementation outlined in the blog post referenced above. Unfortunately the custom handler fails to print preformatted attributes coming from the `WithAttrs` method. This means that attributes set on a parent logger are not propagated to child loggers at all. Additionally, the handler struggles to manage groups established on a parent logger too. Alongside these issues, there was no support for appending an `error` attribute, as well as addressing other edge cases which the original `JSONHandler` intuitively dealt with.
+First let's address some of the shortcomings in the implementation outlined in the blog post referenced above. Unfortunately the custom handler fails to print preformatted attributes coming from the `WithAttrs` method. This means that attributes set on a parent logger are not propagated to child loggers at all. Additionally, the handler struggles to manage groups established on a parent logger too. Alongside these issues, there was no support for appending an `error` attribute, nor did it address other edge cases which the original `JSONHandler` intuitively dealt with.
 
-This didn't come as a huge surprise, given the difficulty of crafting a custom `slog.Handler` as highlighted by the Go team themselves. In fact, writing a custom `slog.Handler` is not to be taken lightly, and the Go team anticipates that only a select number of package authors will find themselves in the need of undertaking this task. To facilitate this, the Go team has thoughtfully provided a [comprehensive guide to writing slog handlers](https://github.com/golang/example/tree/master/slog-handler-guide) to assist with this process.
+This didn't come as a huge surprise, given the difficulty of crafting a custom `slog.Handler` as highlighted by the Go team themselves. In fact, writing a custom `slog.Handler` is not to be taken lightly, and the Go team anticipates that only a select number of package authors will find themselves in need of undertaking this task. To facilitate this, the Go team has thoughtfully provided a [comprehensive guide to writing slog handlers](https://github.com/golang/example/tree/master/slog-handler-guide) to assist with this process.
 
-Either way, I have no desire of writing a complete `slog.Handler` myself for something which is only ever going to be relevant during development time. With this in mind I set myself the following requirements:
+Either way, I have no desire to write a complete `slog.Handler` myself for something which is only ever going to be relevant during development time. With this in mind I set myself the following requirements:
 
 #### Requirements:
 
@@ -30,7 +30,7 @@ Either way, I have no desire of writing a complete `slog.Handler` myself for som
 - Only use packages from the standard library
 - Keep it super simple (as I'm lazy)
 
-#### Non requirements:
+#### Non-requirements:
 
 - Doesn't have to be very fast
 - Doesn't have to be very memory efficient
@@ -43,7 +43,7 @@ The final logs should look something like this:
 
 ![Example 1](https://cdn.dusted.codes/images/blog-posts/2023-08-23/prettylog-example-1.png)
 
-Here's another example by enabling debug logs and adding source information to them:
+Here's another example with debug logs enabled and source information added:
 
 ![Example 2](https://cdn.dusted.codes/images/blog-posts/2023-08-23/prettylog-example-2.png)
 
@@ -53,7 +53,7 @@ If you like this log style then keep on reading.
 
 ## Creating a pretty console logger
 
-For the purpose of this blog post I am calling this package `prettylog` but you can copy paste this logger into your own codebase and call it whatever you want.
+For the purpose of this blog post I am calling this package `prettylog` but you can copy-paste this logger into your own codebase and call it whatever you want.
 
 Let's start with the function that will add color to the console output:
 
@@ -106,8 +106,8 @@ type Handler struct {
 The handler has three dependencies:
 
 - A "nested" `slog.Handler` which we wrap to effectively fulfil most of our handler's logic.
-- A `*bytes.Buffer` with the purpose to capture the output from the "nested" handler.
-- A mutex to guarantee thread safe access to our `*bytes.Buffer`.
+- A `*bytes.Buffer` with the purpose of capturing the output from the "nested" handler.
+- A mutex to guarantee thread-safe access to our `*bytes.Buffer`.
 
 All three dependencies will make more sense once we implement the `Handle` function.
 
@@ -200,7 +200,7 @@ func (h *Handler) computeAttrs(
 }
 ```
 
-The `computeAttrs` works as following:
+The `computeAttrs` function works as follows:
 
 1. It initially locks the mutex to ensure synchronized access across all goroutines utilizing the same logger or a child logger that shares the same `*bytes.Buffer`.
 2. It defers the process of resetting the buffer (necessary to prevent outdated Attrs from previous `Log` calls) and releasing the mutex once the task is complete.
@@ -221,7 +221,7 @@ if err != nil {
 }
 ```
 
-Through invoking `computeAttrs`, we can obtain the `attrs` map, which we subsequently convert into a neatly formatted (indented) JSON string using marshaling. Admittedly, this code isn't the most efficient approach (writing a JSON string into a buffer, deserializing it into an object, and then re-serializing it as a string), but it's worth mentioning that I couldn't identify a more effective method to obtain an indented JSON string from the `slog.JSONHandler`. Fortunately, as highlighted earlier, this handler isn't designed to achieve peak speed performance in any case.
+By invoking `computeAttrs`, we can obtain the `attrs` map, which we subsequently convert into a neatly formatted (indented) JSON string using marshaling. Admittedly, this code isn't the most efficient approach (writing a JSON string into a buffer, deserializing it into an object, and then re-serializing it as a string), but it's worth mentioning that I couldn't identify a more effective method to obtain an indented JSON string from the `slog.JSONHandler`. Fortunately, as highlighted earlier, this handler isn't designed to achieve peak speed performance in any case.
 
 Finally, we attach the formatted JSON string in a dark gray hue to our "pretty" log entry:
 
@@ -234,7 +234,7 @@ fmt.Println(
 )
 ```
 
-The final `Handle` method looks as following:
+The final `Handle` method looks as follows:
 
 ```go
 func (h *Handler) Handle(ctx context.Context, r slog.Record) error {
@@ -321,7 +321,7 @@ The entire code can be found on [GitHub](https://github.com/dusted-go/logging/tr
 
 ## Final result
 
-Below are a few examples of how those pretty logs will look like.
+Below are a few examples of what those pretty logs will look like.
 
 Example of a logger with no `*slog.HandlerOptions`:
 
@@ -335,4 +335,4 @@ Making sure custom `ReplaceAttr` functions are supported:
 
 ![Example 5](https://cdn.dusted.codes/images/blog-posts/2023-08-23/prettylog-example-5.png)
 
-Hopefully this blog post proved to be useful. It certainly provided me a valuable exercise for delving into the new `log/slog` package and gaining a better understanding of Go's latest structured logging capabilities.
+Hopefully this blog post proved to be useful. It certainly provided me with a valuable exercise for delving into the new `log/slog` package and gaining a better understanding of Go's latest structured logging capabilities.

@@ -5,7 +5,7 @@
 
 # Using .env in .NET
 
-.NET (Core) comes with a lot of bells and whistles. One of them is the sheer amount of managing application secrets and settings. Developers have a variety of options from which they can load application settings using the `ConfigurationBuilder` class. The [official ASP.NET Core documentation](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-5.0) lists all options as following:
+.NET (Core) comes with a lot of bells and whistles. One of them is the sheer number of ways to manage application secrets and settings. Developers have a variety of options from which they can load application settings using the `ConfigurationBuilder` class. The [official ASP.NET Core documentation](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-5.0) lists all options as follows:
 
 - Settings files, such as appsettings.json
 - Environment variables
@@ -18,19 +18,19 @@
 
 Additionally .NET developers can choose between strongly typed configuration classes, `IOptions<T>` wrappers, `IOptionsSnapshot<T>` wrappers or the `IOptionsMonitor<T>` interface to access their settings. Theoretically there are also the [`IOptionsChangeTokenSource<T>`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.ioptionschangetokensource-1?view=dotnet-plat-ext-5.0), [`IOptionsFactory<T>`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.ioptionsfactory-1?view=dotnet-plat-ext-5.0), [`IOptionsMonitorCache<T>`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.ioptionsmonitorcache-1?view=dotnet-plat-ext-5.0) interfaces and the [`OptionsManager<T>`](https://docs.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.optionsmanager-1?view=dotnet-plat-ext-5.0) class, but most users will never need to use them.
 
-Most modern cloud based applications don't even require half of those features. If anything the [ASP.NET Core options pattern](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options?view=aspnetcore-5.0) can feel a little bit bloated which can overcomplicate an application and make it more difficult to understand for people outside one's team. The much simpler and often entirely sufficient alternative are environment variables!
+Most modern cloud based applications don't even require half of those features. If anything the [ASP.NET Core options pattern](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options?view=aspnetcore-5.0) can feel a little bit bloated which can overcomplicate an application and make it more difficult to understand for people outside one's team. The much simpler and often entirely sufficient alternative is environment variables!
 
 <div class="tip"><p><strong>Tip:</strong> If you would like to learn more about the different configuration implementations in ASP.NET Core then check out <a href="https://andrewlock.net/tag/configuration/" target="_blank">Andrew Lock's blog</a> where he wrote about <a href="https://andrewlock.net/using-multiple-instances-of-strongly-typed-settings-with-named-options-in-net-core-2-x/" target="_blank">several of the mentioned interfaces</a> and <a href="https://andrewlock.net/creating-singleton-named-options-with-ioptionsmonitor/" target="_blank">explained how and when to use them</a>.</p></div>
 
 ## Environment variables
 
-In the cloud most settings are configured via environment variables. The ease of configuration, their wide spread support and the simplicity of environment variables makes them a very compelling option. Setting environment variables during development is a little bit more tricky though. It's not any harder than in the cloud, but it's significantly more inconvenient when someone wants to quickly add, remove or edit a variable. Additionally there is a risk of collision when working on multiple applications at the same time. Environment variables like `LOG_LEVEL`, `SECRET_KEY` or `WEB_PORT` are common enough to appear in more than one project. Having to constantly change those values when switching context can become tiresome. Luckily environment variables can be configured at different levels. They can be set on a machine level, user level or for a single process. The latter is the preferred solution during development. Dotenv (.env) files are a great way of making that easy!
+In the cloud most settings are configured via environment variables. The ease of configuration, their widespread support and the simplicity of environment variables make them a very compelling option. Setting environment variables during development is a little bit more tricky though. It's not any harder than in the cloud, but it's significantly more inconvenient when someone wants to quickly add, remove or edit a variable. Additionally there is a risk of collision when working on multiple applications at the same time. Environment variables like `LOG_LEVEL`, `SECRET_KEY` or `WEB_PORT` are common enough to appear in more than one project. Having to constantly change those values when switching context can become tiresome. Luckily environment variables can be configured at different levels. They can be set on a machine level, user level or for a single process. The latter is the preferred solution during development. Dotenv (.env) files are a great way of making that easy!
 
 ## The .NET way
 
 Before explaining &quot;Dotenv&quot; files let's take a quick look at how configuration is typically done in .NET 5 (Core).
 
-The framework strongly prescribes developers to create an `appsettings.json` file in the root of their project and configure their application settings in JSON:
+The framework strongly prescribes creating an `appsettings.json` file in the root of a project and configuring application settings in JSON:
 
 ```json
 {
@@ -69,7 +69,7 @@ SERVER__PORT=8080
 SERVER__FORCEHTTPS=true
 ```
 
-This is such an odd way of configuring environment variables that seeing names such as `SERVER__FORCEHTTPS` are almost a certain giveaway that the underlying architecture is in .NET.
+This is such an odd way of configuring environment variables that seeing names such as `SERVER__FORCEHTTPS` is almost a certain giveaway that the underlying architecture is in .NET.
 
 ## The ALT.NET way (using .env)
 
@@ -87,7 +87,7 @@ SERVER_FORCE_HTTPS=true
 
 Well that's how developers would do it in many other programming languages where the use of `.env` files is more prevalent. A `.env` file is essentially just a flat file specifying environment variables like the ones above. When an engineer launches their application during development then the `.env` file gets parsed and all variables within it will get set on a process level before anything else tries to read them. As the values are set on a process level they will only persist during the currently executing process and vanish on shutdown.
 
-This has several benefits over the `appsettings.json` file approach. First is the incredible simplicity. Secondly is predictability. There is no need to configure multiple configuration providers. An application only retrieves its settings from one source and nowhere else. There is also no complexity around what happens when certain settings are stored in one location (e.g. `appsettings.json`) and other settings in another (e.g. environment variables). Will they merge or replace each other? If an application relies on only environment variables then this is not something to worry about.
+This has several benefits over the `appsettings.json` file approach. First is the incredible simplicity. Second is predictability. There is no need to configure multiple configuration providers. An application only retrieves its settings from one source and nowhere else. There is also no complexity around what happens when certain settings are stored in one location (e.g. `appsettings.json`) and other settings in another (e.g. environment variables). Will they merge or replace each other? If an application relies on only environment variables then this is not something to worry about.
 
 Another benefit is how engineers think of configuration. The `appsettings.json` approach invites developers to create overly complex configuration hierarchies. They are easy to read and change during development, but more cumbersome to manage in production.
 
@@ -106,9 +106,9 @@ For example take this snippet as an illustration:
 }
 ```
 
-In JSON format this looks totally fine, but in reality it probably isn't. Apart from being a data persistence technology, Redis and SQL Server have very little in common. In fact they are probably used for complete different application functionalities. Thus it makes very little sense to group them under one universal `Databases` configuration node together.
+In JSON format this looks totally fine, but in reality it probably isn't. Apart from being a data persistence technology, Redis and SQL Server have very little in common. In fact they are probably used for completely different application functionalities. Thus it makes very little sense to group them under one universal `Databases` configuration node together.
 
-Remember in production these will need to get configured as following:
+Remember in production these will need to get configured as follows:
 
 ```ini
 DATABASES__SQLSERVER__CONNECTIONSTRING=foo-bar
@@ -190,7 +190,7 @@ var config =
 
 Now I can add a `.env` file into the root of my application and configure environment variables like in production.
 
-Of course the file doesn't have to be named `.env` and one can rename it to whichever name suits them best. Regardless which name one settles on, don't forget to add it to one's `.gitignore` file. Especially in open source projects you wouldn't want to commit development secrets into the public domain.
+Of course the file doesn't have to be named `.env` and one can rename it to whichever name suits them best. Regardless of which name one settles on, don't forget to add it to one's `.gitignore` file. Especially in open source projects you wouldn't want to commit development secrets into the public domain.
 
 ### Loading .env files in F#
 
@@ -269,7 +269,7 @@ Just like in C# don't forget to add the `.env` file to your `.gitignore` rules!
 
 ### What if an environment variable changes?
 
-A lot of complexity in .NET's configuration classes come from the &quot;need&quot; to react to changes. A web server is a long running process and if someone wants to change a value in `appsettings.json` then any functionality which relies on that setting also has to learn about the update. However most current application hosting solutions such as serverless functions or Kubernetes clusters automatically reload an application on configuration changes, so while it might be an interesting problem to think about, it's certainly more of a theoretical than practical issue. The simple `.env` solution works just fine.
+A lot of complexity in .NET's configuration classes comes from the &quot;need&quot; to react to changes. A web server is a long running process and if someone wants to change a value in `appsettings.json` then any functionality which relies on that setting also has to learn about the update. However most current application hosting solutions such as serverless functions or Kubernetes clusters automatically reload an application on configuration changes, so while it might be an interesting problem to think about, it's certainly more of a theoretical than practical issue. The simple `.env` solution works just fine.
 
 ### Why not load environment variables via X?
 

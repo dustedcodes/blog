@@ -50,7 +50,7 @@ public class DomainClassTests
     }
 }</code></pre>
 
-<p>In true TDD practise you'd write just enough code to compile the project first, then let the test fail and at last return null to make it pass:</p>
+<p>In true TDD practice you'd write just enough code to compile the project first, then let the test fail and at last return null to make it pass:</p>
 <pre><code>public class DomainClass
 {
     public object DoSomeWork(object arg)
@@ -59,7 +59,7 @@ public class DomainClassTests
     }
 }</code></pre>
 
-<p><strong>However, at this point I have often seen developers implememnt a little bit more code than actually required by the test:</strong></p>
+<p><strong>However, at this point I have often seen developers implement a little bit more code than actually required by the test:</strong></p>
 <pre><code>public class DomainClass
 {
     public object DoSomeWork(object arg)
@@ -76,7 +76,7 @@ public class DomainClassTests
 <p>Someone might argue that the code is justified, because if you comment out the if statement the test will fail.</p>
 <p>This is not true though, because the entire condition as a whole is not required yet and as we have proven above, a simple <code>return null;</code> statement satisfies the test as well.</p>
 
-<p>This little mistake seems very harmless now, but it could inroduce a potential NullReferenceException later in the project when the first developer starts to re-factor code and remove redundant code.</p>
+<p>This little mistake seems very harmless now, but it could introduce a potential NullReferenceException later in the project when the first developer starts to re-factor code and remove redundant code.</p>
 
 <p>This will essentially happen when we continue implementing the remaining unit tests and business logic for the method under test:</p>
 
@@ -119,4 +119,4 @@ public class DomainClassTests
 
 <p>It means that <code>var result = _dependecy.ProcessData(arg);</code> will return null and make the test go green.</p>
 
-<p>This is why it is best to not introduce little short cuts in TDD and be careful during your code reviews as well!</p>
+<p>This is why it is best to not introduce little shortcuts in TDD and be careful during your code reviews as well!</p>

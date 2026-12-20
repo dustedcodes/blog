@@ -5,15 +5,15 @@
 
 # CircleCI build history charts and NuGet badges by Buildstats.info
 
-Quick update on [Buildstats.info](https://buildstats.info/). Two weeks ago I added [CircleCI](https://circleci.com/) to the list of  supported CI systems for the [build history chart](https://github.com/dustinmoris/CI-BuildStats#build-history-chart) and last weekend I implemented a new badge for [NuGet packages](https://github.com/dustinmoris/CI-BuildStats#nuget-badge) too.
+Quick update on [Buildstats.info](https://buildstats.info/). Two weeks ago I added [CircleCI](https://circleci.com/) to the list of supported CI systems for the [build history chart](https://github.com/dustinmoris/CI-BuildStats#build-history-chart) and last weekend I implemented a new badge for [NuGet packages](https://github.com/dustinmoris/CI-BuildStats#nuget-badge) too.
 
-CircleCI is the third continuous integration system which is supported by the build history chart now. AppVeyor and TravisCI are the other two. If you have a public open source project which is built by one of those systems then you might want to check out the official [documentation for the build history chart](https://github.com/dustinmoris/CI-BuildStats). Its quite cool and lets you create SVG badges like the one I did for my blog:
+CircleCI is the third continuous integration system which is supported by the build history chart now. AppVeyor and TravisCI are the other two. If you have a public open source project which is built by one of those systems then you might want to check out the official [documentation for the build history chart](https://github.com/dustinmoris/CI-BuildStats). It's quite cool and lets you create SVG badges like the one I did for my blog:
 
 <a href="https://ci.appveyor.com/project/dustinmoris/dustedcodes/history?branch=master" title="dusted.codes build history"><img src="https://buildstats.info/appveyor/chart/dustinmoris/dustedcodes?branch=master" alt="Build History Chart" /></a>
 
-On a complete separate note I also added a new SVG badge for [NuGet packages](https://github.com/dustinmoris/CI-BuildStats#nuget-badge).
+On a completely separate note I also added a new SVG badge for [NuGet packages](https://github.com/dustinmoris/CI-BuildStats#nuget-badge).
 
-I did not think of adding NuGet support in the beginning, but since [Shields.io](http://shields.io/) NuGet badges are broken for more than 2 weeks now I had to look for an alternative:
+I did not think of adding NuGet support in the beginning, but since [Shields.io](http://shields.io/) NuGet badges have been broken for more than 2 weeks now I had to look for an alternative:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-02-29/25255668592_5362a02717_o.png" alt="shields.io-broken-nuget-badges, Image by Dustin Moris Gorski" class="half-width">
 

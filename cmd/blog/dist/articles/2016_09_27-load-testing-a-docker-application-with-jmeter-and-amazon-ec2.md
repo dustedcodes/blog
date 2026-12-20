@@ -34,7 +34,7 @@ At the end of the script I added a `docker run` command to auto start the contai
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-09-27/29654177530_6e5a15a96d_o.png" alt="aws-launch-ec2-advanced-details, Image by Dustin Moris Gorski">
 
-Simply click through the rest of the wizard and a few minutes later you should be having a running Ubuntu VM with Docker and your application container running inside it.
+Simply click through the rest of the wizard and a few minutes later you should have a running Ubuntu VM with Docker and your application container running inside it.
 
 Make sure to map a port from the container to the host and open this port for inbound traffic. For example if I launched my container with the flag `-p 8080:8888` then I need to add the port 8080 to the inbound rules of the security group which is associated with this VM.
 
@@ -57,11 +57,11 @@ Only a short time later I have two successfully created VMs with Docker and JMet
 
 ## Running JMeter tests
 
-Running load tests from the JMeter instance is fairly straight forward now. I am going to remote connect to the JMeter instance, copy a JMeter test file on the machine and then launch the [JMeter command line tool](http://jmeter.apache.org/usermanual/get-started.html#non_gui) to run the load tests remotely. Afterwards I will download the JMeter results file and analyse the test data in my local JMeter GUI.
+Running load tests from the JMeter instance is fairly straightforward now. I am going to remote connect to the JMeter instance, copy a JMeter test file onto the machine and then launch the [JMeter command line tool](http://jmeter.apache.org/usermanual/get-started.html#non_gui) to run the load tests remotely. Afterwards I will download the JMeter results file and analyse the test data in my local JMeter GUI.
 
 ### Download PuTTY SSH client tools
 
-From here on I will describe the steps required to remote connect from a Windows desktop, which might be slightly different than what you'd have to do to connect from a Unix based system. However, most things are very similar and and it should not be too difficult to follow the steps from a Mac or Linux as well.
+From here on I will describe the steps required to remote connect from a Windows desktop, which might be slightly different than what you'd have to do to connect from a Unix based system. However, most things are very similar and it should not be too difficult to follow the steps from a Mac or Linux as well.
 
 In order to SSH from Windows to a Linux VM you will have to download the [PuTTY SSH client](http://www.chiark.greenend.org.uk/~sgtatham/putty/download.html). Whilst you are on the download page you might also download the [PSCP](https://the.earth.li/~sgtatham/putty/latest/x86/pscp.exe) and [PuTTYgen](https://the.earth.li/~sgtatham/putty/latest/x86/puttygen.exe) tools. One will be needed to securely transfer files between your Windows machine and the Linux VM and the other to convert the SSH key from the `.pem` to the `.ppk` file format.
 
@@ -84,12 +84,12 @@ Once completed you can use the new key file with the PuTTY SSH client to remote 
 4. On the left hand side in the tree view expand the &quot;SSH&quot; node and then select &quot;Auth&quot;
 5. Browse for the `.ppk` private key file
 6. Go back to &quot;Session&quot; in the tree view
-7. Type in a memorable name into the &quot;Saved Sessions&quot; field and click &quot;Save&quot;
+7. Type a memorable name into the &quot;Saved Sessions&quot; field and click &quot;Save&quot;
 8. Finally click on the &quot;Open&quot; button and connect to the VM
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-09-27/29322755824_be4874c21b_o.png" alt="putty-save-session, Image by Dustin Moris Gorski">
 
-At this point you should be presented with a terminal window and being connected to the JMeter EC2 instance.
+At this point you should be presented with a terminal window and be connected to the JMeter EC2 instance.
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-09-27/29949798345_8da765d601_o.png" alt="putty-ssh-terminal, Image by Dustin Moris Gorski">
 
@@ -97,7 +97,7 @@ At this point you should be presented with a terminal window and being connected
 
 Now you can use the `pscp.exe` tool from a normal Windows command prompt to copy files between your local Windows machine and the Ubuntu EC2 instance in the cloud.
 
-The first argument specifies the source location and the second argument the destination path. You can target remote paths by prepending the username and the saved session name to it.
+The first argument specifies the source location and the second argument the destination path. You can target remote paths by prepending the username and the saved session name to them.
 
 For example I downloaded the `pscp.exe` into `C:\temp\PuTTY` and have an existing JMeter test plan saved under `C:\temp\TestPlan.jmx` which I would like to upload to the JMeter instance. I named the session in PuTTY `demo-session` and therefore can run the following command from the Windows command prompt:
 
@@ -123,4 +123,4 @@ Finally when the test has finished you can download the results file via the PSC
 
 From here on everything should be familiar and you can retrospectively open the `results.jtl` from an available JMeter listener and analyse the data in the JMeter GUI.
 
-With the help of a cloud provider like Amazon Web Services and Docker containers it is super easy to quickly spin up multiple instances and run many load tests at the same time without them interfering with each other. You can test different application versions or instance setups simultanuly and optimise for the best performance.
+With the help of a cloud provider like Amazon Web Services and Docker containers it is super easy to quickly spin up multiple instances and run many load tests at the same time without them interfering with each other. You can test different application versions or instance setups simultaneously and optimise for the best performance.

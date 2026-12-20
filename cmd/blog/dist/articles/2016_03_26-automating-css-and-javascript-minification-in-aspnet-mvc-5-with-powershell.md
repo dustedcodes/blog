@@ -7,11 +7,11 @@
 
 When I started [building this blog](https://github.com/dustinmoris/dustedcodes) I kept things very simple in the beginning. First there was nothing but my [Hello World](https://dusted.codes/hello-world) blog post and only later when I had more content I added more features over time. It didn't take me very long before I had to think about minifying static content such as CSS and JavaScript files to speed up page load times for my readers.
 
-Minifying a CSS file is one of the most trivial tasks in web development and yet it is often more cumbersome than it has to be. It is too easy to forget updating a minified file when making some quick changes to the original file, or I'd update the minified file, but forget to swap the file paths in the HTML source code, leaving the live website pointing to the uncompressed version. These are typical mistakes which happen with manual tasks and every developer experiences at least once in their career. The best way to prevent these type of mistakes is to automate the entire process and reduce the human error.
+Minifying a CSS file is one of the most trivial tasks in web development and yet it is often more cumbersome than it has to be. It is too easy to forget updating a minified file when making some quick changes to the original file, or I'd update the minified file, but forget to swap the file paths in the HTML source code, leaving the live website pointing to the uncompressed version. These are typical mistakes which happen with manual tasks and every developer experiences at least once in their career. The best way to prevent these types of mistakes is to automate the entire process and reduce the human error.
 
-The default project template in a Classic ASP.NET MVC web application offers runtime minification via the [WebGrease](https://www.nuget.org/packages/WebGrease) NuGet library. It is not great but does the job for the lazy programmer. Runtime minification is not ideal because it puts additional load on the web server instead of doing the compression on the build server at an earlier stage. ASP.NET Core takes a different approach and promotes the use of post-build commands by [utilizing Node modules](http://docs.asp.net/en/latest/client-side/using-gulp.html) to minify static assets. This is a much more elegant solution and works just as good.
+The default project template in a Classic ASP.NET MVC web application offers runtime minification via the [WebGrease](https://www.nuget.org/packages/WebGrease) NuGet library. It is not great but does the job for the lazy programmer. Runtime minification is not ideal because it puts additional load on the web server instead of doing the compression on the build server at an earlier stage. ASP.NET Core takes a different approach and promotes the use of post-build commands by [utilizing Node modules](http://docs.asp.net/en/latest/client-side/using-gulp.html) to minify static assets. This is a much more elegant solution and works just as well.
 
-The same an be achieved in a Classic ASP.NET application where it is perfectly feasible to use Node.js from a post-build event as well. Node is great when you care about cross platform compatibility, but it might be a slight overkill when the application only builds on a Windows machine and Node is not used anywhere else in the project. If an entire team works on Windows then you might as well use a technology which is already available to everyone. [PowerShell](https://en.wikipedia.org/wiki/Windows_PowerShell) would be one of those.
+The same can be achieved in a Classic ASP.NET application where it is perfectly feasible to use Node.js from a post-build event as well. Node is great when you care about cross platform compatibility, but it might be a slight overkill when the application only builds on a Windows machine and Node is not used anywhere else in the project. If an entire team works on Windows then you might as well use a technology which is already available to everyone. [PowerShell](https://en.wikipedia.org/wiki/Windows_PowerShell) would be one of those.
 
 <div class="tip"><p><strong>Tip:</strong> As an alternative to Node.js you can utilize <a href="http://cakebuild.net/" target="_blank">CAKE</a> or <a href="http://fsharp.github.io/FAKE/" target="_blank">FAKE</a> for cross platform compatible build events or entire build scripts. Both are open source and you get to use C# or F# through the entire project.</p></div>
 
@@ -27,7 +27,7 @@ Let's begin with the PowerShell script. In the first step I want to recursively 
 
 `$SolutionDir` is a variable pointing to the root path of the solution. This variable will be assigned when calling the script from a post-build event. I will come back to this later again.
 
-The next step is to iterate through all CSS files and minify them. This can be achieved by piping `|` the result from `Get-ChildItem` to a foreach loop `%` and call a function on each individual element:
+The next step is to iterate through all CSS files and minify them. This can be achieved by piping `|` the result from `Get-ChildItem` to a foreach loop `%` and calling a function on each individual element:
 
 <pre><code>Get-ChildItem $SolutionDir -Recurse -Include *.css -Exclude *.min.css | % {
     Compress-CssFile -CssFilePath $_
@@ -50,16 +50,16 @@ Next I have to implement the `Compress-CssFile` function:
 
 This is the basic skeleton of the function. The `param` section declares all parameters which can be passed into the function and the `[CmdletBinding()]` attribute defines that global flags such as `-Verbose` or `-Debug` will be inherited from the calling context.
 
-The actual implemetation can vary in many ways, but for this blog post I thought it would be a good exercise to use the public API of the [CSSMinifier](http://cssminifier.com/) web service.
+The actual implementation can vary in many ways, but for this blog post I thought it would be a good exercise to use the public API of the [CSSMinifier](http://cssminifier.com/) web service.
 
-The API is very simple. All I have to do is to send a HTTP POST request to `http://cssminifier.com/raw/` with the original CSS content in the body and subsequently receive the minified version from the body of the response.
+The API is very simple. All I have to do is to send an HTTP POST request to `http://cssminifier.com/raw/` with the original CSS content in the body and subsequently receive the minified version from the body of the response.
 
 The `Compress-CssFile` function only accepts the full file path of a CSS file and therefore I need to read all of its content first:
 
 <pre><code>$cssFile = Get-Item -Path $CssFilePath
 $content = [System.IO.File]::ReadAllText($cssFile.FullName)</code></pre>
 
-Now with the content I can initialize a HTTP body object and invoke a HTTP POST request to the API:
+Now with the content I can initialize an HTTP body object and invoke an HTTP POST request to the API:
 
 <pre><code>$body = @{input = $content}
 $response = Invoke-WebRequest -Uri "http://cssminifier.com/raw/" -Method Post -Body $body</code></pre>

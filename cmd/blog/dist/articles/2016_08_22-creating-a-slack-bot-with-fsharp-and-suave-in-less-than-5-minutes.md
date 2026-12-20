@@ -5,13 +5,13 @@
 
 # Creating a Slack bot with F# and Suave in less than 5 minutes
 
-Slack has quickly gained a lot of popularity and became one of the leading team communication tools for developers and technology companies. One of the main compelling features was the great amount of integrations with other tools and services which are essential for development teams and project managers. Even though the [list of apps](https://slack.com/apps) seems to be huge, sometimes you need to write your own custom integration and Slack wants it to be as easy and simple as possible. How easy and how fast this can be done I will show you in this blog post.
+Slack has quickly gained a lot of popularity and become one of the leading team communication tools for developers and technology companies. One of the main compelling features was the great number of integrations with other tools and services which are essential for development teams and project managers. Even though the [list of apps](https://slack.com/apps) seems to be huge, sometimes you need to write your own custom integration and Slack wants it to be as easy and simple as possible. In this blog post I will show you how easy and fast this can be done.
 
 ## A simple slash command
 
-In most cases you will probably need to create one or more new slash commands which can be used by slack users to perform some actions.
+In most cases you will probably need to create one or more new slash commands which can be used by Slack users to perform some actions.
 
-For this tutorial let's assume I would like to create a new slash command to hash a given string with the SHA-512 algorithm. I would like my slack users to be able to type `/sha512 <some string>` into a channel and a slack bot to reply with the correct hash code.
+For this tutorial let's assume I would like to create a new slash command to hash a given string with the SHA-512 algorithm. I would like my Slack users to be able to type `/sha512 <some string>` into a channel and a Slack bot to reply with the correct hash code.
 
 The easiest way to achieve this is to create a new web service which will perform the hashing of the string and integrate it with the [Slash Commands API](https://api.slack.com/slash-commands).
 
@@ -19,7 +19,7 @@ The easiest way to achieve this is to create a new web service which will perfor
 
 Let's begin with the web service by creating a new F# console application and installing the [Suave web framework](https://www.nuget.org/packages/Suave) NuGet package.
 
-The [Slash Commands API](https://api.slack.com/slash-commands) will make a HTTP POST request to a configurable endpoint and submit a bunch of data
+The [Slash Commands API](https://api.slack.com/slash-commands) will make an HTTP POST request to a configurable endpoint and submit a bunch of data
 which will provide all relevant information to perform our action. First I want to model a `SlackRequest` type which will represent the incoming POST data from the Slash Commands API:
 
 <pre><code>type SlackRequest =
@@ -168,8 +168,8 @@ Once deployed I am ready to add a new Slash Commands integration.
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-08-22/29087335691_dd7ae72d98_o.png" alt="slack-slash-commands-integration-settings, Image by Dustin Moris Gorski">
 
-5. Optionally you can set a name, an icon and additional meta data for the bot and then click on the "Save Integration" button.
+5. Optionally you can set a name, an icon and additional metadata for the bot and then click on the "Save Integration" button.
 
 Congrats, if you've got everything right then you should be able to go into your team's Slack channel and type `/sha512 test` to get a successful response from your newly created Slack integration now.
 
-If you are interested in a more elaborate example with token validation and Docker integration then check out my [glossary micro service](https://github.com/dustinmoris/Glossiator/blob/master/Glossiator/Program.fs).
+If you are interested in a more elaborate example with token validation and Docker integration then check out my [glossary microservice](https://github.com/dustinmoris/Glossiator/blob/master/Glossiator/Program.fs).

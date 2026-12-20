@@ -8,7 +8,7 @@
 
 <p>The world is changing fast and the software industry even faster. Today I am a software developer with almost 9 years of commercial experience and recently I was told that this is about the time when a developer actually becomes good. Whether that is true or not I leave to someone else, but there is certainly a level of maturity which I have today and I didn't have a couple of years ago.</p>
 
-<p>In those 9 years I was lucky enough to work in different teams, with different technologies and different approaches of agile methodologies.</p>
+<p>In those 9 years I was lucky enough to work in different teams, with different technologies and different approaches to agile methodologies.</p>
 
 <p>However, one thing which has never changed was my role within the teams. Regardless of my actual job title I was a hands-on developer among other roles such as testers, business analysts, product owners, architects and UX experts.</p>
 
@@ -20,7 +20,7 @@
 
 <p>This is not another debate on manual vs. automated testing. When I say it never really worked then I mean in the context of working in an agile Scrum team with automated regression QA.</p>
 
-<p>More precisely the distinction of developers and QA caused a lot of friction in our Scrum process and mostly we ended up with many issues like:</p>
+<p>More precisely the distinction between developers and QA caused a lot of friction in our Scrum process and mostly we ended up with many issues like:</p>
 
 <ul>
     <li>QA had very little work at the beginning of a sprint</li>
@@ -38,7 +38,7 @@
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-09-28/21794643692_d42d0f0d78_o.png" alt="Scrum User Story Production Line, Image by Dustin Moris Gorski">
 
-<p>While it was possible to do some parallel work on the development and QA task at the same time, it was not possible to close one before the other. We had inter team dependencies.</p>
+<p>While it was possible to do some parallel work on the development and QA task at the same time, it was not possible to close one before the other. We had inter-team dependencies.</p>
 
 <p>Unfortunately this production line is not a hybrid approach of Scrum with a pinch of Kanban, it is more of a mini waterfall within Scrum:</p>
 
@@ -46,19 +46,19 @@
     <li>The team commits to deliver a fixed scope (sprint backlog) at a fixed date (end of sprint) with fixed resources (size of the team)</li>
     <li>But the problem is that the scope is a set of unrelated work items instead of one or two <strong>shippable features</strong></li>
     <li>Because each work item is divided into different phases (development, review, QA, etc.) it is difficult to estimate it as a whole and the team ends up over-committing</li>
-    <li>Dependencies between the phases and bottlenecks only add up to it</li>
+    <li>Dependencies between the phases and bottlenecks only add to it</li>
     <li>And finally the separation of roles leads to a lot of last minute testing, not allowing any room for re-iteration and unexpected issues</li>
     <li>Eventually the sprint goal will be missed</li>
     <li>And early warning signs like a sprint burndown are not meaningful as the team never really knows if they are on track</li>
 </ul>
 
-<p>When this happens the team usually doesn't think of completing one goal anymore. Individual people think of completing individual phases. The separation of roles is the same as the separation of concerns and results in sub teams within a team. While this is great as a coding practise it is poison to Scrum.</p>
+<p>When this happens the team usually doesn't think of completing one goal anymore. Individual people think of completing individual phases. The separation of roles is the same as the separation of concerns and results in sub-teams within a team. While this is great as a coding practice it is poison to Scrum.</p>
 
 <h3>Scrum is one team, not a set of roles</h3>
 
 <p>The problem also becomes very prominent if the team starts using language like "<strong>we</strong> developers do this..., <strong>they</strong> QA do that..." and vice versa.</p>
 
-<p>Scrum is built on the fundamental believe that one self-contained team works together towards a goal. There cannot be any sub teams, dependencies or bottle necks within a team. Each member of the team (except the PO and BA if you like) must be capable of working on each phase of a user story, otherwise your Scrum is deemed to fail.</p>
+<p>Scrum is built on the fundamental belief that one self-contained team works together towards a goal. There cannot be any sub-teams, dependencies or bottlenecks within a team. Each member of the team (except the PO and BA if you like) must be capable of working on each phase of a user story, otherwise your Scrum is doomed to fail.</p>
 
 <p>What does this mean for developers and QA then? Well, there is simply <em>not much space for a dedicated QA</em> anymore!</p>
 
@@ -75,7 +75,7 @@
 
 <p>If you really need to distinguish between different levels of expertise then give your team members a title which relates to their experience rather than a role. You can turn your automation QA into a junior or mid-level developer. They already know how to write maintainable automation tests so they are not far away from writing maintainable production code. With a little bit of guidance from a senior member of the team it should be possible to train your current QA into a full member of the team.</p>
 
-<p>Personally I have not made the experience of this change yet, but I witnessed a transition from manual testers to fully committed automation testers and the results were extremely good! The learning curve is very steep in the beginning, but to be honest the entire software industry is a big journey of change and it is not any different for a junior developer either.</p>
+<p>Personally I have not experienced this change yet, but I witnessed a transition from manual testers to fully committed automation testers and the results were extremely good! The learning curve is very steep in the beginning, but to be honest the entire software industry is a big journey of change and it is not any different for a junior developer either.</p>
 
 <p><strong>As someone said to me before... it takes about 8-9 years before a developer actually becomes good...</strong></p>
 

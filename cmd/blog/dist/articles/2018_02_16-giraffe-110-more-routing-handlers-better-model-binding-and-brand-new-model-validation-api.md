@@ -5,7 +5,7 @@
 
 # Giraffe 1.1.0 - More routing handlers, better model binding and brand new model validation API
 
-Last week I announced the release of [Giraffe 1.0.0](https://github.com/giraffe-fsharp/Giraffe/releases/tag/v1.1.0), which (apart from some initial confusion around the transition to [TaskBuilder.fs](https://github.com/rspeele/TaskBuilder.fs)) went mostly smoothly. However, if you have thought that I would be chilling out much since then, then you'll probably be disappointed to hear that today I've released another version of Giraffe with more exciting features and minor bug fixes.
+Last week I announced the release of [Giraffe 1.0.0](https://github.com/giraffe-fsharp/Giraffe/releases/tag/v1.1.0), which (apart from some initial confusion around the transition to [TaskBuilder.fs](https://github.com/rspeele/TaskBuilder.fs)) went mostly smoothly. However, if you thought that I would be chilling out much since then, then you'll probably be disappointed to hear that today I've released another version of Giraffe with more exciting features and minor bug fixes.
 
 The release of [Giraffe 1.1.0](https://github.com/giraffe-fsharp/Giraffe/releases/tag/v1.1.0) is mainly focused around improving Giraffe's [routing API](https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#routing), making [model binding](https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#model-binding) more functional and adding a new [model validation API](https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#model-validation).
 
@@ -81,7 +81,7 @@ This was all good up until someone needed to make use of something like `routeSt
         ]
     ]</code></pre>
 
-The problem with above code is that the routing pipeline will always check if a user is authenticated (and potentially return an error response) before even knowing if all subsequent routes require it.
+The problem with the above code is that the routing pipeline will always check if a user is authenticated (and potentially return an error response) before even knowing if all subsequent routes require it.
 
 The workaround was to move the authentication check into each of the individual handlers, namely the `userFooHandler` and the `userBarHandler` in this instance.
 
@@ -152,7 +152,7 @@ module WebApp =
 
 In this example we have a typical F# record type called `Adult`. The `Adult` type has an override for its `ToString()` method to output something more meaningful than .NET's default and an additional member called `HasErrors()` which checks if the provided data is correct according to the application's business rules (e.g. an adult must have an age of 18 or over).
 
-There's a few problems with this implementation though. First you must know that the `BindQueryString<'T>` extension method is a very loose model binding function, which means it will create an instance of type `Adult` even if some of the mandatory fields (non optional parameters) were not present in the query string (or badly formatted). While this "optimistic" model binding approach has its own advantages, it is not very idiomatic to functional programming and requires additional `null` checks in subsequent code.
+There are a few problems with this implementation though. First you must know that the `BindQueryString<'T>` extension method is a very loose model binding function, which means it will create an instance of type `Adult` even if some of the mandatory fields (non-optional parameters) were not present in the query string (or badly formatted). While this "optimistic" model binding approach has its own advantages, it is not very idiomatic to functional programming and requires additional `null` checks in subsequent code.
 
 Secondly the model validation has been baked into the `personHandler` which is not a big problem at first, but means that there's a lot of boilerplate code to be written if an application has more than just one model to work with.
 
@@ -191,9 +191,9 @@ module WebApp =
             RequestErrors.NOT_FOUND &quot;Not found&quot;
         ]</code></pre>
 
-The `tryBindQuery<'T>` requires three parameters. The first is an error handling function of type `string -> HttpHandler` which will get invoked when the model binding fails. The `string` parameter in that function will hold the specific model parsing error message. The second parameter is an optional `CultureInfo` object, which will get used to parse culture specific data such as `DateTime` values or floating point numbers. The last parameter is a function of type `'T -> HttpHandler`, which will get invoked with the parsed model if model parsing was successful.
+The `tryBindQuery<'T>` handler requires three parameters. The first is an error handling function of type `string -> HttpHandler` which will get invoked when the model binding fails. The `string` parameter in that function will hold the specific model parsing error message. The second parameter is an optional `CultureInfo` object, which will get used to parse culture specific data such as `DateTime` values or floating point numbers. The last parameter is a function of type `'T -> HttpHandler`, which will get invoked with the parsed model if model parsing was successful.
 
-By using `tryBindQuery<'T>` there is no danger of encountering a `NullReferenceException` or the need of doing additional `null` check any more. By the time the model has been passed into the `adultHandler` it has been already validated against any data contract violations (e.g. all mandatory fields have been provided, etc.).
+By using `tryBindQuery<'T>` there is no danger of encountering a `NullReferenceException` or the need to do additional `null` checks any more. By the time the model has been passed into the `adultHandler` it has already been validated against any data contract violations (e.g. all mandatory fields have been provided, etc.).
 
 At this point the semantic validation of business rules is still embedded in the `adultHandler` itself. The `IModelValidation<'T>` interface can help to move this validation step closer to the model and make use of a more generic model validation function when composing the entire web application together:
 
@@ -233,9 +233,9 @@ module WebApp =
 
 By implementing the `IModelValidation<'T>` interface on the `Adult` record type we can now make use of the `validateModel` http handler when composing the `/person` route. This functional composition allows us to entirely get rid of the `adultHandler` and keep a clear separation of concerns.
 
-First the `tryBindQuery<Adult>` handler will parse the request's query string and create an instance of type `Adult`. If the query string had badly formatted or missing data then the `parsingErrorHandler` will be executed, which allows a user to specify a custom error response for data contract violations. If the model could be successfully parsed, then the `validateModel` http handler will be invoked which will now validate the business rules of the model (by invoking the `IModelValidation.Validate()` method). The user can specify a different error response for business rule violations when implementing the `IModelValidation<'T>` interface. Lastly if the model validation succeeded then the `textHandler` will be executed which will simply use the object's `ToString()` method to return a `HTTP 200` text response.
+First the `tryBindQuery<Adult>` handler will parse the request's query string and create an instance of type `Adult`. If the query string had badly formatted or missing data then the `parsingErrorHandler` will be executed, which allows a user to specify a custom error response for data contract violations. If the model could be successfully parsed, then the `validateModel` http handler will be invoked which will now validate the business rules of the model (by invoking the `IModelValidation.Validate()` method). The user can specify a different error response for business rule violations when implementing the `IModelValidation<'T>` interface. Lastly if the model validation succeeded then the `textHandler` will be executed which will simply use the object's `ToString()` method to return an `HTTP 200` text response.
 
-All functions are generic now so that adding more routes for other models is just a matter of implementing a new record types for each model and registering a single route in the web application's composition:
+All functions are generic now so that adding more routes for other models is just a matter of implementing a new record type for each model and registering a single route in the web application's composition:
 
 <pre><code>let webApp _ =
     choose [
@@ -244,7 +244,7 @@ All functions are generic now so that adding more routes for other models is jus
         route &quot;/dog&quot;   &gt;=&gt; tryBindQuery&lt;Dog&gt;   (validateModel textHandler)
     ]</code></pre>
 
-Overall the new model binding and model validation API aims at providing a more functional counter part to [MVC's model validation](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/validation), except that Giraffe prefers to use functions and interfaces instead of the `System.ComponentModel.DataAnnotations` attributes. The benefit is that data attributes are often ignored by the rest of the code while a simple validation function can be used from outside Giraffe as well. F# also has the benefit of having a better type system than C#, which means that things like the `[<Required>]` attribute have little use if there is already an `Option<'T>` type.
+Overall the new model binding and model validation API aims at providing a more functional counterpart to [MVC's model validation](https://docs.microsoft.com/en-us/aspnet/core/mvc/models/validation), except that Giraffe prefers to use functions and interfaces instead of the `System.ComponentModel.DataAnnotations` attributes. The benefit is that data attributes are often ignored by the rest of the code while a simple validation function can be used from outside Giraffe as well. F# also has the benefit of having a better type system than C#, which means that things like the `[<Required>]` attribute have little use if there is already an `Option<'T>` type.
 
 Currently this new improved way of model binding in Giraffe only works for query strings and HTTP form payloads via the `tryBindQuery<'T>` and `tryBindFrom<'T>` http handler functions. Model binding functions for JSON and XML remain with the "optimistic" parsing model due to the underlying model binding libraries (JSON.NET and `XmlSerializer`), but a future update with improvements for JSON and XML is planned as well.
 
@@ -289,8 +289,8 @@ The new model validation API works with any http handler which returns an object
 
 ## Roadmap overview
 
-To round up this blog post I thought I'll quickly give you a brief overview of what I am planning to tackle next.
+To round up this blog post I thought I'd quickly give you a brief overview of what I am planning to tackle next.
 
 The next release of Giraffe is anticipated to be version 1.2.0 (no date set yet) which will mainly focus around improved authentication and authorization handlers (policy based auth support), better CORS support and hopefully better Anti-CSRF support.
 
-After that if nothing else urgent comes up I shall be free to go over two bigger PRs in the Giraffe repository which aim at providing a [Swagger integration API](https://github.com/giraffe-fsharp/Giraffe/pull/218) and a [higher level API of working with web sockets](https://github.com/giraffe-fsharp/Giraffe/pull/182) in ASP.NET Core.
+After that if nothing else urgent comes up I shall be free to go over two bigger PRs in the Giraffe repository which aim at providing a [Swagger integration API](https://github.com/giraffe-fsharp/Giraffe/pull/218) and a [higher level API for working with web sockets](https://github.com/giraffe-fsharp/Giraffe/pull/182) in ASP.NET Core.

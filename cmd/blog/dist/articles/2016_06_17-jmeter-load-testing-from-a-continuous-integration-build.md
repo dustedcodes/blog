@@ -11,17 +11,17 @@ In this short blog post I will share a few lessons I have learned along the way.
 
 ## Creating a JMeter test plan (.jmx file)
 
-The first step would be to create a test plan which will represent the type of load you would like to test against. This should match the load you anticipate in your production system as much as possible. If you have multiple instances running behind a load balancer then you can test the load of one instance only. Also the maximum load your server can handle will depend on the size of the instance under test. If your production and test instances don't match up then you might have difficulties to draw meaningful conclusions after a test run.
+The first step would be to create a test plan which will represent the type of load you would like to test against. This should match the load you anticipate in your production system as much as possible. If you have multiple instances running behind a load balancer then you can test the load of one instance only. Also the maximum load your server can handle will depend on the size of the instance under test. If your production and test instances don't match up then you might have difficulty drawing meaningful conclusions after a test run.
 
 Creating a JMeter test plan should be the only time you use the GUI to execute your tests. The GUI consumes many resources which will have an impact on your test run and could even limit you on the maximum load you'll be able to throw at your service. If you have never created a JMeter test plan then check out this great [introduction tutorial which will walk you through the basic architecture of a JMeter test plan](http://jmeter.apache.org/usermanual/build-web-test-plan.html).
 
-Note that [listeners](http://jmeter.apache.org/usermanual/component_reference.html#listeners) and [assertions](http://jmeter.apache.org/usermanual/component_reference.html#assertions) are very resource expensive elements and should be avoided in your test plan wherever possible. After a test run you can open the results file with any of the provided listeners and analyse the data retrospectively. For example if you don't log the HTTP response data in the test results file, which is generally recommended to minimise resource consumption, then you might need to keep a [response assertion](http://jmeter.apache.org/usermanual/component_reference.html#Response_Assertion) enabled to check if a HTTP request was successful or not. In contrast you can probably disable all [duration assertions](http://jmeter.apache.org/usermanual/component_reference.html#Duration_Assertion), because you will most likely log the latency of each request and therefore be able validate this metric afterwards.
+Note that [listeners](http://jmeter.apache.org/usermanual/component_reference.html#listeners) and [assertions](http://jmeter.apache.org/usermanual/component_reference.html#assertions) are very resource expensive elements and should be avoided in your test plan wherever possible. After a test run you can open the results file with any of the provided listeners and analyse the data retrospectively. For example if you don't log the HTTP response data in the test results file, which is generally recommended to minimise resource consumption, then you might need to keep a [response assertion](http://jmeter.apache.org/usermanual/component_reference.html#Response_Assertion) enabled to check if an HTTP request was successful or not. In contrast you can probably disable all [duration assertions](http://jmeter.apache.org/usermanual/component_reference.html#Duration_Assertion), because you will most likely log the latency of each request and therefore be able to validate this metric afterwards.
 
 ## Allocating enough memory in your JVM
 
 If you run very large load tests then you might experience a Java `OutOfMemory` exception. This is not uncommon considering that the default memory allocation is only 512MB large. A good rule of thumb is to set the Java heap size to ~80% of your available memory. If you intend to set the heap size to a value greater than 2GB then you will have to install the [64-bit version of the JRE](http://www.oracle.com/technetwork/java/javase/downloads/jre8-downloads-2133155.html).
 
-You can change the heap size allocation by opening the `jmeter.bat` file inside the `/bin` folder and edit the following line:
+You can change the heap size allocation by opening the `jmeter.bat` file inside the `/bin` folder and editing the following line:
 
 <pre><code>set HEAP=-Xms512m -Xmx512m</code></pre>
 
@@ -74,17 +74,17 @@ One setting which is worth pointing out is the following:
 
 <pre><code>jmeter.save.saveservice.output_format=csv</code></pre>
 
-This lets you specify the format of the results file. By default it is set to `csv` and I would recommend you to keep it this way, unless you want to store the response data in your results. In that case you'll have to change it to `xml`.
+This lets you specify the format of the results file. By default it is set to `csv` and I would recommend you keep it this way, unless you want to store the response data in your results. In that case you'll have to change it to `xml`.
 
 However, storing results in CSV has a few advantages:
 
-- JMeter is quicker in saving data in CSV than in XML
+- JMeter is quicker at saving data in CSV than in XML
 - It might be easier to analyse data with 3<sup>rd</sup> party tools such as MS Excel
 - Even though it's possible with XML, it is much easier to merge multiple results files from a distributed test run in CSV format
 
 ## Running JMeter from the command line
 
-Runnning JMeter from the command line is not only the recommended way of running your tests, but also the best to execute them from an automated build step.
+Running JMeter from the command line is not only the recommended way of running your tests, but also the best way to execute them from an automated build step.
 
 To run in non GUI mode you have to invoke the `jmeter.bat` file with the `-n` switch. Using the `-t` parameter lets you specify a test plan and the `-l` parameter the location of the results file:
 
@@ -94,18 +94,18 @@ When the test run completes JMeter will exit with code 0. You can check for that
 
 ## Combining multiple results files from a distributed test run
 
-Sometimes the load you want to run is so big that you have to split the execution across two or more JMeter instances, because one instance is unable to simulate the load alone. In this case you can either use the [JMeter client to control multiple remote instances](http://jmeter.apache.org/usermanual/remote-test.html) or configure your CI system do it yourself. Either way it will work the exact same way. The JMeter test plan will have to be executed on each individual instance and will produce a separeate results file for you. When all tests finished you'll have to collect the results files and merge them into one single file for analysis.
+Sometimes the load you want to run is so big that you have to split the execution across two or more JMeter instances, because one instance is unable to simulate the load alone. In this case you can either use the [JMeter client to control multiple remote instances](http://jmeter.apache.org/usermanual/remote-test.html) or configure your CI system to do it for you. Either way it will work the exact same way. The JMeter test plan will have to be executed on each individual instance and will produce a separate results file for you. When all tests have finished you'll have to collect the results files and merge them into one single file for analysis.
 
-If you're using the CSV format you can simply append the contents from one file to the end of another. Merging multiple CSV results files is usually as simple as a few copy paste bash commands. However, if you were using the XML format then you will have to append the data in the right place which will require [a bit of additional scripting](http://stackoverflow.com/a/35783873/1693158).
+If you're using the CSV format you can simply append the contents from one file to the end of another. Merging multiple CSV results files is usually as simple as a few copy paste bash commands. However, if you are using the XML format then you will have to append the data in the right place which will require [a bit of additional scripting](http://stackoverflow.com/a/35783873/1693158).
 
 ## Analysing the results file (.jtl)
 
 You can always open a JMeter results file with one of the existing listeners from the JMeter GUI. If your results were saved in CSV format then you can also open them in a spreadsheet or almost any other statistical software.
 
-If you want to analyse and evaluate your results from an automated build then you will have to do some more scripting. It mostly depends what type of analysis you would like to perform, but in most cases you will be able to extract the relevant information with only a few simple commands.
+If you want to analyse and evaluate your results from an automated build then you will have to do some more scripting. It mostly depends on what type of analysis you would like to perform, but in most cases you will be able to extract the relevant information with only a few simple commands.
 
-For that purpose you could use PowerShell as the native language on Windows machines or if you are looking for something more portable then you could write a small C# or F# library, which can be either invoked directly from tools like [CAKE](http://cakebuild.net/), [FAKE](http://fsharp.github.io/FAKE/), the [FSI](https://docs.microsoft.com/en-us/dotnet/fsharp/tutorials/fsharp-interactive/) or from a console application build on Mono. Just to give you a taster of how simple that can be you an check out [this small F# application](https://github.com/dustinmoris/JMeterResultsAnalyser).
+For that purpose you could use PowerShell as the native language on Windows machines or if you are looking for something more portable then you could write a small C# or F# library, which can be either invoked directly from tools like [CAKE](http://cakebuild.net/), [FAKE](http://fsharp.github.io/FAKE/), the [FSI](https://docs.microsoft.com/en-us/dotnet/fsharp/tutorials/fsharp-interactive/) or from a console application built on Mono. Just to give you a taster of how simple that can be you can check out [this small F# application](https://github.com/dustinmoris/JMeterResultsAnalyser).
 
 ## BlazeMeter for everyone
 
-If everything from above sounds like too much work and you look for a more hassle free, extremely well functioning and feature rich solution then I can highly recommend you to sign up at [BlazeMeter](https://www.blazemeter.com/) and let your tests run in the cloud by some real experts.
+If everything from above sounds like too much work and you are looking for a more hassle free, extremely well functioning and feature rich solution then I can highly recommend you sign up at [BlazeMeter](https://www.blazemeter.com/) and have your tests run in the cloud by some real experts.

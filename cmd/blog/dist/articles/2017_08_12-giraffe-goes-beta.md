@@ -7,17 +7,17 @@
 
 ![Giraffe Logo](https://raw.githubusercontent.com/dustinmoris/Giraffe/develop/giraffe.png)
 
-After 6 months of working on [Giraffe](https://github.com/dustinmoris/Giraffe), lots of improvements, [great community contributions](https://github.com/dustinmoris/Giraffe/pulls?q=is%3Apr+is%3Aclosed) and running several [private](https://buildstats.info/) as well as commercial web applications in production I am really happy to announce that [Giraffe is finally going Beta](https://github.com/dustinmoris/Giraffe/releases/tag/v0.1.0-beta-001). This might not sound like a big milestone to you, but given that I was very hesitant on pre-maturely labelling the project anything beyond Alpha and the many breaking changes which we had in the past it certainly feels like a big achievement to me! After plenty of testing, tweaking, re-architecting and some real world exposure I think we finally reached a point where I can confidently say that the external facing API will remain fairly stable as of now - and seems to work really well too ;).
+After 6 months of working on [Giraffe](https://github.com/dustinmoris/Giraffe), lots of improvements, [great community contributions](https://github.com/dustinmoris/Giraffe/pulls?q=is%3Apr+is%3Aclosed) and running several [private](https://buildstats.info/) as well as commercial web applications in production I am really happy to announce that [Giraffe is finally going Beta](https://github.com/dustinmoris/Giraffe/releases/tag/v0.1.0-beta-001). This might not sound like a big milestone to you, but given that I was very hesitant about prematurely labelling the project anything beyond Alpha and the many breaking changes which we had in the past it certainly feels like a big achievement to me! After plenty of testing, tweaking, re-architecting and some real world exposure I think we finally reached a point where I can confidently say that the external facing API will remain fairly stable as of now - and seems to work really well too ;).
 
 ## What has changed
 
 ### XmlViewEngine
 
-Since the last blog post I have made several improvements to the previously known [functional HTML engine](https://dusted.codes/functional-aspnet-core-part-2-hello-world-from-giraffe#functional-html-view-engine), which has been renamed to a more generic [XmlViewEngine](https://github.com/dustinmoris/Giraffe#renderhtml) now. The new changes allow the `XmlViewEngine` to be used beyond simple HTML views and can be used for things like generating dynamic XML such as [SVG images](https://github.com/dustinmoris/CI-BuildStats/blob/master/src/BuildStats/Views.fs) and more. Personally I think the [XmlViewEngine](https://github.com/dustinmoris/Giraffe/blob/v0.1.0-beta-001/src/Giraffe/XmlViewEngine.fs) is the most feature rich and powerful view engine you can find in any .NET framework today and I will certainly dedicate a whole separate blog post on that topic alone in the near future soon.
+Since the last blog post I have made several improvements to what was previously known as the [functional HTML engine](https://dusted.codes/functional-aspnet-core-part-2-hello-world-from-giraffe#functional-html-view-engine), which has now been renamed to the more generic [XmlViewEngine](https://github.com/dustinmoris/Giraffe#renderhtml). The new changes allow the `XmlViewEngine` to be used beyond simple HTML views, for things like generating dynamic XML such as [SVG images](https://github.com/dustinmoris/CI-BuildStats/blob/master/src/BuildStats/Views.fs) and more. Personally I think the [XmlViewEngine](https://github.com/dustinmoris/Giraffe/blob/v0.1.0-beta-001/src/Giraffe/XmlViewEngine.fs) is the most feature-rich and powerful view engine you can find in any .NET framework today and I will certainly dedicate a whole separate blog post to that topic alone in the near future.
 
 ### Continuations instead of bindings
 
-One particular big change which we recently had was the move from [binding HttpHandler functions](https://medium.com/@gerardtoconnor/carry-on-continuation-over-binding-pipelines-for-functional-web-58bd7e6ea009) to [chaining HttpFunc continuations](https://github.com/dustinmoris/Giraffe/issues/69) instead. The `HttpHandler` function has changed its signature from a `HttpContext -> Async<HttpContext option>` to a `HttpFunc -> HttpFunc`, whereas a `HttpFunc` is defined as `HttpContext -> Task<HttpContext option>`.
+One particular big change which we recently had was the move from [binding HttpHandler functions](https://medium.com/@gerardtoconnor/carry-on-continuation-over-binding-pipelines-for-functional-web-58bd7e6ea009) to [chaining HttpFunc continuations](https://github.com/dustinmoris/Giraffe/issues/69) instead. The `HttpHandler` function has changed its signature from a `HttpContext -> Async<HttpContext option>` to a `HttpFunc -> HttpFunc`, where a `HttpFunc` is defined as `HttpContext -> Task<HttpContext option>`.
 
 The main difference is that a `HttpHandler` function doesn't return `Some HttpContext` any longer (unless you want to immediately short circuit the chain) and is responsible for invoking the `next` continuation function from within itself. If you think this sounds very similar to ASP.NET Core's middleware then you are not mistaken. It is the same concept which brings several benefits such as better control flow and improved performance.
 
@@ -74,11 +74,11 @@ Next there are still many ways of improving the internals of `Giraffe.Tasks` whi
 
 ### More sample applications and templates
 
-Another area where I would like to focus on more in the future is in providing more [sample applications](https://github.com/dustinmoris/Giraffe#demo-apps) and templates which will help people to get up and running with Giraffe in as little time as possible.
+Another area I would like to focus on more in the future is providing more [sample applications](https://github.com/dustinmoris/Giraffe#demo-apps) and templates which will help people to get up and running with Giraffe in as little time as possible.
 
-Also I would like to blog more about my own usage of Giraffe and show case a few production applications with a closer look at some stats, deployments and general tips &amp; tricks.
+Also I would like to blog more about my own usage of Giraffe and showcase a few production applications with a closer look at some stats, deployments and general tips &amp; tricks.
 
-I hope you like the latest changes and are still as excited about Giraffe as I am or even considering to build your next F# web application with the fastest functional .NET web framework you'll find anywhere today ;).
+I hope you like the latest changes and are still as excited about Giraffe as I am or even considering building your next F# web application with the fastest functional .NET web framework you'll find anywhere today ;).
 
 If you already use Giraffe for a commercial or hobby project please let me know in the comments below and I can feature you [in the official GitHub repository](https://github.com/dustinmoris/Giraffe#live-apps) if you like.
 

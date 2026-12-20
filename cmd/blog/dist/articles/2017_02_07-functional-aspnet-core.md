@@ -17,23 +17,23 @@ Even though this made me very happy there was still one thing that bugged me unt
 
 My main motivation for running Suave inside ASP.NET Core was to benefit from the speed and power of [Kestrel](https://github.com/aspnet/KestrelHttpServer) while still being able to build a web application in a functional approach. [Suave.AspNetCore](https://www.nuget.org/packages/Suave.AspNetCore/) made this possible, but afterwards I realised that this was not my final goal yet.
 
-Ultimately I would like to build a web application in ASP.NET Core with a functional framework which does not only benefit from Kestrel but also from the entire ASP.NET Core eco system, including other middleware such as [static files](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/static-files), [authentication](https://docs.microsoft.com/en-us/aspnet/core/security/authentication/identity), [authorization](https://docs.microsoft.com/en-us/aspnet/core/security/authorization/introduction), [security](https://docs.microsoft.com/en-us/aspnet/core/security/), the flexibility of the [config system](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration), [logging](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/logging) or simply being able to retrieve information from the current [hosting environment](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/environments) and more.
+Ultimately I would like to build a web application in ASP.NET Core with a functional framework which does not only benefit from Kestrel but also from the entire ASP.NET Core ecosystem, including other middleware such as [static files](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/static-files), [authentication](https://docs.microsoft.com/en-us/aspnet/core/security/authentication/identity), [authorization](https://docs.microsoft.com/en-us/aspnet/core/security/authorization/introduction), [security](https://docs.microsoft.com/en-us/aspnet/core/security/), the flexibility of the [config system](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/configuration), [logging](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/logging) or simply being able to retrieve information from the current [hosting environment](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/environments) and more.
 
-There is a lot of great features in ASP.NET Core which have been carefully crafted by experts (e.g. security) and I wouldn't want to miss out on those based on the framework of my choice. Unfortunately with Suave and Suave.AspNetCore I am limited in what other middleware I can use in combination with a Suave ASP.NET Core web application.
+There are a lot of great features in ASP.NET Core which have been carefully crafted by experts (e.g. security) and I wouldn't want to miss out on those based on the framework of my choice. Unfortunately with Suave and Suave.AspNetCore I am limited in what other middleware I can use in combination with a Suave ASP.NET Core web application.
 
 ## Suave and ASP.NET Core - Buddies but not family
 
 Suave doesn't naturally fit into ASP.NET Core the way MVC does.
 
-The reason is because Suave is not only a web framework but more of a web platform similar to what ASP.NET Core is itself. It's probably never been intended to be integrated with ASP.NET Core in the first place.
+The reason is because Suave is not only a web framework but more of a web platform similar to what ASP.NET Core is itself. It was probably never intended to be integrated with ASP.NET Core in the first place.
 
-Think of it like this, ASP.NET Core is a web platform which sets the ground work for building any web application and MVC is a framework on top of the platform, which enables building web applications with an object oriented [Model-View-Controller design pattern](https://msdn.microsoft.com/en-us/library/ff649643.aspx). Ideally as an F# developer I would like to replace the object oriented MVC framework with a functional equivalent, but keep the rest of ASP.NET Core's offering at the same time. This is very difficult with Suave at the moment.
+Think of it like this, ASP.NET Core is a web platform which sets the groundwork for building any web application and MVC is a framework on top of the platform, which enables building web applications with an object oriented [Model-View-Controller design pattern](https://msdn.microsoft.com/en-us/library/ff649643.aspx). Ideally as an F# developer I would like to replace the object oriented MVC framework with a functional equivalent, but keep the rest of ASP.NET Core's offering at the same time. This is very difficult with Suave at the moment.
 
 Suave has its own HTTP server, its own Socket server and its own HTTP abstractions. As a result Suave's [Socket](https://github.com/SuaveIO/suave/blob/master/src/Suave/WebSocket.fs) implementation is not compatible with [ASP.NET Core's web socket server](https://github.com/aspnet/WebSockets) and Suave's [HttpContext](https://github.com/SuaveIO/suave/blob/master/src/Suave/Http.fs#L526) is vastly different from ASP.NET Core's [HttpContext](https://github.com/aspnet/HttpAbstractions/blob/master/src/Microsoft.AspNetCore.Http.Abstractions/HttpContext.cs).
 
 This is why the [Suave.AspNetCore middleware](https://github.com/SuaveIO/Suave.AspNetCore/blob/master/src/Suave.AspNetCore/SuaveMiddleware.cs#L33) has to translate one `HttpContext` into another and then back again. It works, but it is not ideal, because there's a lot of information that gets lost along the way (e.g. the `User` object in ASP.NET Core is of type `IPrincipal` and in Suave it is a `Map<string, obj>`). This is a limiting factor. For example there's no way to access the `Authentication` property, the `Session` object or the `Features` collection of the original ASP.NET Core `HttpContext` from inside a Suave application.
 
-This means that even though I can run a Suave web application in ASP.NET Core, I still have to re-build a lot of the ground work that has been laid out for me by other ASP.NET Core middleware. In some cases this might be a minor problem, but in others I consider it a big issue. Especially when it comes to critical components such as security I would much rather want to rely on the implementation provided by Microsoft and other industry experts than (re-)inventing it myself.
+This means that even though I can run a Suave web application in ASP.NET Core, I still have to re-build a lot of the groundwork that has been laid out for me by other ASP.NET Core middleware. In some cases this might be a minor problem, but in others I consider it a big issue. Especially when it comes to critical components such as security I would much rather rely on the implementation provided by Microsoft and other industry experts than (re-)invent it myself.
 
 None of this is Suave's fault though, because it has not been designed with ASP.NET Core in mind, which is more than fair, but for people like me who want to benefit from both platforms this is still an important issue to consider.
 
@@ -59,7 +59,7 @@ Personally I am working on a project which anticipates a significant load at mos
 
 <h3 id="security">Security</h3>
 
-As mentioned before I am very reluctant to using 3rd party security code which hasn't been vetted, audited and tested to the same depth as the one provided by Microsoft and the ASP.NET Core team. They have years of invaluable experience and I trust them with security more than other individuals who I barely know or even myself. Call me pessimistic, but security is such a complex topic that I don't even think that a single person should do this on their own. It's one of those things where I believe you have to have a big team of experts and resources behind you to stand a chance against the various vulnerabilities of today.
+As mentioned before I am very reluctant to use 3rd party security code which hasn't been vetted, audited and tested to the same depth as the one provided by Microsoft and the ASP.NET Core team. They have years of invaluable experience and I trust them with security more than other individuals who I barely know or even myself. Call me pessimistic, but security is such a complex topic that I don't even think that a single person should do this on their own. It's one of those things where I believe you have to have a big team of experts and resources behind you to stand a chance against the various vulnerabilities of today.
 
 <h3 id="laziness">Laziness</h3>
 
@@ -69,7 +69,7 @@ Additionally it offers easy integration points for other 3rd party code and has 
 
 <h3 id="community">Community</h3>
 
-The community around ASP.NET (Core) is probably the biggest of all .NET web frameworks. There is significantly more people reporting issues, working on bug fixes and building new features into the product than anyone else. The value of such a vibrant community shall not be underestimated. There's nothing better than having bugs fixed by other people before I even encounter them myself.
+The community around ASP.NET (Core) is probably the biggest of all .NET web frameworks. There are significantly more people reporting issues, working on bug fixes and building new features into the product than anyone else. The value of such a vibrant community shall not be underestimated. There's nothing better than having bugs fixed by other people before I even encounter them myself.
 
 Another great side effect is that a lot of my questions might have already been answered on StackOverflow and that there is a ton of other useful blog posts explaining stuff that I don't have to work out myself. As an employer it might be also beneficial to pick a framework which has a bigger talent pool than others.
 
@@ -83,19 +83,19 @@ We don't know what the future holds for us. Tomorrow someone might release somet
 
 <h3 id="support">Support</h3>
 
-Lastly ASP.NET Core, even though open source, remains an enterprise supported product and that has a lot of value as well. Over the years I had to replace many successful open source packages because the original maintainers got tired of supporting it and no one else stepped in to replace them, which meant they became stale and essentially completely out of date. There is no guarantee that Microsoft will support the ASP.NET (Core) platform for ever, but from the looks of it I don't expect it to go away any time soon either. In fact the current signs seem to suggest the exact opposite considering that ASP.NET itself has already more than a decade on its shoulders and Microsoft recently decided to invest in a complete new re-design to continue its success.
+Lastly ASP.NET Core, even though open source, remains an enterprise supported product and that has a lot of value as well. Over the years I had to replace many successful open source packages because the original maintainers got tired of supporting them and no one else stepped in to replace them, which meant they became stale and essentially completely out of date. There is no guarantee that Microsoft will support the ASP.NET (Core) platform for ever, but from the looks of it I don't expect it to go away any time soon either. In fact the current signs seem to suggest the exact opposite considering that ASP.NET itself has already more than a decade on its shoulders and Microsoft recently decided to invest in a completely new re-design to continue its success.
 
-Not everyone might agree with my reasoning, but for me these are very compelling points to stick with ASP.NET Core as my preferred .NET web platform and try to use as much of its ready made features as possible.
+Not everyone might agree with my reasoning, but for me these are very compelling points to stick with ASP.NET Core as my preferred .NET web platform and try to use as many of its ready-made features as possible.
 
 ## Building a functional framework for ASP.NET Core
 
-Now that I have explained why I would like to build a web application with ASP.NET Core I have the only problem that as an F# developer there's no ideal framework available yet.
+Now that I have explained why I would like to build a web application with ASP.NET Core, the only problem is that as an F# developer there's no ideal framework available yet.
 
 This got me thinking what if I could build my own little micro framework in F# that borrows the functional design pattern of Suave, but embraces the power of ASP.NET Core?
 
 ### Defining a functional HttpHandler
 
-A functional ASP.NET Core web application could look as simple as a function which takes in a `HttpContext` and returns a `HttpContext`. In functional programming everything is a function after all. Inside that function it would have full access to the `Request` and `Response` object as well as all the other objects to successfully process an incoming web request and return a response.
+A functional ASP.NET Core web application could look as simple as a function which takes in a `HttpContext` and returns a `HttpContext`. In functional programming everything is a function after all. Inside that function it would have full access to the `Request` and `Response` objects as well as all the other objects to successfully process an incoming web request and return a response.
 
 I could call such a web function a `HttpHandler`:
 
@@ -109,7 +109,7 @@ In this case there should be an option to return nothing so that another `HttpHa
 
 By making the `HttpContext` optional the function can now either return `Some HttpContext` or `None`.
 
-Additionally the `HttpHandler` shouldn't block on IO operations or other long running tasks and therefore return the `HttpContext option` wrapped in an asynchronous workflow:
+Additionally the `HttpHandler` shouldn't block on IO operations or other long running tasks and should therefore return the `HttpContext option` wrapped in an asynchronous workflow:
 
 <pre><code>type HttpHandler = HttpContext -&gt; Async&lt;HttpContext option&gt;</code></pre>
 
@@ -133,13 +133,13 @@ By changing the `HttpHandler` function definition we can take advantage of this 
 
 <pre><code>type HttpHandler = HttpHandlerContext -&gt; Async&lt;HttpHandlerContext option&gt;</code></pre>
 
-With that one should be able to build pretty much any web application of desire. If you have worked with Suave in the past then this should look extremely familiar as well.
+With that one should be able to build pretty much any desired web application. If you have worked with Suave in the past then this should look extremely familiar as well.
 
-### Combining smaller HttpHandlers to bigger applications
+### Combining smaller HttpHandlers into bigger applications
 
-In principal there's nothing you cannot do with an `HttpHandler`, but it wouldn't be very practical to build a whole web application in one function. The beauty of functional programming is the composition of many smaller functions to one bigger application.
+In principle there's nothing you cannot do with an `HttpHandler`, but it wouldn't be very practical to build a whole web application in one function. The beauty of functional programming is the composition of many smaller functions into one bigger application.
 
-The simplest combinator would be a bind function which takes two `HttpHandler` functions and combines them to one:
+The simplest combinator would be a bind function which takes two `HttpHandler` functions and combines them into one:
 
 <pre><code>let bind (handler : HttpHandler) (handler2 : HttpHandler) =
     fun (ctx : HttpHandlerContext) -&gt;
@@ -154,7 +154,7 @@ As you can see the `bind` function takes two different `HttpHandler` functions a
 
 This pattern is often referred to as [railway oriented programming](http://fsharpforfunandprofit.com/rop/). If you are interested to learn more about it then please check out [Scott Wlaschin's slides and video](http://fsharpforfunandprofit.com/rop/) on his website or this [lengthy blog post](http://fsharpforfunandprofit.com/posts/recipe-part2/) on that topic.
 
-One more thing that should be considered in the `bind` function is to check if a `HttpResponse` has been already written by the first `HttpHandler` before invoking the second `HttpHandler`. This is required to prevent a potential exception when a `HttpHandler` tries to make changes to the `HttpResponse` after another `HttpHandler` has already written to the response. In this case the `bind` function should not invoke the second `HttpHandler`:
+One more thing that should be considered in the `bind` function is to check if a `HttpResponse` has already been written by the first `HttpHandler` before invoking the second `HttpHandler`. This is required to prevent a potential exception when a `HttpHandler` tries to make changes to the `HttpResponse` after another `HttpHandler` has already written to the response. In this case the `bind` function should not invoke the second `HttpHandler`:
 
 <pre><code>let bind (handler : HttpHandler) (handler2 : HttpHandler) =
     fun (ctx : HttpHandlerContext) -&gt;
@@ -172,13 +172,13 @@ To round this up we can bind the `bind` function to the `>>=` operator:
 
 <pre><code>let (>>=) = bind</code></pre>
 
-With the `bind` function we can combine unlimited `HttpHandler` functions to one.
+With the `bind` function we can combine unlimited `HttpHandler` functions into one.
 
 The flow would look something like this:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2017-02-07/32713574026_7ef98d6280_o.png" alt="aspnet-core-lambda-http-handler-flow-cropped, Image by Dustin Moris Gorski">
 
-Another very useful combinator which can be borrowed from Suave is the `choose` function. The `choose` function let's you define a list of multiple `HttpHandler` functions which will be iterated one by one until the first `HttpHandler` returns `Some HttpHandlerContext`:
+Another very useful combinator which can be borrowed from Suave is the `choose` function. The `choose` function lets you define a list of multiple `HttpHandler` functions which will be iterated one by one until the first `HttpHandler` returns `Some HttpHandlerContext`:
 
 <pre><code>let rec choose (handlers : HttpHandler list) =
     fun (ctx : HttpHandlerContext) -&gt;
@@ -229,7 +229,7 @@ let setBodyAsString (str : string) =
 
 This already gives a good illustration of how easily one can create different `HttpHandler` functions to do various things. For instance the `httpVerb` handler checks if the incoming request matches a given HTTP verb. If yes it will proceed with the next `HttpHandler`, otherwise it will return `None`. The two functions `GET` and `POST` re-purpose `httpVerb` to specifically check for a GET or POST request.
 
-The `route` function compares the request path with a given string and either proceeds or returns `None` again. Both, `setBody` and `setBodyAsString` write a given payload to the response of the `HttpContext`. This will trigger a response being made back to the client.
+The `route` function compares the request path with a given string and either proceeds or returns `None` again. Both `setBody` and `setBodyAsString` write a given payload to the response of the `HttpContext`. This will trigger a response being made back to the client.
 
 Each `HttpHandler` is kept very short and has a single responsibility. Through the `bind` and `choose` combinators we can combine many `HttpHandler` functions into one larger web application:
 
@@ -249,7 +249,7 @@ Each `HttpHandler` is kept very short and has a single responsibility. Through t
 
 Even though I've barely written any code this functional framework already proves to be quite powerful.
 
-At last I need to create a new middleware which can run this functional web application:
+Lastly, I need to create a new middleware which can run this functional web application:
 
 <pre><code>type HttpHandlerMiddleware (next     : RequestDelegate,
                             handler  : HttpHandler,
@@ -277,7 +277,7 @@ And finally hook it up in `Startup.cs`:
     member __.Configure (app : IApplicationBuilder) =
         app.UseMiddleware&lt;LambdaMiddleware&gt;(webApp) |&gt; ignore</code></pre>
 
-This web framework shows what I love about F# so much. With very little code I was able quickly write a basic web application from the ground up. It looks very much like an ASP.NET Core clone of Suave, but with the difference that it fully embraces the ASP.NET Core architecture and its `HttpContext`.
+This web framework shows what I love about F# so much. With very little code I was able to quickly write a basic web application from the ground up. It looks very much like an ASP.NET Core clone of Suave, but with the difference that it fully embraces the ASP.NET Core architecture and its `HttpContext`.
 
 ## Functional ASP.NET Core framework
 
@@ -329,14 +329,14 @@ I think this table explains it very well:
     </tr>
 </table>
 
-MVC and NancyFx are both heavily object-oriented frameworks mainly targeting a C# audience. MVC probably the most feature rich framework and NancyFx with its [super-duper-happy-path](https://github.com/NancyFx/Nancy/wiki/Introduction) are probably the most wide spread .NET web frameworks. NancyFx is also very popular with .NET developers who want to run a .NET web application self-hosted on Linux (this was a big selling point pre .NET Core times).
+MVC and NancyFx are both heavily object-oriented frameworks mainly targeting a C# audience. MVC, probably the most feature-rich framework, and NancyFx, with its [super-duper-happy-path](https://github.com/NancyFx/Nancy/wiki/Introduction), are probably the most widespread .NET web frameworks. NancyFx is also very popular with .NET developers who want to run a .NET web application self-hosted on Linux (this was a big selling point in pre-.NET Core times).
 
-Suave was the first functional web framework built for F# developers. It is a completely independent standalone product which was designed to be cross platform compatible (via Mono) and self-hosted. A large part of the Suave library is compounded of its own HTTP server and Socket server implementation. Unlike NancyFx it is primarily meant to be self-hosted, which is why the separation between web server and web framework is not as clean cut as in NancyFx (e.g. the Suave NuGet library contains everything in one while NancyFx has separate packages for different hosting options).
+Suave was the first functional web framework built for F# developers. It is a completely independent standalone product which was designed to be cross platform compatible (via Mono) and self-hosted. A large part of the Suave library is composed of its own HTTP server and Socket server implementation. Unlike NancyFx it is primarily meant to be self-hosted, which is why the separation between web server and web framework is not as clean cut as in NancyFx (e.g. the Suave NuGet library contains everything in one while NancyFx has separate packages for different hosting options).
 
 [ASP.NET Core Lambda](https://github.com/dustinmoris/AspNetCore.Lambda) is the smallest of all frameworks (and is meant to stay this way). It is also a functional web framework built for F# developers, but cannot exist outside of the ASP.NET Core platform. It has been tightly built around ASP.NET Core to leverage its features as much as possible. As a result it is currently the only (native) functional web framework which is a first class citizen in ASP.NET Core.
 
-I think it has its own little niche market where it doesn't really compete with any of the other web frameworks. It is basically aimed at F# developers who want to use a ASP.NET Core in a functional way.
+I think it has its own little niche market where it doesn't really compete with any of the other web frameworks. It is basically aimed at F# developers who want to use ASP.NET Core in a functional way.
 
-While all these web frameworks share some similarities they still have their own appliances and target a different set of developers.
+While all these web frameworks share some similarities they still have their own applications and target a different set of developers.
 
-Watch this space for more updates on [ASP.NET Core Lambda](https://github.com/dustinmoris/AspNetCore.Lambda) in the future and feel free to try it out and let me know how it goes! So far I've been very happy with the results and it has become my goto framework for new web development projects.
+Watch this space for more updates on [ASP.NET Core Lambda](https://github.com/dustinmoris/AspNetCore.Lambda) in the future and feel free to try it out and let me know how it goes! So far I've been very happy with the results and it has become my go-to framework for new web development projects.

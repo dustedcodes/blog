@@ -5,11 +5,11 @@
 
 # ASP.NET 5 like configuration in regular .NET applications
 
-[ASP.NET 5](https://get.asp.net/) is Microsoft's latest web framework and the new big thing on the .NET landscape. It comes with a whole lot of [new features](https://github.com/aspnet/home/releases/v1.0.0-rc1-final) and other changes which makes it very distinctive from previous ASP.NET versions. It is basically a complete re-write of the framework, optimized for the cloud and cross platform compatible. If you haven't checked it out yet then you are definitely missing out!
+[ASP.NET 5](https://get.asp.net/) is Microsoft's latest web framework and the new big thing on the .NET landscape. It comes with a whole lot of [new features](https://github.com/aspnet/home/releases/v1.0.0-rc1-final) and other changes which make it very distinctive from previous ASP.NET versions. It is basically a complete re-write of the framework, optimized for the cloud and cross platform compatible. If you haven't checked it out yet then you are definitely missing out!
 
 Some of the newly introduced features are the new [configuration options](https://docs.asp.net/en/latest/fundamentals/configuration.html), which come as part of the [Microsoft.Extensions.Configuration](https://github.com/aspnet/Configuration) NuGet packages. They allow you a more flexible way of loading configuration values into an application and make it significantly easier to move an application across different environments without having to change configuration files or run through nasty configuration transformations as part of the process. [Scott Hanselman](http://www.hanselman.com/) has nicely summarized this topic in one of [his recent blog posts](http://www.hanselman.com/blog/BestPracticesForPrivateConfigDataAndConnectionStringsInConfigurationInASPNETAndAzure.aspx).
 
-It is needless to say that a lot of people are hugely excited about the new framework and many projects are being written in ASP.NET 5 right now, but there is also a significant amount of people who cannot easily migrate their existing projects to the new framework yet. This might be for various reasons but essentially means they are stuck on an older version of ASP.NET at least for a while.
+It is needless to say that a lot of people are hugely excited about the new framework and many projects are being written in ASP.NET 5 right now, but there are also a significant number of people who cannot easily migrate their existing projects to the new framework yet. This might be for various reasons but essentially means they are stuck on an older version of ASP.NET at least for a while.
 
 However, it doesn't mean that those people cannot already benefit from some of the new ideas which have been publicly introduced in ASP.NET 5 such as the new configuration options.
 
@@ -17,7 +17,7 @@ However, it doesn't mean that those people cannot already benefit from some of t
 
 The idea is to provide multiple sources from where an app can load configuration values. Additionally we want to put those sources into an order of precedence, where one source overrules another.
 
-While ASP.NET 5 implementes a [Builder](https://en.wikipedia.org/wiki/Builder_pattern) pattern, you can easily achieve the same thing with a good old [Decorator](https://en.wikipedia.org/wiki/Decorator_pattern).
+While ASP.NET 5 implements a [Builder](https://en.wikipedia.org/wiki/Builder_pattern) pattern, you can easily achieve the same thing with a good old [Decorator](https://en.wikipedia.org/wiki/Decorator_pattern).
 
 First we need an interface which provides a method to retrieve a config value:
 
@@ -88,6 +88,6 @@ With this trick you can easily implement a &quot;cloud optimized&quot; configura
 
 ### UPDATE:
 
-I created a complete [example of how this might look like in an ASP.NET 4.6 MVC 5 application](https://github.com/dustinmoris/ASP.NET-4.6-Configuration-Demo) and uploaded it to GitHub.
+I created a complete [example of what this might look like in an ASP.NET 4.6 MVC 5 application](https://github.com/dustinmoris/ASP.NET-4.6-Configuration-Demo) and uploaded it to GitHub.
 
-In this example I provide 3 configuration sources and two different ways of composing them together. Once via the Decorator pattern as shown in this blog post and another one using a fluent Builder pattern which is much more similar to the way it is done in ASP.NET Core.
+In this example I provide 3 configuration sources and two different ways of composing them together. One uses the Decorator pattern as shown in this blog post, and the other uses a fluent Builder pattern which is much more similar to the way it is done in ASP.NET Core.

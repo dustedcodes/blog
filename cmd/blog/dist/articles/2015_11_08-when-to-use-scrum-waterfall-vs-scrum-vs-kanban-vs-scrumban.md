@@ -7,12 +7,12 @@
 # When to use Scrum? Waterfall vs. Scrum vs. Kanban vs. Scrumban
 
 <p>&quot;<strong>Why</strong>&quot;, I love this word and it is probably my most favourite question to ask. It is also a curse at the same time, because if it is not followed by a satisfactory answer I can easily find myself in an unhappy situation.</p>
-<p>This summer I decided to look for a new career opportunity and as such I went through many job interviews with various technology companies. Being a big fan of agile methodologies I was keen to learn exactly how their teams work and which processes they follow. Surprisingly, I often heard the same answer. A development manager or CTO would very proudly explain to me that all their teams work in Scrum. I however, was not very impressed with this answer.</p>
+<p>This summer I decided to look for a new career opportunity and as such I went through many job interviews with various technology companies. Being a big fan of agile methodologies I was keen to learn exactly how their teams work and which processes they follow. Surprisingly, I often heard the same answer. A development manager or CTO would very proudly explain to me that all their teams work in Scrum. I, however, was not very impressed with this answer.</p>
 
 <h2>All teams work in Scrum? <u>Why</u>?</h2>
 
 <p>Do all their projects really have the same requirements?</p>
-<p>I doubt it. My guess is that all the teams work in Scrum because of the unfortunate circumstance that Scrum has become the <a href="http://agilemethodology.org/">unchallenged prime example of agile methodologies</a>. The issue I have with this is that Scrum does not make you agile automatically. It can be agile when applied appropriately, but only if it's strengths match your requirements, otherwise <a href="http://programmers.stackexchange.com/questions/89128/why-do-i-need-scrum-vs-a-less-formal-more-lightweight-process-for-my-team?newreg=666847df58ea47eeb2f37344135bd2e2#">it might be an impediment on its own</a>.</p>
+<p>I doubt it. My guess is that all the teams work in Scrum because of the unfortunate circumstance that Scrum has become the <a href="http://agilemethodology.org/">unchallenged prime example of agile methodologies</a>. The issue I have with this is that Scrum does not make you agile automatically. It can be agile when applied appropriately, but only if its strengths match your requirements, otherwise <a href="http://programmers.stackexchange.com/questions/89128/why-do-i-need-scrum-vs-a-less-formal-more-lightweight-process-for-my-team?newreg=666847df58ea47eeb2f37344135bd2e2#">it might be an impediment on its own</a>.</p>
 
 <h3>Essence of Agile</h3>
 
@@ -36,8 +36,8 @@
 <p>The manager can stop worrying about all the boring semantics of a process and focus on more relevant and exciting parts of the business - mainly the results. Additionally this will force a team to make success measurable, which is key in agile software development.</p>
 
 <h4>The power of trust</h4>
-<p>There is nothing more powerful than delegating responsibility to a team. It triggers a higher sense of ownership, pride in one's own work, intrinsic motivation and increase in productivity.</p>
-<p>The team is responsible for it's own process and will take any action required to make it as smooth as possible. Situations where a team leaned back and waited for someone else to fix an issue belong in the past!</p>
+<p>There is nothing more powerful than delegating responsibility to a team. It triggers a higher sense of ownership, pride in one's own work, intrinsic motivation and an increase in productivity.</p>
+<p>The team is responsible for its own process and will take any action required to make it as smooth as possible. Situations where a team leaned back and waited for someone else to fix an issue belong in the past!</p>
 
 <h3>Scrum is not a silver bullet</h3>
 
@@ -49,7 +49,7 @@
 
 <h3>Scrum is expensive</h3>
 
-<p>Scrum is a time consuming process. It takes a long time for a team to align their story point estimations and base velocity. Every day stand-up meetings, frequent backlog refinement and sprint planning meetings come with a price as well. A sprint is a fixed commitment and does not allow for any change or interruptions. Highly skilled people spend a lot of time doing secondary tasks which is not very cost effective either.</p>
+<p>Scrum is a time consuming process. It takes a long time for a team to align their story point estimations and base velocity. Daily stand-up meetings, frequent backlog refinement and sprint planning meetings come with a price as well. A sprint is a fixed commitment and does not allow for any change or interruptions. Highly skilled people spend a lot of time doing secondary tasks which is not very cost effective either.</p>
 
 <p>However, Scrum really pays off for projects which:</p>
 
@@ -75,14 +75,14 @@
 
 <h2>Waterfall is okay if nothing is expected to change</h2>
 
-<p>If your project doesn't anticipate any change then Scrum is certainly an overkill.</p>
+<p>If your project doesn't anticipate any change then Scrum is certainly overkill.</p>
 <p>You might even question if an agile approach is the right tool at all?</p>
-<p>There is no shame to consider a more traditional waterfall workflow for some projects.</p>
-<p>If you need to migrate an old C++ library to a more modern language and the library is well documented, free of ambiguity and doesn't need any change then it might be easier to just get on with the work and not faff about with Scrum planning- and redundant sprint review meetings.</p>
+<p>There is no shame in considering a more traditional waterfall workflow for some projects.</p>
+<p>If you need to migrate an old C++ library to a more modern language and the library is well documented, free of ambiguity and doesn't need any change then it might be easier to just get on with the work and not faff about with Scrum planning and redundant sprint review meetings.</p>
 
 <h2>Maximum flexibility with Kanban</h2>
 
-<p><a href="https://en.wikipedia.org/wiki/Kanban">Kanban</a> is great in many ways where Scrum has its limits. It is a <a href="https://en.wikipedia.org/wiki/Lean_manufacturing">lean system</a>, which means one of it's main principles is to eliminate any waste. There are no iterations, no sprint planning meetings and therefore no story pointing, only one continuous flow.</p>
+<p><a href="https://en.wikipedia.org/wiki/Kanban">Kanban</a> is great in many ways where Scrum has its limits. It is a <a href="https://en.wikipedia.org/wiki/Lean_manufacturing">lean system</a>, which means one of its main principles is to eliminate any waste. There are no iterations, no sprint planning meetings and therefore no story pointing, only one continuous flow.</p>
 
 <p>Kanban is extremely flexible and suits a wide range of projects. In particular it works well for projects which:</p>
 
@@ -98,25 +98,25 @@
 
 <p>When a project enters the phase where core features have been implemented and there's naturally less ambiguity about the general course of the project then the advantages of a Scrum driven process will gradually disappear.</p>
 
-<p>This is often, but not necessarily the point when a project has had its first release and customers started using the system. New changes get pushed directly to consumers and enable a new channel for immediate feedback outside of Scrum.</p>
+<p>This is often, but not necessarily, the point when a project has had its first release and customers have started using the system. New changes get pushed directly to consumers and enable a new channel for immediate feedback outside of Scrum.</p>
 
 <h3>Business as usual tasks</h3>
 
 <p>At this stage the project also starts picking up many business as usual tasks such as bugs, minor improvements or 3rd line support from developers.</p>
 
-<p>While these tasks are considered as noise or impediments in Scrum, they are still important and first class citizens in Kanban.</p>
+<p>While these tasks are considered noise or impediments in Scrum, they are still important and first class citizens in Kanban.</p>
 
 <h3>Unscheduled releases</h3>
 
-<p>Some tasks or bug fixes are critical and cannot wait for the next release at the end of an interation. Unfortunately Scrum does not facilitate for these cases.</p>
+<p>Some tasks or bug fixes are critical and cannot wait for the next release at the end of an iteration. Unfortunately Scrum does not accommodate these cases.</p>
 
 <p>I have seen and practised many workarounds, but none of them are ideal:</p>
 
 <ul>
-    <li>Either a team plans all sprints below velocity to accommodate for the unknown</li>
+    <li>Either a team plans all sprints below velocity to accommodate the unknown</li>
     <li>...or the PO cancels the current sprint to deal with the interruption</li>
     <li>...or the PO removes user stories from the sprint backlog to make room for the unscheduled release mid sprint</li>
-    <li>...or the team simply deals with the event and shrugs their shoulders when they move half unfinished work into the next iteration</li>
+    <li>...or the team simply deals with the event and shrugs their shoulders when they move half-finished work into the next iteration</li>
 </ul>
 
 <p>In particular when the last two circumstances become a habit then a sprint commitment loses all of its meaning and the team basically cries for a more flexible workflow like Kanban.</p>
@@ -127,23 +127,23 @@
 
 <p>Work tasks can be divided into several stages with different upper limits on current work in progress. This allows a team to tweak those limits to avoid blockages and optimise a smooth continuous flow.</p>
 
-<p>Another benefit of Kanban is that bottlenecks are clearly visualised on the cumulative flow diagram and therefore quickly highlights inefficiencies or understaffed areas of the development cycle.</p>
+<p>Another benefit of Kanban is that bottlenecks are clearly visualised on the cumulative flow diagram, which quickly highlights inefficiencies or understaffed areas of the development cycle.</p>
 
 <h3>Continuous integration</h3>
 
-<p>Last but not least, Kanban is a perfect match for teams who aspire a continuous integration pipeline. Process flow and cycle time are key metrics in Kanban and teams iteratively improve on them to deliver innovation <a href="http://www.toyota-global.com/company/vision_philosophy/toyota_production_system/just-in-time.html">just-in-time</a> to the market.</p>
+<p>Last but not least, Kanban is a perfect match for teams who aspire to a continuous integration pipeline. Process flow and cycle time are key metrics in Kanban and teams iteratively improve on them to deliver innovation <a href="http://www.toyota-global.com/company/vision_philosophy/toyota_production_system/just-in-time.html">just-in-time</a> to the market.</p>
 
 <h3>Caveats</h3>
 
-<p>Even though Kanban is applicable to many projects it not as widely used as Scrum. Due to it's fast pace it requires a good and robust test automation suite which makes it difficult for many teams to begin with.</p>
+<p>Even though Kanban is applicable to many projects it is not as widely used as Scrum. Due to its fast pace it requires a good and robust test automation suite which makes it difficult for many teams to begin with.</p>
 
 <h2>Scrumban</h2>
 
-<p>While Scrum is a continuous sequence of time boxed iterations, Kanban has only one continuous flow. The repetition of process establishes routine and familarity. A well accustomed team could struggle to adopt Kanban and give up the routine.</p>
+<p>While Scrum is a continuous sequence of time boxed iterations, Kanban has only one continuous flow. The repetition of process establishes routine and familiarity. A well accustomed team could struggle to adopt Kanban and give up the routine.</p>
 <p>This is where <a href="https://www.agilealliance.org/what-is-scrumban/">Scrumban</a> comes into play, initially invented to help teams with the transition from Scrum to Kanban. In Scrumban a team primarily uses Scrum as their chosen way of work and mixes in concepts from Kanban to allow for specialised roles, work policies and a better flow.</p>
 <p>One fundamental idea of Scrumban is to help teams and organizations develop their own set of Scrum-based processes and practices that work best for them.</p>
 
 <h2>Which process will you pick?</h2>
 
 <p>Back to my initial question, how agile can a company be if all teams have to follow Scrum? It may be possible that Scrum is the right fit for all their projects, but looking at the variety of different methodologies it is more than likely that this is not the case.</p>
-<p>Scrum is a brilliant tool, but it is not an all purpose solution to becoming more agile. If Scrum is applied inapproriately it could decrease productivity, as well as frustrate everyone involved with it. Eventually <a href="https://www.google.co.uk/search?btnG=1&pws=0&q=scrum+sucks">people will end up blaming the process</a> for the inadequacies of the implementor. Let's not stigmatise Scrum like we did with Waterfall.</p>
+<p>Scrum is a brilliant tool, but it is not an all purpose solution to becoming more agile. If Scrum is applied inappropriately it could decrease productivity, as well as frustrate everyone involved with it. Eventually <a href="https://www.google.co.uk/search?btnG=1&pws=0&q=scrum+sucks">people will end up blaming the process</a> for the inadequacies of the implementor. Let's not stigmatise Scrum like we did with Waterfall.</p>

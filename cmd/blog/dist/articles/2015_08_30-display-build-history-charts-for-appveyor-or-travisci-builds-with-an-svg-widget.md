@@ -14,10 +14,10 @@
 <p>Others can be quite fancy:</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-08-30/20996898652_6205e41d46_o.png" alt="Bootstrap Project Badges, Image by Dustin Moris Gorski">
 
-<p>These little widgets (or often called badges) are more of a gimmick rather than anything useful, but we love them because they give us an opportunity to visually highlight statistics or achievements which we are proud of.</p>
+<p>These little widgets (often called badges) are more of a gimmick than anything useful, but we love them because they give us an opportunity to visually highlight statistics or achievements which we are proud of.</p>
 
 <p>Having a few of <a href="https://github.com/dustinmoris">my own open source projects</a> I also wanted to decorate my README files with one or more fancy widgets.</p>
-<p>I quite like the little build charts which you get in VisualStudio's Team Explorer and I thought I could create something similar for my <a href="http://www.appveyor.com/">AppVeyor</a> builds myself:</p>
+<p>I quite like the little build charts which you get in Visual Studio's Team Explorer and I thought I could create something similar for my <a href="http://www.appveyor.com/">AppVeyor</a> builds myself:</p>
 <img src="https://ci-buildstats.azurewebsites.net/appveyor/chart/dustinmoris/dustedcodes" alt="Build history for Dusted Codes"/>
 
 <p>A couple days later I also added support for <a href="https://travis-ci.org/">TravisCI</a> builds, uploaded everything to GitHub and hosted the widget in Windows Azure.</p>
@@ -26,7 +26,7 @@
 
 <p>Other repositories can use the widget as well by simply providing their own account and project name in the widget's URL. Additionally you can specify the number of builds to be shown and a switch to display or hide the build statistics.</p>
 
-<p>For a complete up to date feature list and concrete code examples please visit the <a href="https://github.com/dustinmoris/CI-BuildStats">official project page</a>.
+<p>For a complete up-to-date feature list and concrete code examples please visit the <a href="https://github.com/dustinmoris/CI-BuildStats">official project page</a>.
 </p>
 
 <p>Ideas, contributions, bug reports or any type of feedback is welcome!</p>

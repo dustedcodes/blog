@@ -18,7 +18,7 @@ For instance an `EmailAddress` could have two methods to check for equality:
 
 These type specific methods would be extremely handy in a variety of scenarios. A user login should not fail if the user registered with `jane@gmail.com` but then logs in with `Jane@gmail.com`. Equally it would be super convenient to match a user who contacted customer support from their non-aliased email address (`foo@gmail.com`) to their registered account (`foo+svc@gmail.com`). Those are typical requirements which a simple `string` couldn't fulfil without a lot of additional domain logic scattered around a codebase.
 
-***Note**: According to the [official RFC](https://www.rfc-editor.org/rfc/rfc5321#section-2.3.11) the part of an email address before the @-sign could be case-sensitive, but all major email hosts treat them as case-insensitive and so it's not unreasonable for a domain type to take this knowledge into consideration.*
+***Note**: According to the [official RFC](https://www.rfc-editor.org/rfc/rfc5321#section-2.3.11) the part of an email address before the @-sign could be case-sensitive, but all major email hosts treat it as case-insensitive and so it's not unreasonable for a domain type to take this knowledge into consideration.*
 
 ## Good types can prevent bugs
 
@@ -28,9 +28,9 @@ Any function which is sending emails can lean on the safety of a `VerifiedEmailA
 
 ## Rich types protect you from future mistakes
 
-Another great example is money! I've lost count of how many applications express monetary values using the `decimal` type. Why? There are so many issues with that type that I find it incomprehensible. Where is the currency? Every domain that deals with people's money should have a dedicated type called `Money`. At the very least it should include the currency and some operator overloads (or other safety features) to prevent silly mistakes like multiplying $100 with £20. Besides, not every currency has [only two digits after the decimal point](https://en.wikipedia.org/wiki/ISO_4217). Some currencies such as the Bahraini or Kuwaiti dinar have three. If you deal with investments or bank loans in Chile then you better make sure that you render the [Unidad de Fomento](https://en.wikipedia.org/wiki/Unidad_de_Fomento) with 4 decimal points. These concerns are already important enough to warrant a dedicated `Money` type, but that's not even all.
+Another great example is money! I've lost count of how many applications express monetary values using the `decimal` type. Why? There are so many issues with that type that I find it incomprehensible. Where is the currency? Every domain that deals with people's money should have a dedicated type called `Money`. At the very least it should include the currency and some operator overloads (or other safety features) to prevent silly mistakes like multiplying $100 by £20. Besides, not every currency has [only two digits after the decimal point](https://en.wikipedia.org/wiki/ISO_4217). Some currencies such as the Bahraini or Kuwaiti dinar have three. If you deal with investments or bank loans in Chile then you better make sure that you render the [Unidad de Fomento](https://en.wikipedia.org/wiki/Unidad_de_Fomento) with 4 decimal places. These concerns are already important enough to warrant a dedicated `Money` type, but that's not even all.
 
-Unless you build everything in house you will eventually have to deal with third party systems too. For instance, most payment gateways request and respond with money as `integer` values. Integer values don't suffer from the same rounding issues which are often associated with `float` or `double` types and therefore preferred over floating-point numbers. The only caveat is that values have to be transmitted in minor units (e.g. Cent, Pence, Diram, Grosz, Kopeck, etc.), which means that if your program deals with `decimal` values you'll have to constantly convert them back and forth when talking to an external API. As explained before not every currency uses two decimal points so it's not going to be a simple multiplication/division by 100 every time. Things can get very quickly difficult and matters could be significantly simplified if those business rules were encapsulated into a concise single type:
+Unless you build everything in house you will eventually have to deal with third party systems too. For instance, most payment gateways request and respond with money as `integer` values. Integer values don't suffer from the same rounding issues which are often associated with `float` or `double` types and are therefore preferred over floating-point numbers. The only caveat is that values have to be transmitted in minor units (e.g. Cent, Pence, Diram, Grosz, Kopeck, etc.), which means that if your program deals with `decimal` values you'll have to constantly convert them back and forth when talking to an external API. As explained before not every currency uses two decimal places so it's not going to be a simple multiplication/division by 100 every time. Things can get difficult very quickly and matters could be significantly simplified if those business rules were encapsulated into a concise single type:
 
 - `var x = Money.FromMinorUnit(100, "GBP")`: £1
 - `var y = Money.FromUnit(100.50, "GBP")`: £1.50
@@ -52,7 +52,7 @@ money.FormatVerbose(loc) // ==> GBP 10,000.50
 money.FormatShort(loc)   // ==> £10k
 ```
 
-Sure modelling such a `Money` type would be a little bit of an effort to begin with, but once it has been implemented and tested to satisfaction then the rest of a codebase could rely on much greater safety and prevent the majority of bugs which would otherwise creep in over time. Even if small features such as the guarded initialisation of a `Money` object through either `Money.FromUnit(decimal v, Currency c)` or `Money.FromMinorUnit(int v, Currency c)` doesn't seem like much, it makes successive developers think every time whether the value which they received from a user input or external API is one or the other and therefore prevent bugs from the start.
+Sure modelling such a `Money` type would be a little bit of an effort to begin with, but once it has been implemented and tested to satisfaction then the rest of a codebase could rely on much greater safety and prevent the majority of bugs which would otherwise creep in over time. Even if a small feature such as the guarded initialisation of a `Money` object through either `Money.FromUnit(decimal v, Currency c)` or `Money.FromMinorUnit(int v, Currency c)` doesn't seem like much, it makes successive developers think every time whether the value which they received from a user input or external API is one or the other and therefore prevents bugs from the start.
 
 ## Smart types can prevent unwanted side effects
 
@@ -86,7 +86,7 @@ catch (Exception ex)
 
 The problem that arises here is that if an exception is thrown during the authentication process then this application would (accidentally) write the user's cleartext password into the logs. Now of course this code should never exist like this in the first place and you'd hope it would get caught during a code review before going to production but the reality is that this stuff happens over time. Most such bugs occur incrementally as time moves on.
 
-Initially the `UserLogin` class could have had a different set of properties and this piece of code would have probably been fine during the initial code review. Years later someone might have modified the `UserLogin` class to include the cleartext password. Then this function would have not even shown up in the diff which was submitted for later review and violà you've just introduced a security bug. I am sure every developer with some years of experience would have run into a similar issues at some point during their career.
+Initially the `UserLogin` class could have had a different set of properties and this piece of code would have probably been fine during the initial code review. Years later someone might have modified the `UserLogin` class to include the cleartext password. Then this function would have not even shown up in the diff which was submitted for later review and voilà you've just introduced a security bug. I am sure every developer with some years of experience would have run into a similar issue at some point during their career.
 
 However this bug could have been easily prevented with the introduction of a dedicated type.
 
@@ -119,7 +119,7 @@ These small tricks can go a long way!
 
 ## Make it a habit
 
-Every time you deal with data that has particular rules, behaviours or dangers associated with them think about how you could help yourself with the creation of an explicit type.
+Every time you deal with data that has particular rules, behaviours or dangers associated with it think about how you could help yourself with the creation of an explicit type.
 
 Continuing from my example of the `Password` type we can go even further once again!
 

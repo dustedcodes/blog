@@ -5,17 +5,17 @@
 
 # Custom error handling and logging in Suave
 
-Some years ago when you wanted to develop a .NET web application it was almost given that it will run on IIS, but today we have a sheer amount of different web server technologies to our availability. If you are an F# developer or in the process of learning F# (like me) then you will most likely come across the [Suave](https://suave.io/) web framework.
+Some years ago when you wanted to develop a .NET web application it was almost a given that it would run on IIS, but today we have a huge number of different web server technologies available to us. If you are an F# developer or in the process of learning F# (like me) then you will most likely come across the [Suave](https://suave.io/) web framework.
 
 Suave is a lightweight, non-blocking web server written in F#. It is fairly new to the .NET space, but works wonderfully well and is very idiomatic to functional paradigms. Even though it is still early days it has probably the coolest name and logo amongst its competitors already:
 
 <img src="https://cdn.dusted.codes/images/blog-posts/2016-05-31/26774440854_cf77ef2521_o.png" alt="suave, Image by Dustin Moris Gorski" class="two-third-width">
 
-After working with Suave for more than a month now I can say that I find it very nice and intuitive. It is a well designed web framework which is easy to work with and allows rapid development if you know how it works. However, if you don't know how it works then you might struggle to get anything done at all. This is exactly what happened to me when I started adopting the framework in the beginning. The documentation is almost non existent and if you look for any advice on how to implement certain things then you are better off by browsing the [GitHub repository](https://github.com/SuaveIO/suave) directly. The lack of documentation is not a mistake, but rather a concious design decision which the Suave team explains as following:
+After working with Suave for more than a month now I can say that I find it very nice and intuitive. It is a well designed web framework which is easy to work with and allows rapid development if you know how it works. However, if you don't know how it works then you might struggle to get anything done at all. This is exactly what happened to me when I started adopting the framework in the beginning. The documentation is almost non-existent and if you look for any advice on how to implement certain things then you are better off browsing the [GitHub repository](https://github.com/SuaveIO/suave) directly. The lack of documentation is not a mistake, but rather a conscious design decision which the Suave team explains as follows:
 
 > In suave, we have opted to write a lot of documentation inside the code; so just hover the function in your IDE or use an assembly browser to bring out the XML docs.
 
-Even though I found myself around I wish there would have been a little bit more documentation or more code examples available which would have put me on the right track straight away. With that in mind I will jump straight into some code examples myself and try to explain proper error handling and logging in Suave.
+Even though I found my way around, I wish there had been a little bit more documentation or more code examples available which would have put me on the right track straight away. With that in mind I will jump straight into some code examples myself and try to explain proper error handling and logging in Suave.
 
 ## Hello World in Suave
 
@@ -38,7 +38,7 @@ let main argv =
 
 When I navigate to [http://localhost:8083](http://localhost:8083) I can see the &quot;Hello World&quot; message.
 
-When I try to browse a path which doesn't exist then Suave will not serve the request by default. For example [http://localhost:8083/foo](http://localhost:8083/foo) will not return anything. If you want Suave to return a 404 (or anything else) for non existing paths then you can append a generic fallback case to the end of the webpart options:
+When I try to browse a path which doesn't exist then Suave will not serve the request by default. For example [http://localhost:8083/foo](http://localhost:8083/foo) will not return anything. If you want Suave to return a 404 (or anything else) for non-existent paths then you can append a generic fallback case to the end of the webpart options:
 
 <pre><code>let app =
     choose [
@@ -68,7 +68,7 @@ The [default Suave error handler](https://github.com/SuaveIO/suave/blob/releases
 
 If you want to change the default behaviour and provide a different implementation, then you can do this by setting a custom function of type `ErrorHandler` as part of the web server configuration.
 
-The `ErrorHandler` type is defined as following:
+The `ErrorHandler` type is defined as follows:
 
 <pre><code>type ErrorHandler = Exception -&gt; String -&gt; HttpContext -&gt; WebPart</code></pre>
 
@@ -89,7 +89,7 @@ let main argv =
     startWebServer customConfig app
     0</code></pre>
 
-Let's say you have a RESTful service and you want to return an error in Json instead of plain text. You could do this by amending the code as following:
+Let's say you have a RESTful service and you want to return an error in JSON instead of plain text. You could do this by amending the code as follows:
 
 <pre><code>let JSON_ERROR obj =
     JsonConvert.SerializeObject obj
@@ -126,7 +126,7 @@ let customErrorHandler ex msg ctx =
 *The `XML_ERROR` function doesn't exist by default and would need to be implemented similarly to the `JSON_ERROR` function from the previous example.*
 
 
-This code is not full proof, but you can get the idea of it. There is nothing you can't do with the error handler and you can tailor a custom implementation entirely to your own application requirements.
+This code is not foolproof, but you can get the idea of it. There is nothing you can't do with the error handler and you can tailor a custom implementation entirely to your own application requirements.
 
 Let's move on to logging now.
 
@@ -167,7 +167,7 @@ The log level argument is an enum of type `Suave.Logging.LogLevel` and has the f
 - Error
 - Fatal
 
-It also provides a few helper methods to convert between its string and integer representation as well as a few overloads for comparison and an implementation of the `IComparable` and `IEquatable` interface. Check the full [implementation](https://github.com/SuaveIO/suave/blob/releases/v1.x/src/Suave/Logging/LogLevel.fs) for a complete overview.
+It also provides a few helper methods to convert between its string and integer representations as well as a few overloads for comparison and an implementation of the `IComparable` and `IEquatable` interfaces. Check the full [implementation](https://github.com/SuaveIO/suave/blob/releases/v1.x/src/Suave/Logging/LogLevel.fs) for a complete overview.
 
 Suave also provides a few [default loggers](https://github.com/SuaveIO/suave/blob/releases/v1.x/src/Suave/Logging/Logger.fs) which can be used out of the box. There is a `ConsoleWindowLogger` and an `OutputWindowLogger` which do exactly what they say.
 
@@ -201,4 +201,4 @@ Again, there is no limit to what you can do with the logger implementation.
 
 A popular logging framework in F# is [Logary](https://github.com/logary/logary) and there is even an [adapter for Suave](https://www.nuget.org/packages/Logary.Adapters.Suave/) available. Funnily the official documentation for the Suave adapter is a [bunch of Lorem Ipsum](https://logary.github.io/adapters/suave/). Maybe it's the whole F# community which doesn't like documentation that much :) ? While this page is clearly still in progress you can find a [simple example](https://suave.io/logs.html) on the official Suave website in the meantime.
 
-As you can see the Suave web framework can be very simple and powerful when you know how it works. I have to admit that the source code is well written, concise and often self explaining. Once you are familiar with the framework you will quickly find what you need, but until then you might be missing some general pointers to main topics which are common with every modern web application.
+As you can see the Suave web framework can be very simple and powerful when you know how it works. I have to admit that the source code is well written, concise and often self-explanatory. Once you are familiar with the framework you will quickly find what you need, but until then you might be missing some general pointers to main topics which are common to every modern web application.

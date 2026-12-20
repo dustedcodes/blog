@@ -5,7 +5,7 @@
 
 # GitHub Actions for .NET Core NuGet packages
 
-Last weekend I migrated the [Giraffe web framework](https://github.com/giraffe-fsharp/Giraffe) from [AppVeyor](https://www.appveyor.com) to [GitHub Actions](https://github.com/features/actions). It proved to be incredibly easy to do so despite me having some very specific requirements on how I wanted the final solution to work and that it should be flexible enough to apply to all my other projects too. Even though it was mostly a very straight forward job, there were a few things which I learned along the way which I thought would be worth sharing!
+Last weekend I migrated the [Giraffe web framework](https://github.com/giraffe-fsharp/Giraffe) from [AppVeyor](https://www.appveyor.com) to [GitHub Actions](https://github.com/features/actions). It proved to be incredibly easy to do so despite me having some very specific requirements on how I wanted the final solution to work and that it should be flexible enough to apply to all my other projects too. Even though it was mostly a very straightforward job, there were a few things which I learned along the way which I thought would be worth sharing!
 
 Here's a quick summary of what I did, why I did it and most importantly how you can apply the same GitHub workflow to your own .NET Core NuGet project as well!
 
@@ -26,13 +26,13 @@ Here's a quick summary of what I did, why I did it and most importantly how you 
 
 ## CI/CD pipeline for .NET Core NuGet packages
 
-First, let's look at the requirements which I set out for my final CI/CD pipeline to meet. Each of these points has a specific purpose which I think is applicable to most .NET Core NuGet projects and therefore explaining in more detail.
+First, let's look at the requirements which I set out for my final CI/CD pipeline to meet. Each of these points has a specific purpose which I think is applicable to most .NET Core NuGet projects and therefore worth explaining in more detail.
 
 ### Branch and pull request trigger
 
-CI builds are the first formal check as part of the software development feedback loop which don't come from a developer's machine itself. They are reproducible and reliable feedback and arguably cheap to run in the cloud. As such CI builds should run as frequently as possible so that new errors can be flagged up as soon as they occur.
+CI builds are the first formal check as part of the software development feedback loop which doesn't come from a developer's machine itself. They are reproducible and reliable feedback and arguably cheap to run in the cloud. As such CI builds should run as frequently as possible so that new errors can be flagged up as soon as they occur.
 
-On this premise I decided that each commit, regardless if it happened on a `feature/*`, `hotfix/*` or other branch, should trigger a CI build. Pull requests should trigger a CI build as well. It's a great way of validating the changes of a PR before deciding whether to merge. As a matter of fact, it's highly recommended to enforce this rule through GitHub itself.
+On this premise I decided that each commit, regardless of whether it happened on a `feature/*`, `hotfix/*` or other branch, should trigger a CI build. Pull requests should trigger a CI build as well. It's a great way of validating the changes of a PR before deciding whether to merge. As a matter of fact, it's highly recommended to enforce this rule through GitHub itself.
 
 In GitHub, under **Settings** and then **Branches**, one can set up [branch protection rules](https://help.github.com/en/github/administering-a-repository/configuring-protected-branches) for a repository:
 
@@ -40,7 +40,7 @@ In GitHub, under **Settings** and then **Branches**, one can set up [branch prot
 
 *Note that the available CI options get automatically updated whenever a CI pipeline is executed and therefore might not show up before the first workflow run has completed.*
 
-We can configure a GitHub Action to trigger builds for commits and pull requests on all branches by providing the `push` and `pull_request` option and leaving the branch definitions blank:
+We can configure a GitHub Action to trigger builds for commits and pull requests on all branches by providing the `push` and `pull_request` options and leaving the branch definitions blank:
 
 ```yaml
 on:
@@ -50,7 +50,7 @@ on:
 
 ### Test on Linux, macOS and Windows
 
-.NET Core is cross platform compatible and so it's not a surprise that a NuGet library is expected work on Linux, macOS and Windows as well.
+.NET Core is cross-platform compatible and so it's not a surprise that a NuGet library is expected to work on Linux, macOS and Windows as well.
 
 Running a CI job against multiple OS versions can be configured via a build matrix:
 
@@ -102,7 +102,7 @@ In the example above I'm using the pre-defined `GITHUB_RUN_ID` environment varia
 
 One might have also noticed that I used a wildcard definition for the project file extension `.*proj`. This has the additional benefit that the `dotnet pack` command will work for all types of .NET Core projects, which are `.vbproj`, `.csproj` and `.fsproj`.
 
-Lastly I had to use the version 2 (`@v2`) of the `upload-artifact` action in order to use wildcard definitions in the artifact's `path` specification. If you run into a &quot;missing file&quot; error when trying to upload an artifact then make sure that you're using the latest version of this action. Before version 2 wildcards were not supported yet.
+Lastly I had to use version 2 (`@v2`) of the `upload-artifact` action in order to use wildcard definitions in the artifact's `path` specification. If you run into a &quot;missing file&quot; error when trying to upload an artifact then make sure that you're using the latest version of this action. Before version 2 wildcards were not supported yet.
 
 On another note, the `if: matrix.os == 'ubuntu-latest'` condition as part of the `Pack` and `Upload Artifact` steps has no special purpose except limiting the artifact upload to a single run from the previously defined build matrix. A single artifact upload is sufficient (the NuGet package doesn't change based on the environment where it has been packed) and therefore I simply chose `ubuntu-latest` because Ubuntu happens to be the fastest executing environment and therefore helps to keep the overall build time as low as possible. Windows workers seem to take generally longer to start than macOS or Ubuntu.
 
@@ -136,15 +136,15 @@ jobs:
           done
 ```
 
-Unlike build artifacts nightly releases are not something which one would want to do on every build run. It makes sense to limit the creation of a pre-release/nightly deployment to a trigger which is at least one step closer to an official release than a casual git commit or a random pull request. If one uses [Git flow](https://nvie.com/posts/a-successful-git-branching-model/) or another similar branching strategy then the `develop` branch can be a natural gate keeper for a nightly release:
+Unlike build artifacts nightly releases are not something which one would want to do on every build run. It makes sense to limit the creation of a pre-release/nightly deployment to a trigger which is at least one step closer to an official release than a casual git commit or a random pull request. If one uses [Git flow](https://nvie.com/posts/a-successful-git-branching-model/) or another similar branching strategy then the `develop` branch can be a natural gatekeeper for a nightly release:
 
 ```yaml
 if: github.ref == 'refs/heads/develop'
 ```
 
-Anything which gets pushed into the `develop` branch is per definition on the road map for the next official release and therefore a good trigger for a nightly build.
+Anything which gets pushed into the `develop` branch is by definition on the roadmap for the next official release and therefore a good trigger for a nightly build.
 
-I've created a complete separate job called `prerelease` for this purpose alone. Just like the `build` job before, this name is completely random and can be changed to something entirely else. In addition the `prerelease` job should only execute after a successful `build` run:
+I've created a completely separate job called `prerelease` for this purpose alone. Just like the `build` job before, this name is completely random and can be changed to something else entirely. In addition the `prerelease` job should only execute after a successful `build` run:
 
 ```yaml
 needs: build
@@ -152,7 +152,7 @@ needs: build
 
 If I hadn't specified this then GitHub would try to run multiple jobs in parallel which is not desired in this case.
 
-The following two `steps` are fairly self explanatory:
+The following two `steps` are fairly self-explanatory:
 
 ```yaml
 steps:
@@ -168,15 +168,15 @@ steps:
       done
 ```
 
-First I'm using the `download-artifact@v1` action to obtain the artifact which has been uploaded under the name `nupkg` by the previous job. Then I use cURL to make a HTTP PUT request directly to GitHub's HTTP API in order to upload the downloaded `*.nupkg` package to the specified feed.
+First I'm using the `download-artifact@v1` action to obtain the artifact which has been uploaded under the name `nupkg` by the previous job. Then I use cURL to make an HTTP PUT request directly to GitHub's HTTP API in order to upload the downloaded `*.nupkg` package to the specified feed.
 
-The name of the feed is determined through the `GITHUB_FEED` environment variable (more on this later). The `GITHUB_TOKEN` is a pre-defined environment variable which every GitHub Action has automatically created for. The `GITHUB_USER` variable is another global setting where I've set my GitHub username in one place.
+The name of the feed is determined through the `GITHUB_FEED` environment variable (more on this later). The `GITHUB_TOKEN` is a pre-defined environment variable which is automatically created for every GitHub Action. The `GITHUB_USER` variable is another global setting where I've set my GitHub username in one place.
 
 #### GitHub packages issue with NuGet
 
 Now one might wonder why I used a `curl` command to interact with GitHub's HTTP API if I could have used `dotnet nuget push` or `nuget push` instead? The short answer is because both of these CLI commands don't work with GitHub's packages feed today.
 
-*The `dotnet nuget push` command only works if the worker image is set to `windows-latest`, however, because the start-up time of a Windows worker is significantly longer than `ubuntu-latest` I rather trade a little bit of &quot;cURL complexity&quot; for an overall faster CI/CD pipeline. It is a personal choice and a trade off which I'm happy to make in this particular case (more on the benefit of speed later).*
+*The `dotnet nuget push` command only works if the worker image is set to `windows-latest`, however, because the start-up time of a Windows worker is significantly longer than `ubuntu-latest` I'd rather trade a little bit of &quot;cURL complexity&quot; for an overall faster CI/CD pipeline. It is a personal choice and a trade-off which I'm happy to make in this particular case (more on the benefit of speed later).*
 
 #### GitHub Packages Feed
 
@@ -188,11 +188,11 @@ The packages are tagged with the `GITHUB_RUN_ID` (unless it was a GitHub release
 
 [![GitHub package versions](https://cdn.dusted.codes/images/blog-posts/2020-06-28/github-package-versions.png)](https://cdn.dusted.codes/images/blog-posts/2020-06-28/github-package-versions.png)
 
-This is by design. It makes it very easy to associate a certain package version to a specific nightly run. It also makes it very obvious that a package version is a nightly build and not an official release and it's easy to know when a newer version is available since the `GITHUB_RUN_ID` is an incremental counter.
+This is by design. It makes it very easy to associate a certain package version with a specific nightly run. It also makes it very obvious that a package version is a nightly build and not an official release and it's easy to know when a newer version is available since the `GITHUB_RUN_ID` is an incremental counter.
 
 ### GitHub release trigger for official NuGet release
 
-GitHub has a wonderful [concept of releases](https://help.github.com/en/github/administering-a-repository/about-releases), which is an extra layer on top of git tags and which provide a nice UI to create, manage and view a release:
+GitHub has a wonderful [concept of releases](https://help.github.com/en/github/administering-a-repository/about-releases), which is an extra layer on top of git tags and which provides a nice UI to create, manage and view a release:
 
 [![GitHub Release](https://cdn.dusted.codes/images/blog-posts/2020-06-28/github-view-release.png)](https://cdn.dusted.codes/images/blog-posts/2020-06-28/github-view-release.png)
 
@@ -209,7 +209,7 @@ on:
 
 A GitHub release can have multiple trigger types such as a draft (e.g. `created`) or an edit (`edited`), a delete (`deleted`) and many more. A deployment should only get kicked off when an actual release has been published and therefore the `published` type has to be specified explicitly.
 
-If a repository doesn't use GitHub releases then one can add normal git tags as a CI trigger instead. Git tag triggers would also invoke for a GitHub release (which uses git tags behind the scene), but they would also run whenever a developer pushes a git tag manually from their client.
+If a repository doesn't use GitHub releases then one can add normal git tags as a CI trigger instead. Git tag triggers would also invoke for a GitHub release (which uses git tags behind the scenes), but they would also run whenever a developer pushes a git tag manually from their client.
 
 In order to kick off a deployment for a GitHub release I created a job called `deploy`:
 
@@ -249,13 +249,13 @@ deploy:
 
 The actual `deploy` steps are very similar to everything else we've done so far. First it pulls the latest changes via the `checkout@v2` action, then it installs the .NET Core SDK version `3.1.301` with the help of `setup-dotnet@v1` and finally it runs a `dotnet pack` command with the official release version which is specified via the `VERSION` variable (more on this in the next section).
 
-At last I'm using cURL to push to the GitHub packages feed again and the normal `dotnet nuget push` command to publish the final release to the official NuGet feed too.
+Lastly I'm using cURL to push to the GitHub packages feed again and the normal `dotnet nuget push` command to publish the final release to the official NuGet feed too.
 
 ### Drive NuGet version from Git Tags
 
 As mentioned above, the final NuGet version is determined through the `VERSION` variable. This variable doesn't exist and has to be created manually. Most .NET Core projects specify the package version in their `*.csproj`/`*.fsproj` file through the `<Version>`, `<VersionSuffix>` or `<PackageVersion>` property (if you don't know the differences check out [Andrew Lock's blog post](https://andrewlock.net/version-vs-versionsuffix-vs-packageversion-what-do-they-all-mean/) for further information). The downside of this is that the project's version has to be kept manually in sync with the GitHub release or git tag version and that it's mostly just meaningless metadata carried along in the project file which is not required until a new release is being published.
 
-In my opinion a much better approach is to entirely remove all version properties from a .NET Core project file and derive the final package version from the submitted git tag during deployment. This is mostly better because there is never a risk of the NuGet package version being out of sync with the provided git tag version. As a developer you probably know that any manual sync is deemed to fail, so why put that strain on ourselves if we can do without it!
+In my opinion a much better approach is to entirely remove all version properties from a .NET Core project file and derive the final package version from the submitted git tag during deployment. This is mostly better because there is never a risk of the NuGet package version being out of sync with the provided git tag version. As a developer you probably know that any manual sync is doomed to fail, so why put that strain on ourselves if we can do without it!
 
 Luckily obtaining the git tag version from within a GitHub action is fairly easy. Assuming that a release is being tagged in the format of `vX.X.X` this bash script will extract the actual version from the `GITHUB_REF` variable:
 
@@ -270,7 +270,7 @@ Luckily obtaining the git tag version from within a GitHub action is fairly easy
 
 For example, if I tagged a commit with `v1.2.3`, then the `GITHUB_REF` variable would contain `refs/tags/v1.2.3`.
 
-The code `arrTag=(${GITHUB_REF//\// })` converts all forward slash `/` characters into a whitespace and subsequently splits the `GITHUB_REF` variable by the whitespace character into an array called `arrTag`:
+The code `arrTag=(${GITHUB_REF//\// })` converts all forward slash `/` characters into whitespace and subsequently splits the `GITHUB_REF` variable by the whitespace character into an array called `arrTag`:
 
 ```
 arrTag[0]: refs
@@ -278,7 +278,7 @@ arrTag[1]: tags
 arrTag[2]: v1.2.3
 ```
 
-The next couple lines grab the version tag from the third array element (second index) and later strip the leading `v` character from the value:
+The next couple of lines grab the version tag from the third array element (second index) and later strip the leading `v` character from the value:
 
 ```
 VERSION="${arrTag[2]}"
@@ -299,7 +299,7 @@ This is a very effective way of correctly versioning NuGet releases and keeping 
 
 Speed is paramount in a good CI/CD pipeline. The longer a single run takes, the more likely it is that multiple triggers will result in long queues of individual CI runs stacking up and therefore preventing developers from getting a fast developer feedback loop.
 
-There's a few things which can be done to speed up a .NET Core NuGet pipeline.
+There are a few things which can be done to speed up a .NET Core NuGet pipeline.
 
 #### Ubuntu over Windows
 
@@ -334,7 +334,7 @@ Maybe not a huge gain, but surely turning off the .NET telemetry by setting the 
 
 #### Avoid pulling in extra dependencies
 
-Not having to install extra utilities on a worker image means that the CI run doesn't have to waste extra time setting up additional tools. For example, instead of installing the standalone NuGet CLI one can use `dotnet nuget` which comes out of the box when .NET Core is set up as a dependency. Another example is to use `curl` when it already exists instead of pulling in another HTTP client for negligent benefits.
+Not having to install extra utilities on a worker image means that the CI run doesn't have to waste extra time setting up additional tools. For example, instead of installing the standalone NuGet CLI one can use `dotnet nuget` which comes out of the box when .NET Core is set up as a dependency. Another example is to use `curl` when it already exists instead of pulling in another HTTP client for negligible benefits.
 
 #### Bash over PowerShell
 
@@ -380,7 +380,7 @@ tests/
 MySolution.sln
 ```
 
-In this example the `PROJECT_NAME` variable must be set to `MyProject`. Don't worry, if the solution contains more helper projects. Everything will get built and tested by the script. The `build` job executes a `dotnet build` and `dotnet test` from the root level of the repository, which means that it will pick up all projects from the repo's `.sln` file.
+In this example the `PROJECT_NAME` variable must be set to `MyProject`. Don't worry if the solution contains more helper projects. Everything will get built and tested by the script. The `build` job executes a `dotnet build` and `dotnet test` from the root level of the repository, which means that it will pick up all projects from the repo's `.sln` file.
 
 The `GITHUB_FEED` variable is a convenience pointer to the user's or organisation's GitHub feed. The `GITHUB_USER` variable requires a username of someone who has sufficient permissions to publish to the feed. As mentioned before, the `GITHUB_TOKEN` variable is auto-created by GitHub, which is why it's being assigned directly from `${{ secrets.GITHUB_TOKEN }}`.
 
@@ -400,11 +400,11 @@ The value for the `NUGET_KEY` secret has to be generated on [www.nuget.org](http
 
 ## The End Result
 
-The end result is a pretty elaborate CI/CD pipeline. All commits and pull requests will trigger a new run against a Linux, macOS and Windows environment and build and test the code across all these platforms. Additionally each build will produce a NuGet package as an artifact which can be downloaded and added to a local NuGet feed for test purposes or urgent matters. When features and bug fixes get eventually merged into the `develop` branch it will kick off a nightly build and publish an early pre-release version into the organisation's own GitHub packages feed. Finally when a release is being published an official NuGet package will be produced and not only pushed to the Github packages feed, but also to the official NuGet gallery. Nightly build packages are tagged with the workflow run ID and official packages with the associated git tag version. Everything is optimised for speed.
+The end result is a pretty elaborate CI/CD pipeline. All commits and pull requests will trigger a new run against a Linux, macOS and Windows environment and build and test the code across all these platforms. Additionally each build will produce a NuGet package as an artifact which can be downloaded and added to a local NuGet feed for test purposes or urgent matters. When features and bug fixes get eventually merged into the `develop` branch it will kick off a nightly build and publish an early pre-release version into the organisation's own GitHub packages feed. Finally when a release is being published an official NuGet package will be produced and not only pushed to the GitHub packages feed, but also to the official NuGet gallery. Nightly build packages are tagged with the workflow run ID and official packages with the associated git tag version. Everything is optimised for speed.
 
 ### Four stages of a release
 
-In total this set up supports the four stages of a release:
+In total this setup supports the four stages of a release:
 
 #### 1. YOLO Release
 
@@ -428,7 +428,7 @@ The final GitHub Action file where all the individual pieces are put together ca
 
 Anyone is free to copy the `build.yml` file, apply custom changes to the environment variables at the top of the file and deploy it to their own .NET Core NuGet repository (it should just work)!
 
-If the link above doesn't work or cannot tbe viewed then the entire `build.yml` file can also be seen in the script below:
+If the link above doesn't work or cannot be viewed then the entire `build.yml` file can also be seen in the script below:
 
 ###### build.yml
 
