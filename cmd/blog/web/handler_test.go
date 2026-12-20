@@ -371,9 +371,20 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 			"https://dusted.codes/tagged/go",
 			"15 Mar 2025",
 			"2025-03-15T00:00:00",
+			// Share links: the permalink and title are URL-escaped into each query string.
+			`href="https://x.com/intent/post?url=https%3a%2f%2fdusted.codes%2ftesting-go-web-apps&amp;text=Testing%20Go%20Web%20Apps&amp;via=dustedcodes"`,
+			`href="https://teams.microsoft.com/share?href=https%3a%2f%2fdusted.codes%2ftesting-go-web-apps&amp;msgText=Testing%20Go%20Web%20Apps&amp;preview=true"`,
+			`href="https://bsky.app/intent/compose?text=Testing%20Go%20Web%20Apps%20https%3a%2f%2fdusted.codes%2ftesting-go-web-apps"`,
+			// Slack has no share intent: the link copies the permalink (JS-escaped) and opens Slack.
+			`href="https://app.slack.com/client" target="_blank" rel="nofollow, noopener" title="Share on Slack" onclick="navigator.clipboard &amp;&amp; navigator.clipboard.writeText(&#34;https://dusted.codes/testing-go-web-apps&#34;);"`,
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("body missing %q", want)
+			}
+		}
+		for _, unwanted := range []string{"twitter.com/intent", "yammer.com", "tumblr.com", "Share on Twitter", "Share on Yammer", "Share on Tumblr"} {
+			if strings.Contains(body, unwanted) {
+				t.Errorf("body contains retired share link %q", unwanted)
 			}
 		}
 	})

@@ -153,6 +153,17 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 				t.Errorf("GET /%s missing SEO tag %q", post.ID, want)
 			}
 		}
+		escapedPermalink := url.QueryEscape("https://dusted.codes/" + post.ID)
+		for _, want := range []string{
+			`href="https://x.com/intent/post?url=` + strings.ToLower(escapedPermalink),
+			`href="https://teams.microsoft.com/share?href=` + strings.ToLower(escapedPermalink),
+			`href="https://bsky.app/intent/compose?text=`,
+			`title="Share on Slack"`,
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("GET /%s missing share link %q", post.ID, want)
+			}
+		}
 		if post.Description == "" {
 			t.Errorf("post %q has no description", post.ID)
 		}
