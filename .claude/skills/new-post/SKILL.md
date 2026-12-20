@@ -46,7 +46,30 @@ First paragraph...
 - The `Image.*` block is optional, but give all five fields or none:
   `WithOpenGraphImage` ignores an incomplete image.
 
-## 3. Images
+## 3. Writing style
+
+Unless the user asks for a different tone, default to the site's house style (see
+`cmd/blog/dist/articles/2026_12_20-pull-the-plug-on-pull-requests-tip-the-tokens.md` and
+`cmd/blog/dist/articles/2022_06_28-fund-oss-through-package-managers.md` as references):
+
+- **Tone**: Professional, grounded, and thoughtful, with light sprinkles of personality
+  and subtle cheek to keep it readable and human. Willing to flirt with cockiness and
+  being provocative—poking at industry orthodoxies with a wink—without actually crossing
+  into sounding arrogant, combative, or stacked with punchlines. Avoid being stiff or
+  academic either.
+- **Conviction without swagger**: State opinions cleanly and cut soft hedges
+  ("I'm starting to think", "fairly", "effectively", "maybe", "seems to"). Acknowledge
+  real caveats and trade-offs fairly, just state them crisply.
+- **Language & cadence**: Use British English (`judgement`, `behaviour`, `normalised`,
+  `favourite`, `organisation`) and natural contractions (`don't`, `it's`, `isn't`).
+  Mix steady explanatory paragraphs with occasional short, punchy single-sentence beats.
+- **Restraint**: Use grounded, understated humour or analogies sparingly—one or two
+  memorable lines beat a metaphor in every paragraph. Prefer flowing prose over
+  corporate bullet lists in thought pieces. Avoid em-dash overuse and AI clichés.
+- **Internal links**: Cross-link related existing posts with relative paths (e.g.
+  `[Fund OSS through package managers](/fund-oss-through-package-managers)`) when natural.
+
+## 4. Images
 
 Images go in `./cdn/images/blog-posts/YYYY-MM-DD/` (note: dashes, not underscores) and
 are served from `https://cdn.dusted.codes/images/blog-posts/YYYY-MM-DD/<file>`.
@@ -63,7 +86,7 @@ Pushes to `master` touching `cdn/**` automatically mirror `./cdn` to Cloudflare 
 `.github/workflows/cdn-sync.yml` (`aws s3 sync --delete`). Never run uploads locally
 (e.g. `rclone`) and never write bucket or account IDs into the repo.
 
-## 4. Verify
+## 5. Verify
 
 1. `go test -count=1 ./internal/blog/ ./cmd/blog/` (the real-corpus tests parse every article).
 2. The CSS hook rebuilds `output.css` because Tailwind scans `*.md`. If you used new
