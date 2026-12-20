@@ -3,6 +3,12 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.1.0](https://github.com/dustedcodes/blog/compare/e25b38d311eb0c38cd5fd36aa11e7c44f986cd99..v5.1.0) - 2026-12-20
+#### Features
+- add blog post "Pull the plug on pull requests, tip the tokens" - ([a058011](https://github.com/dustedcodes/blog/commit/a0580112e71d52d40917f53e8701fa588e66616e)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.0.2](https://github.com/dustedcodes/blog/compare/87aaeb36eb0d1b0c4bb9d89443e43bef22365340..v5.0.2) - 2026-12-18
 #### Bug Fixes
 - (**web**) replace default social preview banner with 1280x640 redraw - ([4b9eedf](https://github.com/dustedcodes/blog/commit/4b9eedffab637fc252628dd19d9d7e56fb346ee2)) - Dustin Moris Gorski
