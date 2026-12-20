@@ -96,3 +96,5 @@ Pushes to `master` touching `cdn/**` automatically mirror `./cdn` to Cloudflare 
    `dist/` relative to the working directory) and open `/{slug}`
    (see the `preview` skill for starting the dev server and taking screenshots).
 4. Commit as `feat: add blog post "<title>"` (Conventional Commits; see AGENTS.md §6).
+   Any change to an existing post (typos, grammar, content, metadata) is a `fix:` commit,
+   never `docs:`.

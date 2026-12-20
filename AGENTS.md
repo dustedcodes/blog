@@ -179,6 +179,8 @@ Allowed types and their automated SemVer release impact:
 | `feat!` / `fix!` / `BREAKING CHANGE:` | **major** (`X.0.0`) | Breaking change |
 | `docs`, `refactor`, `test`, `ci`, `build`, `chore`, `style` | *(none)* | Non-release maintenance (unless marked breaking with `!`) |
 
+Blog posts: any change to an existing post in `cmd/blog/dist/articles/` (typos, grammar, content, metadata) is a `fix:` commit, never `docs:`.
+
 Release rules:
 - Every push/merge to `master` runs the `Release` job in `.github/workflows/build.yml` after `Build & Test`, `Lint & Format`, and `Vulnerability Check` pass.
 - **Cocogitto** (`cog.toml`) computes the next SemVer version, updates `RELEASE_NOTES.md`, creates a `[skip ci]` release commit and `vX.Y.Z` tag, and pushes both. Never edit `RELEASE_NOTES.md` or create version tags by hand.
