@@ -115,9 +115,17 @@ $out"
 fi
 
 if [[ -n "$css_sources_changed" && -d node_modules ]]; then
-  if node_err=$(. scripts/use-node.sh 2>&1); then
-    # shellcheck source=scripts/use-node.sh
-    . scripts/use-node.sh >&2
+  # Source once in the current shell (redirecting to a temp file rather than
+  # $(. ...), which both avoids sourcing nvm.sh twice and avoids a ShellCheck
+  # <0.12.0 crash in checkCmd on sourced files inside command substitutions).
+  node_err_file=$(mktemp)
+  trap 'rm -f "$node_err_file"' EXIT
+  set +e
+  # shellcheck source=scripts/use-node.sh
+  . scripts/use-node.sh >"$node_err_file" 2>&1
+  node_rc=$?
+  set -e
+  if ((node_rc == 0)); then
     css=cmd/blog/dist/assets/output.css
     before=$(sha256_file "$css" 2>/dev/null || true)
     if ! out=$(npm run --silent build-css 2>&1); then
@@ -128,6 +136,7 @@ $out"
       block_stop "$css was stale and has now been rebuilt; inspect the updated file and run ./build.sh before finishing."
     fi
   else
+    node_err=$(cat "$node_err_file")
     block_stop "Node.js setup failed while checking Tailwind CSS staleness:
 $node_err"
   fi

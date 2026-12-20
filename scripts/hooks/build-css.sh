@@ -48,14 +48,21 @@ if [[ ! -d node_modules ]]; then
 fi
 
 # Hooks run without the interactive shell, so node may not be on PATH yet.
+# Source once in the current shell (redirecting to a temp file rather than
+# $(. ...), which both avoids sourcing nvm.sh twice and avoids a ShellCheck
+# <0.12.0 crash in checkCmd on sourced files inside command substitutions).
+node_err_file=$(mktemp)
+trap 'rm -f "$node_err_file"' EXIT
+set +e
 # shellcheck source=scripts/use-node.sh
-if ! node_err=$(. scripts/use-node.sh 2>&1); then
+. scripts/use-node.sh >"$node_err_file" 2>&1
+node_rc=$?
+set -e
+if ((node_rc != 0)); then
+  node_err=$(cat "$node_err_file")
   report_error "Edit saved to $rel, but Node.js setup failed for Tailwind CSS rebuild:
 $node_err"
 fi
-# Source in the current shell now that we know it succeeds.
-# shellcheck source=scripts/use-node.sh
-. scripts/use-node.sh >&2
 
 if ! out=$(npm run --silent build-css 2>&1); then
   report_error "Edit saved to $rel, but 'npm run build-css' failed:
