@@ -3,6 +3,17 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.2.0](https://github.com/dustedcodes/blog/compare/26a27b9afecd19dd6e41b213567eb36785a7a0a2..v5.2.0) - 2026-12-20
+#### Features
+- replace Twitter/Yammer/Tumblr share links with X, Teams, Slack and Bluesky - ([0678ef6](https://github.com/dustedcodes/blog/commit/0678ef6a747c871bd50b25f679c2ff85cb6b6f39)) - Dustin Moris Gorski
+#### Bug Fixes
+- (**web**) update hire page dustin-macbook illustration - ([ba16b41](https://github.com/dustedcodes/blog/commit/ba16b41f5da6230c695bbf8a939f1222c7dccaff)) - Dustin Moris Gorski
+#### Documentation
+- require fix commits for changes to existing blog posts - ([8a07b3b](https://github.com/dustedcodes/blog/commit/8a07b3bb980a14a406a8b1afd91f707a4ab3d180)) - Dustin Moris Gorski
+- fix spelling and grammar in older blog posts - ([26a27b9](https://github.com/dustedcodes/blog/commit/26a27b9afecd19dd6e41b213567eb36785a7a0a2)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.1.0](https://github.com/dustedcodes/blog/compare/e25b38d311eb0c38cd5fd36aa11e7c44f986cd99..v5.1.0) - 2026-12-20
 #### Features
 - add blog post "Pull the plug on pull requests, tip the tokens" - ([a058011](https://github.com/dustedcodes/blog/commit/a0580112e71d52d40917f53e8701fa588e66616e)) - Dustin Moris Gorski
