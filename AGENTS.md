@@ -86,14 +86,14 @@ Design internal APIs so the **safest path is the default path**, and dangerous m
 Update this section in the same commit that adds a package or changes an invariant.
 
 ### `cmd/blog` — Entrypoint, middleware stack & graceful shutdown
-- Confine all disk reads via `os.OpenRoot`.
+- Confine all disk reads via `os.OpenRoot`. In development only, optionally open `../../cdn` via `os.OpenRoot` when present (falling back to the configured `CDN` URL when absent, e.g. in Docker); never open local CDN files in production.
 - Mount `/livez` (always `200`) and `/readyz` (`503` once `serve` calls `readiness.StartDraining` at shutdown drain start, covered by `TestServeFlipsReadinessDuringDrain`) ahead of host/HTTPS/logging middleware.
 - Production enables HSTS, `firewall.AllowHosts`, and `redirect.ForceHTTPSFromTrusted`; proxy trust is explicit via `TRUSTED_PROXIES` (empty fails closed).
 - Every response carries the minimal CSP `base-uri 'self'; object-src 'none'; frame-ancestors 'none'` (keep it free of fetch directives so content changes cannot break the site).
 - HTTP server enforces read/header/write/idle timeouts and `MaxHeaderBytes`.
 
 ### `cmd/blog/web` — Routing, HTML views, feeds, sitemap, `robots.txt` & `/version`
-- All routes are read-only (`GET`/`HEAD` only); `/panic` is disabled in production; `Handler` is goroutine-safe.
+- All routes are read-only (`GET`/`HEAD` only); `/panic` and `/cdn/{path...}` are disabled in production; `Handler` is goroutine-safe. When running in development with a local `cdnFS`, `GET /cdn/{path...}` serves local `./cdn` files (`no-store`, `fs.ValidPath` confined, no directory listings) and `CDN` URLs in templates, posts, Open Graph tags, and feeds are rewritten to `/cdn/...`; production always serves remote `CDN` URLs unchanged.
 - `/version` returns `application/json` with `Cache-Control: no-store`; `Content-Type` is always set before `WriteHeader`.
 - Production caching: HTML pages and `robots.txt` carry a strong ETag (`conditional.ETagFromFields`) over the build/config seed, rendered year, and (for posts) `HashCode`. Every cache decision goes through `notModified` → `go-pkg/http/conditional.NotModified` (no local `If-None-Match` parsing; matching `If-None-Match` returns `304` with no body). Development and `500` responses are always `no-store` with no ETag.
 - Precomputed XML: RSS, Atom, and sitemap render once in `NewHandler` (a render error fails construction) and serve from memory with `public, max-age=3600` and a strong ETag over the document bytes + seed; `HEAD` writes no body; empty post lists never panic. Feeds embed the copyright year and re-render lock-free (`atomic.Pointer` CAS) on year rollover (`TestXMLDocumentsFollowYearRollover`).

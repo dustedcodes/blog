@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -57,6 +58,16 @@ func newTestAppWithReadyCheck(
 	}
 	t.Cleanup(func() { _ = articlesRoot.Close() })
 
+	var cdnFS fs.FS
+	if !cfg.IsProduction() {
+		cdnRoot, cdnErr := os.OpenRoot(defaultLocalCDNPath)
+		if cdnErr != nil {
+			t.Fatalf("os.OpenRoot(cdn) error: %v", cdnErr)
+		}
+		t.Cleanup(func() { _ = cdnRoot.Close() })
+		cdnFS = cdnRoot.FS()
+	}
+
 	logHandler := logfmt.NewHandler(logfmt.Options{
 		Writer: io.Discard,
 		Level:  slog.LevelError,
@@ -71,6 +82,7 @@ func newTestAppWithReadyCheck(
 		assetsRoot.FS(),
 		templatesRoot.FS(),
 		articlesRoot.FS(),
+		cdnFS,
 		readyCheck,
 	)
 	if err != nil {
@@ -206,6 +218,31 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		if strings.Contains(strings.ToLower(rec.Body.String()), "disqus") {
 			t.Errorf("GET %s still references Disqus", path)
 		}
+	}
+
+	// 2c. Production always serves CDN images from the official CDN URL and never mounts /cdn/.
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{"/", `src="https://cdn.dusted.codes/images/general/dustin-gorski-1.jpg"`},
+		{"/about", `src="https://cdn.dusted.codes/images/general/dustin-gorski-2.jpg"`},
+		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.jpg"`},
+	} {
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+tc.path, nil))
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(body, tc.want) {
+			t.Errorf("prod GET %s = %d, want 200 containing %q", tc.path, rec.Code, tc.want)
+		}
+		if strings.Contains(body, "/cdn/images/") {
+			t.Errorf("prod GET %s leaked local /cdn/ path", tc.path)
+		}
+	}
+	cdnRec := httptest.NewRecorder()
+	app.ServeHTTP(cdnRec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/cdn/images/blog-posts/2026-12-22/banner.jpg", nil))
+	if cdnRec.Code != http.StatusNotFound {
+		t.Errorf("prod GET /cdn/images/blog-posts/2026-12-22/banner.jpg status = %d, want 404", cdnRec.Code)
 	}
 
 	// 3. Live RSS feed encodes all posts cleanly.
@@ -615,6 +652,7 @@ func TestBuildHandlerRejectsInvalidProductionHost(t *testing.T) {
 		templatesRoot.FS(),
 		articlesRoot.FS(),
 		nil,
+		nil,
 	); err == nil {
 		t.Fatal("buildHandler() with invalid PublicHost succeeded, want error")
 	}
@@ -674,5 +712,79 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "boom crash burn") || strings.Contains(rec.Body.String(), "goroutine") {
 		t.Error("dev GET /panic leaked panic message or stack trace in response body")
+	}
+
+	// Dev mode rewrites CDN image URLs to local /cdn/... paths and serves them from ../../cdn.
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{"/", `src="/cdn/images/general/dustin-gorski-1.jpg"`},
+		{"/about", `src="/cdn/images/general/dustin-gorski-2.jpg"`},
+		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="/cdn/images/blog-posts/2026-12-22/banner.jpg"`},
+	} {
+		rec = httptest.NewRecorder()
+		app.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://localhost:3000"+tc.path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("dev GET %s status = %d, want 200", tc.path, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Errorf("dev GET %s missing %q", tc.path, tc.want)
+		}
+		if strings.Contains(rec.Body.String(), "https://cdn.dusted.codes/images/") {
+			t.Errorf("dev GET %s still references remote CDN image URL", tc.path)
+		}
+	}
+
+	bannerRec := httptest.NewRecorder()
+	app.ServeHTTP(bannerRec, httptest.NewRequest(http.MethodGet, "http://localhost:3000/cdn/images/blog-posts/2026-12-22/banner.jpg", nil))
+	if bannerRec.Code != http.StatusOK || bannerRec.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("dev GET /cdn/.../banner.jpg = %d %q, want 200 image/jpeg", bannerRec.Code, bannerRec.Header().Get("Content-Type"))
+	}
+	if cc := bannerRec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("dev GET /cdn/.../banner.jpg Cache-Control = %q, want no-store", cc)
+	}
+	if bannerRec.Body.Len() == 0 {
+		t.Error("dev GET /cdn/.../banner.jpg returned empty body")
+	}
+
+	postCDNRec := httptest.NewRecorder()
+	app.ServeHTTP(postCDNRec, httptest.NewRequest(http.MethodPost, "http://localhost:3000/cdn/images/blog-posts/2026-12-22/banner.jpg", nil))
+	if postCDNRec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("dev POST /cdn/.../banner.jpg status = %d, want 405", postCDNRec.Code)
+	}
+
+	dirCDNRec := httptest.NewRecorder()
+	app.ServeHTTP(dirCDNRec, httptest.NewRequest(http.MethodGet, "http://localhost:3000/cdn/images", nil))
+	if dirCDNRec.Code != http.StatusNotFound {
+		t.Errorf("dev GET /cdn/images status = %d, want 404 (no directory listing)", dirCDNRec.Code)
+	}
+}
+
+func TestOpenLocalCDNRoot(t *testing.T) {
+	t.Parallel()
+
+	logger := slog.New(slog.DiscardHandler)
+
+	// Existing directory opens as a confined root.
+	root, ok, err := openLocalCDNRoot(logger, defaultLocalCDNPath, "https://cdn.dusted.codes")
+	if err != nil || !ok || root == nil {
+		t.Fatalf("openLocalCDNRoot(existing) = (%v, %v, %v), want non-nil root", root, ok, err)
+	}
+	closeRoot(logger, defaultLocalCDNPath, root)
+
+	// Missing directory falls back cleanly without error.
+	missing, ok, err := openLocalCDNRoot(logger, t.TempDir()+"/does-not-exist", "https://cdn.dusted.codes")
+	if err != nil || ok || missing != nil {
+		t.Fatalf("openLocalCDNRoot(missing) = (%v, %v, %v), want (nil, false, nil)", missing, ok, err)
+	}
+
+	// Non-directory path returns an error instead of silently falling back.
+	filePath := t.TempDir() + "/not-a-dir"
+	if writeErr := os.WriteFile(filePath, []byte("x"), 0o600); writeErr != nil {
+		t.Fatalf("os.WriteFile() error: %v", writeErr)
+	}
+	if _, _, err := openLocalCDNRoot(logger, filePath, "https://cdn.dusted.codes"); err == nil {
+		t.Fatal("openLocalCDNRoot(file) succeeded, want error")
 	}
 }

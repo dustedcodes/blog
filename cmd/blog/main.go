@@ -34,14 +34,15 @@ import (
 )
 
 const (
-	readHeaderTimeout = 3 * time.Second
-	readTimeout       = 5 * time.Second
-	writeTimeout      = 10 * time.Second
-	idleTimeout       = 60 * time.Second
-	maxHeaderBytes    = 8 << 10 // 8 KiB
-	shutdownTimeout   = 10 * time.Second
-	assetsCacheHeader = "public, max-age=15552000"
-	permissionsPolicy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
+	readHeaderTimeout   = 3 * time.Second
+	readTimeout         = 5 * time.Second
+	writeTimeout        = 10 * time.Second
+	idleTimeout         = 60 * time.Second
+	maxHeaderBytes      = 8 << 10 // 8 KiB
+	shutdownTimeout     = 10 * time.Second
+	assetsCacheHeader   = "public, max-age=15552000"
+	defaultLocalCDNPath = "../../cdn"
+	permissionsPolicy   = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), " +
 		"magnetometer=(), microphone=(), payment=(), usb=()"
 
 	// contentSecurityPolicy is deliberately minimal: it only restricts directives that
@@ -65,6 +66,24 @@ func closeRoot(logger *slog.Logger, name string, root *os.Root) {
 	}
 }
 
+// openLocalCDNRoot opens path as a confined root for local development CDN serving.
+// If path does not exist (for example inside a container image), it logs a warning and
+// returns (nil, false, nil) so the server falls back to cfg.CDN.
+func openLocalCDNRoot(logger *slog.Logger, path, cdnURL string) (*os.Root, bool, error) {
+	cdnRoot, err := os.OpenRoot(path)
+	switch {
+	case err == nil:
+		return cdnRoot, true, nil
+	case errors.Is(err, fs.ErrNotExist):
+		logger.Warn("Local CDN directory not found; serving CDN URLs directly.",
+			slog.String("dir", path),
+			slog.String("cdn", cdnURL))
+		return nil, false, nil
+	default:
+		return nil, false, fmt.Errorf("failed to open local CDN directory: %w", err)
+	}
+}
+
 func buildHandler(
 	ctx context.Context,
 	cfg *config.Config,
@@ -73,6 +92,7 @@ func buildHandler(
 	assetsFS fs.FS,
 	templatesFS fs.FS,
 	articlesFS fs.FS,
+	cdnFS fs.FS,
 	readyCheck func(context.Context) error,
 ) (http.Handler, error) {
 	assetMiddleware, err := assets.New(assetsFS, assets.Options{
@@ -103,6 +123,7 @@ func buildHandler(
 		siteAssets,
 		templatesFS,
 		articlesFS,
+		cdnFS,
 		blogPosts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize web handler: %w", err)
@@ -214,6 +235,18 @@ func run() error {
 	}
 	defer closeRoot(logger, blog.DefaultBlogPostPath, articlesRoot)
 
+	var cdnFS fs.FS
+	if !cfg.IsProduction() {
+		cdnRoot, ok, cdnErr := openLocalCDNRoot(logger, defaultLocalCDNPath, cfg.CDN)
+		if cdnErr != nil {
+			return cdnErr
+		}
+		if ok {
+			defer closeRoot(logger, defaultLocalCDNPath, cdnRoot)
+			cdnFS = cdnRoot.FS()
+		}
+	}
+
 	// ----------------------------------------
 	// Bootstrap web application
 	// ----------------------------------------
@@ -227,6 +260,7 @@ func run() error {
 		assetsRoot.FS(),
 		templatesRoot.FS(),
 		articlesRoot.FS(),
+		cdnFS,
 		ready.Check,
 	)
 	if err != nil {

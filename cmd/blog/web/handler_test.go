@@ -1,11 +1,13 @@
 package web_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -104,6 +106,17 @@ func newFixtureHandlerWithConfig(
 	articlesFS fs.FS,
 ) (*web.Handler, []*blog.Post) {
 	t.Helper()
+	return newFixtureHandlerWithCDN(t, cfg, templatesFS, articlesFS, nil)
+}
+
+func newFixtureHandlerWithCDN(
+	t *testing.T,
+	cfg *config.Config,
+	templatesFS fs.FS,
+	articlesFS fs.FS,
+	cdnFS fs.FS,
+) (*web.Handler, []*blog.Post) {
+	t.Helper()
 
 	var posts []*blog.Post
 	if articlesFS != nil {
@@ -122,7 +135,7 @@ func newFixtureHandlerWithConfig(
 		JSPath:  "",
 	}
 
-	h, err := web.NewHandler(cfg, siteAssets, templatesFS, articlesFS, posts)
+	h, err := web.NewHandler(cfg, siteAssets, templatesFS, articlesFS, cdnFS, posts)
 	if err != nil {
 		t.Fatalf("NewHandler() error: %v", err)
 	}
@@ -901,7 +914,7 @@ func TestNewHandlerInvalidTemplatesFails(t *testing.T) {
 	t.Parallel()
 
 	cfg := &config.Config{EnvironmentName: "Production"}
-	if _, err := web.NewHandler(cfg, &model.Assets{}, fstest.MapFS{}, fstest.MapFS{}, nil); err == nil {
+	if _, err := web.NewHandler(cfg, &model.Assets{}, fstest.MapFS{}, fstest.MapFS{}, nil, nil); err == nil {
 		t.Fatal("NewHandler() with empty templates FS succeeded, want error")
 	}
 }
@@ -1301,3 +1314,328 @@ func TestRenderErrorIsNeverCached(t *testing.T) {
 		t.Errorf("500 ETag = %q, want none", etag)
 	}
 }
+
+func TestLocalCDNServingAndURLRewriting(t *testing.T) {
+	t.Parallel()
+
+	const pngBytes = "\x89PNG\r\n\x1a\nfake-png-payload"
+	articles := fstest.MapFS{
+		"2026_12_22-markdown-with-cdn.md": {Data: []byte(
+			"<!--\n" +
+				"Tags: go\n" +
+				"Image.URL: https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png\n" +
+				"Image.Width: 1200\n" +
+				"Image.Height: 630\n" +
+				"Image.Size: 12345\n" +
+				"Image.MimeType: image/png\n" +
+				"Description: Markdown post with CDN image.\n" +
+				"-->\n\n" +
+				"# Markdown With CDN\n\n" +
+				"![Banner](https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png)\n" +
+				"External lookalike: https://cdn.dusted.codes.example.org/other.png\n",
+		)},
+		"2026_12_21-html-with-cdn.md": {Data: []byte(
+			"<!--\n" +
+				"Tags: html\n" +
+				"Type: html\n" +
+				"Description: Raw HTML post with CDN image.\n" +
+				"-->\n\n" +
+				"# HTML With CDN\n\n" +
+				`<p><img src="https://cdn.dusted.codes/images/blog-posts/2026-12-21/photo.jpg" alt="Photo"></p>` + "\n",
+		)},
+	}
+	cdnFS := fstest.MapFS{
+		"images/blog-posts/2026-12-22/banner.png": {Data: []byte(pngBytes)},
+	}
+
+	t.Run("development with local cdnFS serves files and rewrites CDN URLs", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := fixtureConfig("Development")
+		cfg.CDN = "https://cdn.dusted.codes/" // trailing slash must be normalized
+		h, _ := newFixtureHandlerWithCDN(t, cfg, openTemplatesFS(t), articles, cdnFS)
+
+		// Serve local CDN file via GET.
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/cdn/images/blog-posts/2026-12-22/banner.png", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /cdn/... status = %d, want 200", rec.Code)
+		}
+		if got := rec.Header().Get("Content-Type"); got != "image/png" {
+			t.Errorf("GET /cdn/... Content-Type = %q, want image/png", got)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("GET /cdn/... Cache-Control = %q, want no-store", got)
+		}
+		if rec.Body.String() != pngBytes {
+			t.Errorf("GET /cdn/... body = %q, want %q", rec.Body.String(), pngBytes)
+		}
+
+		// HEAD succeeds with no body; POST is rejected with 405.
+		headRec := httptest.NewRecorder()
+		h.ServeHTTP(headRec, httptest.NewRequest(http.MethodHead, "/cdn/images/blog-posts/2026-12-22/banner.png", nil))
+		if headRec.Code != http.StatusOK || headRec.Body.Len() != 0 {
+			t.Errorf("HEAD /cdn/... = %d (len %d), want 200 empty", headRec.Code, headRec.Body.Len())
+		}
+		postRec := httptest.NewRecorder()
+		h.ServeHTTP(postRec, httptest.NewRequest(http.MethodPost, "/cdn/images/blog-posts/2026-12-22/banner.png", nil))
+		if postRec.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /cdn/... status = %d, want 405", postRec.Code)
+		}
+
+		// Directories, missing files, and traversal paths must never leak or list files.
+		for _, badPath := range []string{
+			"/cdn/",
+			"/cdn/images",
+			"/cdn/images/",
+			"/cdn/images/does-not-exist.png",
+			"/cdn/..%2F..%2Fsecret.txt",
+		} {
+			badRec := httptest.NewRecorder()
+			h.ServeHTTP(badRec, httptest.NewRequest(http.MethodGet, badPath, nil))
+			if badRec.Code != http.StatusNotFound {
+				t.Errorf("GET %s status = %d, want 404", badPath, badRec.Code)
+			}
+		}
+
+		// Templates, posts (Markdown & raw HTML), OG tags, and feeds all use /cdn/...
+		pageChecks := []struct {
+			path         string
+			wantContains []string
+			wantAbsent   []string
+		}{
+			{
+				path: "/",
+				wantContains: []string{
+					`src="/cdn/images/general/dustin-gorski-1.jpg"`,
+					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+			{
+				path: "/about",
+				wantContains: []string{
+					`src="/cdn/images/general/dustin-gorski-2.jpg"`,
+					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+			{
+				path: "/markdown-with-cdn",
+				wantContains: []string{
+					`src="/cdn/images/blog-posts/2026-12-22/banner.png"`,
+					`content="/cdn/images/blog-posts/2026-12-22/banner.png"`,
+					"https://cdn.dusted.codes.example.org/other.png",
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+			{
+				path: "/html-with-cdn",
+				wantContains: []string{
+					`src="/cdn/images/blog-posts/2026-12-21/photo.jpg"`,
+					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+			{
+				path: "/feed/rss",
+				wantContains: []string{
+					"/cdn/images/general/logo.png",
+					"/cdn/images/blog-posts/2026-12-22/banner.png",
+					"/cdn/images/blog-posts/2026-12-21/photo.jpg",
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+			{
+				path: "/feed/atom",
+				wantContains: []string{
+					"/cdn/images/general/logo.png",
+					"/cdn/images/blog-posts/2026-12-22/banner.png",
+					"/cdn/images/blog-posts/2026-12-21/photo.jpg",
+				},
+				wantAbsent: []string{"https://cdn.dusted.codes/"},
+			},
+		}
+		for _, tc := range pageChecks {
+			pageRec := httptest.NewRecorder()
+			h.ServeHTTP(pageRec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if pageRec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200", tc.path, pageRec.Code)
+			}
+			body := pageRec.Body.String()
+			for _, want := range tc.wantContains {
+				if !strings.Contains(body, want) {
+					t.Errorf("GET %s body missing %q", tc.path, want)
+				}
+			}
+			for _, absent := range tc.wantAbsent {
+				if strings.Contains(body, absent) {
+					t.Errorf("GET %s body unexpectedly contains %q", tc.path, absent)
+				}
+			}
+		}
+	})
+
+	t.Run("development without local cdnFS keeps remote CDN URLs", func(t *testing.T) {
+		t.Parallel()
+
+		h, _ := newFixtureHandlerWithCDN(t, fixtureConfig("Development"), openTemplatesFS(t), articles, nil)
+
+		cdnRec := httptest.NewRecorder()
+		h.ServeHTTP(cdnRec, httptest.NewRequest(http.MethodGet, "/cdn/images/blog-posts/2026-12-22/banner.png", nil))
+		if cdnRec.Code != http.StatusNotFound {
+			t.Errorf("GET /cdn/... without cdnFS status = %d, want 404", cdnRec.Code)
+		}
+
+		postRec := httptest.NewRecorder()
+		h.ServeHTTP(postRec, httptest.NewRequest(http.MethodGet, "/markdown-with-cdn", nil))
+		if postRec.Code != http.StatusOK {
+			t.Fatalf("GET /markdown-with-cdn status = %d, want 200", postRec.Code)
+		}
+		if !strings.Contains(postRec.Body.String(), `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"`) {
+			t.Error("dev without cdnFS rewrote CDN URL unexpectedly")
+		}
+	})
+
+	t.Run("production fails closed even when cdnFS is provided", func(t *testing.T) {
+		t.Parallel()
+
+		h, _ := newFixtureHandlerWithCDN(t, fixtureConfig("Production"), openTemplatesFS(t), articles, cdnFS)
+
+		cdnRec := httptest.NewRecorder()
+		h.ServeHTTP(cdnRec, httptest.NewRequest(http.MethodGet, "/cdn/images/blog-posts/2026-12-22/banner.png", nil))
+		if cdnRec.Code != http.StatusNotFound {
+			t.Errorf("prod GET /cdn/... status = %d, want 404", cdnRec.Code)
+		}
+
+		for _, tc := range []struct {
+			path string
+			want string
+		}{
+			{"/", `src="https://cdn.dusted.codes/images/general/dustin-gorski-1.jpg"`},
+			{"/about", `src="https://cdn.dusted.codes/images/general/dustin-gorski-2.jpg"`},
+			{"/markdown-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"`},
+			{"/html-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-21/photo.jpg"`},
+			{"/feed/rss", "https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"},
+			{"/feed/atom", "https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"},
+		} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("prod GET %s status = %d, want 200", tc.path, rec.Code)
+			}
+			body := rec.Body.String()
+			if !strings.Contains(body, tc.want) {
+				t.Errorf("prod GET %s missing %q", tc.path, tc.want)
+			}
+			if strings.Contains(body, "/cdn/images/") {
+				t.Errorf("prod GET %s unexpectedly rewrote CDN URL to local /cdn/ path", tc.path)
+			}
+		}
+	})
+
+	t.Run("local CDN handles non-seeking files and unexpected FS errors", func(t *testing.T) {
+		t.Parallel()
+
+		streamFS := fakeCDNFS{
+			files: map[string]fs.File{
+				"images/stream.png": &nonSeekingFile{
+					name: "stream.png",
+					r:    bytes.NewReader([]byte(pngBytes)),
+					size: int64(len(pngBytes)),
+				},
+				"images/stat-err.png": &nonSeekingFile{
+					name:    "stat-err.png",
+					statErr: errors.New("stat failed"),
+				},
+				"images/read-err.png": &nonSeekingFile{
+					name:    "read-err.png",
+					readErr: errors.New("read failed"),
+				},
+				"images/close-err.png": &nonSeekingFile{
+					name:     "close-err.png",
+					r:        bytes.NewReader([]byte(pngBytes)),
+					size:     int64(len(pngBytes)),
+					closeErr: errors.New("close failed"),
+				},
+			},
+			openErr: map[string]error{
+				"images/open-err.png": errors.New("permission denied"),
+			},
+		}
+
+		h, _ := newFixtureHandlerWithCDN(t, fixtureConfig("Development"), openTemplatesFS(t), articles, streamFS)
+
+		okRec := httptest.NewRecorder()
+		h.ServeHTTP(okRec, httptest.NewRequest(http.MethodGet, "/cdn/images/stream.png", nil))
+		if okRec.Code != http.StatusOK || okRec.Body.String() != pngBytes {
+			t.Errorf("GET /cdn/images/stream.png = %d %q, want 200 %q", okRec.Code, okRec.Body.String(), pngBytes)
+		}
+
+		closeErrRec := httptest.NewRecorder()
+		h.ServeHTTP(closeErrRec, httptest.NewRequest(http.MethodGet, "/cdn/images/close-err.png", nil))
+		if closeErrRec.Code != http.StatusOK {
+			t.Errorf("GET /cdn/images/close-err.png status = %d, want 200", closeErrRec.Code)
+		}
+
+		for _, errPath := range []string{"/cdn/images/open-err.png", "/cdn/images/stat-err.png", "/cdn/images/read-err.png"} {
+			errRec := httptest.NewRecorder()
+			h.ServeHTTP(errRec, httptest.NewRequest(http.MethodGet, errPath, nil))
+			if errRec.Code != http.StatusInternalServerError {
+				t.Errorf("GET %s status = %d, want 500", errPath, errRec.Code)
+			}
+		}
+	})
+}
+
+type fakeCDNFS struct {
+	files   map[string]fs.File
+	openErr map[string]error
+}
+
+func (f fakeCDNFS) Open(name string) (fs.File, error) {
+	if err, ok := f.openErr[name]; ok {
+		return nil, err
+	}
+	if file, ok := f.files[name]; ok {
+		return file, nil
+	}
+	return nil, fs.ErrNotExist
+}
+
+type nonSeekingFile struct {
+	name     string
+	r        io.Reader
+	size     int64
+	statErr  error
+	readErr  error
+	closeErr error
+}
+
+func (f *nonSeekingFile) Stat() (fs.FileInfo, error) {
+	if f.statErr != nil {
+		return nil, f.statErr
+	}
+	return fakeFileInfo{name: f.name, size: f.size}, nil
+}
+
+func (f *nonSeekingFile) Read(p []byte) (int, error) {
+	if f.readErr != nil {
+		return 0, f.readErr
+	}
+	return f.r.Read(p)
+}
+
+func (f *nonSeekingFile) Close() error { return f.closeErr }
+
+type fakeFileInfo struct {
+	name string
+	size int64
+}
+
+func (fi fakeFileInfo) Name() string       { return fi.name }
+func (fi fakeFileInfo) Size() int64        { return fi.size }
+func (fi fakeFileInfo) Mode() fs.FileMode  { return 0o644 }
+func (fi fakeFileInfo) ModTime() time.Time { return time.Time{} }
+func (fi fakeFileInfo) IsDir() bool        { return false }
+func (fi fakeFileInfo) Sys() any           { return nil }

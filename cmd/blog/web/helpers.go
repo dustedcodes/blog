@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/conditional"
@@ -19,17 +21,48 @@ import (
 )
 
 const (
-	maxAgeShort  = time.Hour
-	maxAgeMedium = 4 * time.Hour
-	maxAgeLong   = 24 * time.Hour
+	maxAgeShort            = time.Hour
+	maxAgeMedium           = 4 * time.Hour
+	maxAgeLong             = 24 * time.Hour
+	defaultOGImagePath     = "/images/general/dusted-codes-banner-1280x640.jpg"
+	defaultOGImageWidth    = 1280
+	defaultOGImageHeight   = 640
+	defaultOGImageSize     = 172699
+	defaultOGImageMimeType = "image/jpeg"
 )
 
-var defaultOpenGraphImage = blog.OpenGraphImage{
-	URL:      "https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg",
-	Width:    1280,
-	Height:   640,
-	Size:     172699,
-	MimeType: "image/jpeg",
+func (h *Handler) useLocalCDN() bool {
+	return !h.config.IsProduction() && h.cdnFS != nil
+}
+
+func (h *Handler) defaultOpenGraphImage() blog.OpenGraphImage {
+	return blog.OpenGraphImage{
+		URL:      h.urls.CDN + defaultOGImagePath,
+		Width:    defaultOGImageWidth,
+		Height:   defaultOGImageHeight,
+		Size:     defaultOGImageSize,
+		MimeType: defaultOGImageMimeType,
+	}
+}
+
+func (h *Handler) rewriteCDNURLs(s string) string {
+	if !h.useLocalCDN() || h.cdnOrigin == "" {
+		return s
+	}
+	return strings.ReplaceAll(s, h.cdnOrigin+"/", localCDNMountPath+"/")
+}
+
+func (h *Handler) rewriteOpenGraphImage(img blog.OpenGraphImage) blog.OpenGraphImage {
+	img.URL = h.rewriteCDNURLs(img.URL)
+	return img
+}
+
+func (h *Handler) rewritePostHTML(content template.HTML) template.HTML {
+	if !h.useLocalCDN() || h.cdnOrigin == "" {
+		return content
+	}
+	//nolint:gosec // Content is already trusted rendered post HTML; only the CDN origin prefix is swapped for local dev.
+	return template.HTML(h.rewriteCDNURLs(string(content)))
 }
 
 // newBaseModel returns the default view model for r. Its canonical URL is built from the
@@ -44,7 +77,7 @@ func (h *Handler) newBaseModel(r *http.Request) model.Base {
 		Year:           time.Now().Year(),
 		Assets:         h.assets,
 		URLs:           h.urls,
-		OpenGraphImage: defaultOpenGraphImage,
+		OpenGraphImage: h.defaultOpenGraphImage(),
 	}
 }
 

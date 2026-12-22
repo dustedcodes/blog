@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/htmlview"
@@ -16,12 +17,17 @@ import (
 	"github.com/dustedcodes/go-pkg/security/digest"
 )
 
+// localCDNMountPath is the URL prefix where local ./cdn media is served in development.
+const localCDNMountPath = "/cdn"
+
 // Handler serves all blog HTML pages, feeds, sitemap, and utility routes.
 type Handler struct {
 	config       *config.Config
 	assets       *model.Assets
 	viewRenderer *htmlview.Renderer
 	articlesFS   fs.FS
+	cdnFS        fs.FS
+	cdnOrigin    string
 	blogPosts    []*blog.Post
 	mux          *http.ServeMux
 	urls         *model.URLs
@@ -41,11 +47,15 @@ type Handler struct {
 }
 
 // NewHandler constructs a Handler and pre-parses all HTML views from templatesFS.
+// When running in development mode with a non-nil cdnFS, CDN media is served locally
+// under /cdn/ and CDN URLs in templates, posts, Open Graph tags, and feeds are rewritten
+// to point there; in production cdnFS is ignored.
 func NewHandler(
 	cfg *config.Config,
 	siteAssets *model.Assets,
 	templatesFS fs.FS,
 	articlesFS fs.FS,
+	cdnFS fs.FS,
 	blogPosts []*blog.Post,
 ) (*Handler, error) {
 	masterFiles := []string{
@@ -132,9 +142,15 @@ func NewHandler(
 		assets = *siteAssets
 	}
 
+	cdnOrigin := strings.TrimRight(cfg.CDN, "/")
+	cdnBaseURL := cdnOrigin
+	if !cfg.IsProduction() && cdnFS != nil {
+		cdnBaseURL = localCDNMountPath
+	}
+
 	urls := &model.URLs{
 		BaseURL: cfg.BaseURL,
-		CDN:     cfg.CDN,
+		CDN:     cdnBaseURL,
 	}
 	posts := slices.DeleteFunc(slices.Clone(blogPosts), func(p *blog.Post) bool { return p == nil })
 	postsByID := make(map[string]*blog.Post, len(posts))
@@ -150,6 +166,8 @@ func NewHandler(
 		assets:       &assets,
 		viewRenderer: viewRenderer,
 		articlesFS:   articlesFS,
+		cdnFS:        cdnFS,
+		cdnOrigin:    cdnOrigin,
 		blogPosts:    posts,
 		mux:          http.NewServeMux(),
 		urls:         urls,
@@ -160,7 +178,7 @@ func NewHandler(
 			cfg.ApplicationCommit,
 			cfg.ApplicationBuiltAt,
 			cfg.BaseURL,
-			cfg.CDN,
+			cdnBaseURL,
 			assets.CSSPath,
 			assets.JSPath,
 		),
@@ -193,6 +211,9 @@ func (h *Handler) registerRoutes() {
 	h.mux.HandleFunc("GET /version", h.version)
 	if !h.config.IsProduction() {
 		h.mux.HandleFunc("GET /panic", h.panic)
+		if h.cdnFS != nil {
+			h.mux.HandleFunc("GET "+localCDNMountPath+"/{path...}", h.cdn)
+		}
 	}
 	h.mux.HandleFunc("GET /blog", h.blog)
 	h.mux.HandleFunc("GET /products", h.products)

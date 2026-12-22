@@ -1,18 +1,73 @@
 package web
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/dustedcodes/go-pkg/http/atom"
 	"github.com/dustedcodes/go-pkg/http/rss"
 	"github.com/dustedcodes/go-pkg/http/sitemap"
+	"github.com/dustedcodes/go-pkg/logging/slogctx"
 
 	"github.com/dustedcodes/blog/cmd/blog/model"
 	"github.com/dustedcodes/blog/internal/blog"
 )
+
+func (h *Handler) cdn(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	name := strings.TrimPrefix(r.PathValue("path"), "/")
+	if name == "" || !fs.ValidPath(name) {
+		h.notFound(w, r)
+		return
+	}
+
+	f, err := h.cdnFS.Open(name)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			h.notFound(w, r)
+			return
+		}
+		h.handleErr(w, r, err)
+		return
+	}
+	defer func() {
+		if closeErr := f.Close(); closeErr != nil {
+			slogctx.Warn(r.Context(), "Failed to close local CDN file.",
+				slog.String("path", name),
+				slog.Any("error", closeErr))
+		}
+	}()
+
+	info, err := f.Stat()
+	if err != nil {
+		h.handleErr(w, r, err)
+		return
+	}
+	if info.IsDir() {
+		h.notFound(w, r)
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	if rs, ok := f.(io.ReadSeeker); ok {
+		http.ServeContent(w, r, info.Name(), time.Time{}, rs)
+		return
+	}
+	data, err := io.ReadAll(f)
+	if h.handleErr(w, r, err) {
+		return
+	}
+	http.ServeContent(w, r, info.Name(), time.Time{}, bytes.NewReader(data))
+}
 
 func (h *Handler) panic(
 	_ http.ResponseWriter,
@@ -98,8 +153,8 @@ func (h *Handler) renderBlogPost(
 	viewModel := base.
 		WithTitle(blogPost.Title).
 		WithDescription(blogPost.Description).
-		WithOpenGraphImage(blogPost.OpenGraphImage).
-		BlogPost(blogPost.ID, blogPost.HTML, blogPost.PublishDate, blogPost.Tags)
+		WithOpenGraphImage(h.rewriteOpenGraphImage(blogPost.OpenGraphImage)).
+		BlogPost(blogPost.ID, h.rewritePostHTML(blogPost.HTML), blogPost.PublishDate, blogPost.Tags)
 	h.renderView(w, r, http.StatusOK, "blogPost", viewModel)
 }
 
@@ -207,12 +262,12 @@ func (h *Handler) renderRSS(year int) ([]byte, error) {
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
-		ogImage := defaultOpenGraphImage
+		ogImage := h.defaultOpenGraphImage()
 		if blogPost.OpenGraphImage.Complete() {
-			ogImage = blogPost.OpenGraphImage
+			ogImage = h.rewriteOpenGraphImage(blogPost.OpenGraphImage)
 		}
 
-		rssItem := rss.NewItem(blogPost.Title, string(blogPost.HTML)).
+		rssItem := rss.NewItem(blogPost.Title, string(h.rewritePostHTML(blogPost.HTML))).
 			SetLink(permalink).
 			SetGUID(permalink, true).
 			SetPubDate(blogPost.PublishDate.UTC()).
@@ -266,9 +321,9 @@ func (h *Handler) renderAtom(year int) ([]byte, error) {
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
-		ogImage := defaultOpenGraphImage
+		ogImage := h.defaultOpenGraphImage()
 		if blogPost.OpenGraphImage.Complete() {
-			ogImage = blogPost.OpenGraphImage
+			ogImage = h.rewriteOpenGraphImage(blogPost.OpenGraphImage)
 		}
 		entry := atom.NewEntry(
 			permalink,
@@ -278,7 +333,7 @@ func (h *Handler) renderAtom(year int) ([]byte, error) {
 			AddLink(atom.NewLink(permalink).SetRel(atom.RelAlternate)).
 			AddLink(atom.NewLink(ogImage.URL).SetRel(atom.RelEnclosure).SetLength(int64(ogImage.Size))).
 			SetPublished(blogPost.PublishDate.UTC()).
-			SetContent(atom.NewHTML(string(blogPost.HTML)))
+			SetContent(atom.NewHTML(string(h.rewritePostHTML(blogPost.HTML))))
 
 		for _, tag := range blogPost.Tags {
 			entry.AddCategory(atom.NewCategory(tag).
