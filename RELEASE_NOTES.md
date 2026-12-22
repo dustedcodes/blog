@@ -3,6 +3,13 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.3.0](https://github.com/dustedcodes/blog/compare/f154135597f8b905644182732c0b71633b2fb6d1..v5.3.0) - 2026-12-22
+#### Features
+- serve local CDN media in development mode - ([a62e62b](https://github.com/dustedcodes/blog/commit/a62e62bf2a43f29f90280494c9e3f06fa63b5e11)) - Dustin Moris Gorski
+- add blog post "We planned an air-to-water heat pump, then chose air-to-air instead" - ([f154135](https://github.com/dustedcodes/blog/commit/f154135597f8b905644182732c0b71633b2fb6d1)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.2.0](https://github.com/dustedcodes/blog/compare/26a27b9afecd19dd6e41b213567eb36785a7a0a2..v5.2.0) - 2026-12-20
 #### Features
 - replace Twitter/Yammer/Tumblr share links with X, Teams, Slack and Bluesky - ([0678ef6](https://github.com/dustedcodes/blog/commit/0678ef6a747c871bd50b25f679c2ff85cb6b6f39)) - Dustin Moris Gorski
