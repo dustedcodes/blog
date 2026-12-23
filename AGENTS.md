@@ -156,7 +156,7 @@ Testing expectations:
 
 ## 6. Commit Messages & Automated Releases
 
-Write every commit message as a [Conventional Commit (v1.0.0)](https://www.conventionalcommits.org/): CI rejects pull requests whose commits fail `cog verify`, and Cocogitto derives the next release version from the commit types below.
+Write every commit message as a [Conventional Commit (v1.0.0)](https://www.conventionalcommits.org/): CI rejects pull requests whose commits fail `cog check`, and Cocogitto derives the next release version from the commit types below.
 
 Format:
 ```text
@@ -184,7 +184,7 @@ Blog posts: any change to an existing post in `cmd/blog/dist/articles/` (typos, 
 Release rules:
 - Every push/merge to `master` runs the `Release` job in `.github/workflows/build.yml` after `Build & Test`, `Lint & Format`, and `Vulnerability Check` pass.
 - **Cocogitto** (`cog.toml`) computes the next SemVer version, updates `RELEASE_NOTES.md`, creates a `[skip ci]` release commit and `vX.Y.Z` tag, and pushes both. Never edit `RELEASE_NOTES.md` or create version tags by hand.
-- Pull requests are validated in CI via `cog verify`. Locally, run `cog check` or install the git hook with `cog install-hook commit-msg`.
+- Pull requests are validated in CI via `cog check`. Locally, run `cog check` or install the git hook with `cog install-hook commit-msg`.
 
 ---
 
