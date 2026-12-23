@@ -1,3 +1,5 @@
+![Dusted Codes: programming, coffee and indie hacking](cdn/images/general/dusted-codes-banner-1280x640.jpg)
+
 # Dusted Codes Blog
 
 Source code of [dusted.codes](https://dusted.codes): a small, security-hardened blog engine written in Go.
