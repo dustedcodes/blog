@@ -1,0 +1,6 @@
+# Default owner for everything; workflows, release config, and agent guardrails are the most sensitive paths.
+*                 @dustinmoris
+/.github/         @dustinmoris
+/cog.toml         @dustinmoris
+/Dockerfile       @dustinmoris
+/scripts/hooks/   @dustinmoris
