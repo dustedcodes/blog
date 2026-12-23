@@ -20,7 +20,7 @@ RUN npm run build-css
 # ---------------------------------------------------------------------------
 # Go binary (static, cross-compiled on the build platform)
 # ---------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build-go
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build-go
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
