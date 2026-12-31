@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse (Write/Edit in Claude Code; write_file/edit_file in Antigravity):
+# PostToolUse (Claude Code, Antigravity and Codex):
 # rebuild cmd/blog/dist/assets/output.css whenever a Tailwind source changes.
 # Sources are cmd/blog/**/*.{html,js,md} plus the CSS input (see @source in
 # input.tw.css); CI fails if output.css is stale.
@@ -7,7 +7,7 @@ set -euo pipefail
 
 input=$(cat)
 is_agy=$(jq -r 'if .toolCall != null or .hookEventName != null then "1" else "" end' <<<"$input")
-f=$(jq -r '.tool_response.filePath // .tool_input.file_path // .toolCall.args.Path // .toolCall.args.AbsolutePath // .toolCall.args.TargetFile // empty' <<<"$input")
+
 
 finish() {
   if [[ -n "$is_agy" ]]; then
@@ -33,13 +33,18 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=scripts/hooks/lib.sh
 . "$root/scripts/hooks/lib.sh"
 
-rel=$(canonicalize_rel "$root" "$f")
-
-case "$rel" in
-  cmd/blog/dist/assets/output.css) finish; exit 0 ;;
-  cmd/blog/css/*.css | cmd/blog/*.html | cmd/blog/*.js | cmd/blog/*.md) ;;
-  *) finish; exit 0 ;;
-esac
+paths=$(edit_paths <<<"$input")
+while IFS= read -r f; do
+  rel=$(canonicalize_rel "$root" "$f")
+  case "$rel" in
+    cmd/blog/css/*.css | cmd/blog/*.html | cmd/blog/*.js | cmd/blog/*.md) break ;;
+    *) rel="" ;;
+  esac
+done <<<"$paths"
+if [[ -z "$rel" ]]; then
+  finish
+  exit 0
+fi
 
 cd "$root"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dual-payload unit tests for scripts/hooks/*.sh (Antigravity + Claude Code).
+# Multi-client unit tests for scripts/hooks/*.sh (Antigravity, Claude Code and Codex).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -70,6 +70,42 @@ assert_eq "cc Edit output.css" "$(cc_pre "$(jq -nc --arg p "$root/cmd/blog/../bl
 assert_eq "cc Edit guardrail asks" "$(cc_pre "$(jq -nc --arg p "$root/.claude/settings.json" '{tool_name:"Edit",tool_input:{file_path:$p}}')")" "ask"
 assert_eq "cc Bash compound git tag" "$(cc_pre "$(jq -nc '{tool_name:"Bash",tool_input:{command:"true; git tag v1"}}')")" "deny"
 assert_eq "cc Bash safe" "$(cc_pre "$(jq -nc '{tool_name:"Bash",tool_input:{command:"git status"}}')")" "allow"
+
+# Codex uses Claude-compatible Bash and Stop events but sends entire patches.
+patch_event() {
+  jq -nc --arg cwd "${2:-$root}/cmd" --arg body "$1" \
+    '{cwd:$cwd,tool_name:"apply_patch",tool_input:{command:("*** Begin Patch\n"+$body+"\n*** End Patch")}}'
+}
+assert_eq "codex skills share source" "$(readlink "$root/.agents/skills")" "../.claude/skills"
+assert_eq "claude imports instructions" "$(cat "$root/CLAUDE.md")" "@AGENTS.md"
+assert_eq "codex hook scripts" "$(jq -r '.hooks | .PreToolUse[], .PostToolUse[], .Stop[] | .hooks[].command | split("/")[-1]' "$root/.codex/hooks.json")" \
+  $'pre-tool-guard.sh\nformat-go.sh\nbuild-css.sh\nstop-check.sh'
+assert_eq "codex safe patch" "$(cc_pre "$(patch_event '*** Add File: blog/example.go')")" allow
+assert_eq "codex second file" "$(cc_pre "$(patch_event $'*** Update File: a\n*** Delete File: ../.env')")" deny
+assert_eq "codex move destination" "$(cc_pre "$(patch_event $'*** Update File: a\n*** Move to: blog/dist/assets/output.css')")" deny
+assert_eq "codex protected config" "$(cc_pre "$(patch_event '*** Update File: ../.codex/hooks.json')")" deny
+assert_eq "codex missing patch" "$(cc_pre '{"tool_name":"apply_patch"}')" deny
+assert_eq "codex release notes" "$(cc_pre "$(patch_event '*** Add File: ../RELEASE_NOTES.md')")" deny
+
+# Exercise successful post-edit dispatch without modifying the real tree.
+mkdir -p "$tmp/scripts/hooks" "$tmp/node_modules" "$tmp/cmd/blog"
+cp "$root"/scripts/hooks/{format-go,build-css,lib}.sh "$tmp/scripts/hooks/"
+touch "$tmp/scripts/use-node.sh" "$tmp/cmd/a.go" "$tmp/cmd/b.go"
+cat >"$tmp/golangci-lint" <<'MOCK'
+#!/bin/sh
+echo "$*" >> "$LOG"
+MOCK
+cp "$tmp/golangci-lint" "$tmp/npm"
+chmod +x "$tmp/golangci-lint" "$tmp/npm"
+(
+  fixture=$(cd "$tmp" && pwd -P)
+  export PATH="$tmp:$PATH" LOG="$tmp/log"
+  event=$(patch_event $'*** Add File: a.go\n*** Update File: b.go\n*** Delete File: blog/a.html\n*** Add File: blog/b.md' "$fixture")
+  "$tmp/scripts/hooks/format-go.sh" <<<"$event"
+  "$tmp/scripts/hooks/build-css.sh" <<<"$event"
+)
+assert_eq "codex formats both and builds once" "$(cat "$tmp/log")" \
+  $'fmt ./cmd/a.go\nfmt ./cmd/b.go\nrun --silent build-css'
 
 # --- PostToolUse ---
 assert_eq "agy format-go skip" "$("$fmt" <<<"$(jq -nc --arg p "$root/README.md" '{toolCall:{name:"edit_file",args:{Path:$p}}}')")" "{}"

@@ -136,6 +136,14 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/); rel
 
 To report a vulnerability, follow [`SECURITY.md`](SECURITY.md). Please don't open a public issue.
 
+### Agent setup
+
+Claude Code imports the root `AGENTS.md` through `CLAUDE.md`. Antigravity and Codex use `AGENTS.md` directly. All three share the workflows in `.claude/skills/` and the scripts in `scripts/hooks/`. Preserve symlinks when checking out the repository.
+
+Install `jq` for the hooks and local build, and `gopls` for optional Go MCP support. Run `./scripts/hooks/check-harness.sh` to check the wiring and client payloads.
+
+In a trusted Codex checkout, start a fresh session and use `/hooks` to review and trust the four commands. Repeat after hook definitions change. Check `/skills` and `/mcp` for the repository workflows and `gopls`. Codex checks Bash commands and native patches. It denies patches to guardrail files because its pre-tool hook cannot prompt for confirmation. Shell writes and MCP edits do not trigger the patch formatter or path checks. Keep sandbox permissions enabled.
+
 ## License
 
 [Apache License 2.0](LICENSE)

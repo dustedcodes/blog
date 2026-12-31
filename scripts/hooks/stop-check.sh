@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop (Claude Code and Antigravity): when the working tree has uncommitted Go,
+# Stop (Claude Code, Codex and Antigravity): when the working tree has uncommitted Go,
 # template, blog post, CSS, or harness changes, run fast checks before finishing
 # and send the agent back to fix any failure. A passing run is cached by
 # working-tree diff fingerprint in .git/ so follow-up turns on an unchanged
@@ -45,13 +45,14 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   allow_stop
 fi
 
+harness=(build.sh scripts/use-node.sh scripts/hooks .claude/settings.json .claude/skills
+  .agents .codex .mcp.json CLAUDE.md AGENTS.md '*/AGENTS.md')
 watched=(
   '*.go' go.mod go.sum
   cmd/blog/dist/templates cmd/blog/dist/articles cmd/blog/css 'cmd/blog/dist/*.js'
-  build.sh scripts/use-node.sh scripts/hooks .claude/settings.json .agents .mcp.json
-  AGENTS.md '*/AGENTS.md'
+  "${harness[@]}"
 )
-all_changed=$(git status --porcelain -- "${watched[@]}" 2>/dev/null || true)
+all_changed=$(git status --untracked-files=all --porcelain -- "${watched[@]}" 2>/dev/null || true)
 [[ -n "$all_changed" ]] || allow_stop
 
 cache_file=$(git rev-parse --git-path agent-stop-check.ok 2>/dev/null || true)
@@ -63,8 +64,7 @@ fi
 go_changed=$(git status --porcelain -- '*.go' go.mod go.sum 2>/dev/null || true)
 content_changed=$(git status --porcelain -- cmd/blog/dist/templates cmd/blog/dist/articles 2>/dev/null || true)
 css_sources_changed=$(git status --porcelain -- cmd/blog/css cmd/blog/dist/templates cmd/blog/dist/articles 'cmd/blog/dist/*.js' 2>/dev/null || true)
-harness_changed=$(git status --porcelain -- build.sh scripts/use-node.sh scripts/hooks .claude/settings.json .agents .mcp.json 2>/dev/null || true)
-agents_md_changed=$(git status --porcelain -- AGENTS.md '*/AGENTS.md' 2>/dev/null || true)
+harness_changed=$(git status --porcelain -- "${harness[@]}" 2>/dev/null || true)
 
 if [[ -n "$go_changed" ]]; then
   if ! out=$({ go build ./... && go vet ./...; } 2>&1); then
@@ -143,35 +143,10 @@ $node_err"
 fi
 
 if [[ -n "$harness_changed" ]]; then
-  shell_scripts=(build.sh scripts/use-node.sh scripts/hooks/*.sh)
-  if ! out=$(bash -n "${shell_scripts[@]}" 2>&1); then
-    block_stop "bash syntax check failed on harness scripts:
+  if ! out=$(./scripts/hooks/check-harness.sh 2>&1); then
+    block_stop "Agent harness checks failed:
 $out"
   fi
-  if command -v shellcheck >/dev/null 2>&1; then
-    if ! out=$(shellcheck -x "${shell_scripts[@]}" 2>&1); then
-      block_stop "shellcheck failed on harness scripts:
-$out"
-    fi
-  fi
-  if ! out=$(jq empty .claude/settings.json .agents/skills.json .agents/hooks.json .mcp.json 2>&1); then
-    block_stop "JSON validation failed on agent harness configs:
-$out"
-  fi
-  if ! out=$("$root/scripts/hooks/test-hooks.sh" 2>&1); then
-    block_stop "hook test suite failed (scripts/hooks/test-hooks.sh):
-$out"
-  fi
-fi
-
-if [[ -n "$agents_md_changed" ]]; then
-  while IFS= read -r agents_file; do
-    [[ -z "$agents_file" ]] && continue
-    agents_bytes=$(wc -c <"$agents_file" | tr -d '[:space:]')
-    if ((agents_bytes > 24000)); then
-      block_stop "${agents_file} is ${agents_bytes} bytes, exceeding Antigravity's 24,000-byte per-file rule cap; trim it before finishing."
-    fi
-  done < <(find . -maxdepth 4 -name AGENTS.md -not -path './.git/*' -not -path './node_modules/*' | sort)
 fi
 
 if [[ -n "$cache_file" ]]; then

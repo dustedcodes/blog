@@ -85,7 +85,7 @@ is_env_file() {
 # Returns 0 when editing a repository agent guardrail/hook configuration file.
 is_guard_file() {
   case "$1" in
-    .claude/settings.json | .agents/hooks.json | .agents/skills.json | scripts/hooks/*) return 0 ;;
+    .codex/* | .mcp.json | .agents/skills | .claude/settings.json | .agents/hooks.json | .agents/skills.json | scripts/hooks/*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -166,4 +166,18 @@ stop_cache_fingerprint() {
       fi
     done <<<"$status_out"
   } | sha256_stdin
+}
+
+# Emit one path per edit. Codex sends the full patch, including rename targets.
+edit_paths() {
+  jq -r '
+    if .tool_name == "apply_patch" then
+      .cwd as $cwd | (.tool_input.command // "") | split("\n")[]
+      | select(test("^\\s*\\*\\*\\* (Add File|Update File|Delete File|Move to): "))
+      | sub("^\\s*\\*\\*\\* [^:]+: "; "") | sub("\r$"; "")
+      | if startswith("/") or ($cwd == null) then . else $cwd + "/" + . end
+    else
+      .tool_response.filePath // .tool_input.file_path // .toolCall.args.Path //
+      .toolCall.args.AbsolutePath // .toolCall.args.TargetFile // empty
+    end'
 }
