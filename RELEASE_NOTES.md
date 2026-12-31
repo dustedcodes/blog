@@ -3,6 +3,14 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.4.0](https://github.com/dustedcodes/blog/compare/90ef7a2e2d6e06f6704400e73e1201b86792e652..v5.4.0) - 2026-12-31
+#### Features
+- add blog post "Universities are already dead. You just haven't noticed yet." - ([e40ba7c](https://github.com/dustedcodes/blog/commit/e40ba7ccfec783644b7b5fbaa61ab37f82b8f764)) - Dustin Moris Gorski
+#### Documentation
+- add banner to README - ([c94edbb](https://github.com/dustedcodes/blog/commit/c94edbb84fcb423f64ef2d9e697786a0755e15e2)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.3.0](https://github.com/dustedcodes/blog/compare/f154135597f8b905644182732c0b71633b2fb6d1..v5.3.0) - 2026-12-22
 #### Features
 - serve local CDN media in development mode - ([a62e62b](https://github.com/dustedcodes/blog/commit/a62e62bf2a43f29f90280494c9e3f06fa63b5e11)) - Dustin Moris Gorski
