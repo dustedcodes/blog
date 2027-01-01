@@ -91,6 +91,15 @@ beat every layer, utilities included.
     @apply hover:text-roast;
 }
 
+/* Standalone links that lead somewhere else, as opposed to links within a sentence. */
+.nav-link, .article .nav-link {
+    @apply font-medium text-ink-7 no-underline hover:text-roast;
+}
+
+.nav-link .icon svg {
+    @apply fill-current;
+}
+
 .pre, .article pre {
     @apply mt-5 mb-10 w-auto overflow-x-auto rounded;
 }

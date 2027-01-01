@@ -11,7 +11,7 @@
     {{ if gt (len .SortedYears) 1 }}
     <nav id="years" aria-label="Browse by year" class="flex flex-wrap gap-x-5 gap-y-2 font-mono text-base mb-10 scroll-mt-6">
         {{ range .SortedYears }}
-        <a class="a py-1" href="#year-{{ . }}">{{ . }}</a>
+        <a class="nav-link py-1" href="#year-{{ . }}">{{ . }}</a>
         {{ end }}
     </nav>
     {{ end }}
@@ -21,9 +21,9 @@
         <div class="flex items-baseline justify-between pb-4 border-b border-ink-2">
             <h2 class="section-title">{{ $year }}</h2>
             {{ if $i }}
-            <a class="a text-sm" href="#years">Back to years ↑</a>
+            <a class="nav-link text-sm" href="#years">Back to years ↑</a>
             {{ else }}
-            <a class="a text-sm" href="{{ $.Base.URLs.RSSFeed }}">RSS feed ↗</a>
+            <a class="nav-link text-sm" href="{{ $.Base.URLs.RSSFeed }}">RSS feed ↗</a>
             {{ end }}
         </div>
         {{ template "post-list" (index $.Catalog $year) }}

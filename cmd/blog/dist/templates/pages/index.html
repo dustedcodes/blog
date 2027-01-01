@@ -7,9 +7,9 @@
             <p class="label max-xs:text-xs max-xs:tracking-normal">Programming, coffee and indie hacking</p>
             <h1>Hi, I’m Dustin.</h1>
             <p>I’m a software engineer in South West London. I build distributed systems, maintain open source projects and write about what I learn along the way.</p>
-            <div class="flex gap-6 mt-6 text-base font-semibold">
-                <a class="a" href="/about">More about me</a>
-                <a class="a" href="/hire">Work with me →</a>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-base">
+                <a class="nav-link" href="/about">More about me →</a>
+                <a class="nav-link" href="/hire">Work with me →</a>
             </div>
         </div>
         <img src="{{ .Base.URLs.CDN }}/images/general/dustin-desk.webp" alt="Dustin working on his laptop with a coffee">
@@ -19,7 +19,7 @@
     <section class="mb-14">
         <div class="flex items-baseline justify-between pb-4 border-b border-ink-2">
             <h2 class="section-title">Recent articles</h2>
-            <a class="a text-sm" href="/blog">All articles →</a>
+            <a class="nav-link text-sm" href="/blog">All articles →</a>
         </div>
         {{ template "post-list" . }}
     </section>
@@ -28,9 +28,9 @@
     <section>
         <h2 class="section-title border-b border-ink-2 pb-4">Featured products</h2>
         <div class="grid sm:grid-cols-2 gap-6 mt-6">
-            <div><a class="a font-semibold" href="/products#msgdrop">Msgdrop →</a>
+            <div><a class="nav-link" href="/products#msgdrop">Msgdrop →</a>
                 <p class="mt-2 text-base">An API for testing emails, webhooks and two-factor authentication.</p></div>
-            <div><a class="a font-semibold" href="/products#ketchup">.NET Ketchup →</a>
+            <div><a class="nav-link" href="/products#ketchup">.NET Ketchup →</a>
                 <p class="mt-2 text-base">Catch up on .NET articles, podcasts and videos over coffee.</p></div>
         </div>
     </section>
