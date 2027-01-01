@@ -16,6 +16,8 @@
 
 <p>These little widgets (often called badges) are more of a gimmick than anything useful, but we love them because they give us an opportunity to visually highlight statistics or achievements which we are proud of.</p>
 
+<h2>Creating my own build history widget</h2>
+
 <p>Having a few of <a href="https://github.com/dustinmoris">my own open source projects</a> I also wanted to decorate my README files with one or more fancy widgets.</p>
 <p>I quite like the little build charts which you get in Visual Studio's Team Explorer and I thought I could create something similar for my <a href="http://www.appveyor.com/">AppVeyor</a> builds myself:</p>
 <img src="https://ci-buildstats.azurewebsites.net/appveyor/chart/dustinmoris/dustedcodes" alt="Build history for Dusted Codes"/>
@@ -23,6 +25,8 @@
 <p>A couple days later I also added support for <a href="https://travis-ci.org/">TravisCI</a> builds, uploaded everything to GitHub and hosted the widget in Windows Azure.</p>
 
 <p>You can see it in action in <a href="https://github.com/dustinmoris/DustedCodes">one of my public GitHub repositories</a>.</p>
+
+<h2>Using the widget in your own repository</h2>
 
 <p>Other repositories can use the widget as well by simply providing their own account and project name in the widget's URL. Additionally you can specify the number of builds to be shown and a switch to display or hide the build statistics.</p>
 

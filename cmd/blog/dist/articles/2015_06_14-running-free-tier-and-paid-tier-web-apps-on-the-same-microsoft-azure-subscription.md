@@ -10,6 +10,8 @@
 <p>I knew I'd have to pay something for this website, which is hosted on the shared tier in Microsoft Azure, but according to <a href="http://azure.microsoft.com/en-us/pricing/calculator/">Microsoft Azure's pricing calculator</a> it should have only come to &pound;5.91 per month:</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-14/18821999662_b71b95637e_o.png" alt="Windows Azure Shared Pricing Tier, Image by Dustin Moris Gorski">
 
+<h2>Why I was charged too much</h2>
+
 <p>After a little investigation I quickly found the issue: it was due to a few on and off test web apps which were running on the shared tier as well.</p>
 <p>This was clearly a mistake, because I was confident that I created all my test apps on the free tier, but as it turned out, after I upgraded my production website to the shared tier all my other newly created apps were running on the shared tier as well.</p>
 
@@ -19,6 +21,8 @@
 <p>Evidently every new web app gets automatically assigned to my existing app service plan, which I upgraded to the shared tier.</p>
 <p>Luckily I learned my lesson after the first bill. However, my initial attempt to switch my test apps back to the free tier was not as simple as I thought it would be. I cannot scale one app individually without affecting all other apps on the same plan:</p>
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-14/18640926409_dbf2790205_o.png" alt="Windows Azure change pricing tier, Image by Dustin Moris Gorski">
+
+<h2>Creating a separate App Service plan</h2>
 
 <p>The solution is to create a new app service plan and assign it to the free tier.</p>
 
@@ -30,4 +34,6 @@
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-06-14/18640926369_1f679d0f4f_o.png" class="half-width" alt="Windows Azure New Portal App Service Plans Menu, Image by Dustin Moris Gorski">
 
 <p>This wasn't difficult at all, but certainly a mistake which can easily happen to anyone who is new to Microsoft Azure.</p>
+<h2>Moving web apps between plans</h2>
+
 <p>Another very useful thing to know is that if you choose the same data centre location for all your app service plans, then you can easily move a web app from one plan to another. This could be very handy when you have different test and/or production stages (Dev/Staging/Production).</p>

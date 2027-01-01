@@ -11,9 +11,13 @@ The [IStatusCodeHandler](https://github.com/NancyFx/Nancy/blob/master/src/Nancy/
 
 Having a few identical implementations of IStatusCodeHandler I wanted to extract them into a re-usable NuGet package.
 
+## The problem with auto-discovery
+
 The problem is that Nancy automagically detects all implementations of IStatusCodeHandler and wires them up in the Nancy pipeline. In other words, if a library exposes an IStatusCodeHandler implementation then it gets automatically hooked into your Nancy application just by adding a reference to the assembly.
 
 This is a nice feature, but makes it more difficult to include an IStatusCodeHandler in a shared library. I certainly don't want to modify an application's behaviour by simply adding a reference to the project.
+
+## Making the IStatusCodeHandler portable
 
 Fortunately with some additional wiring you can easily expose an IStatusCodeHandler in a disabled state and allow your application to enable it only when required.
 
@@ -46,6 +50,8 @@ I added a static Boolean field `_isEnabled` to the class definition. The field i
 Inside the `IStatusCodeHandler.HandlesStatusCode` method we check for the `_isEnabled` flag before evaluating the rest of the condition.
 
 This will not stop Nancy from detecting and adding the IStatusCodeHandler into the pipeline, but will essentially suppress its behaviour entirely.
+
+## Enabling the handler
 
 Enabling the handler is as easy as adding one line of code to your application startup event:
 

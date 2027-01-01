@@ -116,6 +116,7 @@ Update this section in the same commit that adds a package or changes an invaria
 ### `internal/blog` — Post parser & Goldmark/Chroma renderer
 - Reads exclusively via `fs.FS` (no raw OS path traversal); exact `YYYY_MM_DD-slug.md` slug matching; malformed filenames or metadata never panic; `scanner.Err()` is checked.
 - `HashCode` is `go-pkg/security/digest.Fields` over every input that changes the rendered post (title, body, type, date, OG image, description, tags).
+- `addHeadingIDs` gives raw HTML headings goldmark-style `id`s; the article table of contents only lists headings with an `id`, and every live article except `hello-world` needs at least two `h2`/`h3` headings (`TestReadRealArticlesCorpus`, `FuzzAddHeadingIDs`).
 - `Description` uses the `Description` metadata or falls back to a plain-text excerpt (≤160 runes) of the first paragraph with ≥50 runes; every live article must have one (`TestReadRealArticlesCorpus`; `FuzzDeriveDescription` and `FuzzParsePost` cover malformed markup).
 
 ### `internal/config` — Environment loading & validation
@@ -155,7 +156,7 @@ Testing expectations:
   2. **Tier 2 (`cmd/blog/main_test.go`)**: End-to-end integration tests through `buildHandler` against real `cmd/blog/dist/` assets, templates, and articles, verifying live rendering and the full `go-pkg` middleware/security stack.
 - **Test helpers must call `t.Helper()`**.
 - **Deterministic time**: Use `testing/synctest` for time-dependent code instead of injecting clocks or sleeping.
-- **Fuzz testing**: Parsers and decoders must have native `Fuzz*` targets (`FuzzParsePost`, `FuzzDeriveDescription`, `FuzzLoadBuildMetadata`). Run modified targets with `go test -fuzz=<Target> -fuzztime=2s <pkg>`.
+- **Fuzz testing**: Parsers and decoders must have native `Fuzz*` targets (`FuzzParsePost`, `FuzzDeriveDescription`, `FuzzAddHeadingIDs`, `FuzzLoadBuildMetadata`). Run modified targets with `go test -fuzz=<Target> -fuzztime=2s <pkg>`.
 - **FIPS 140-only mode**: The module must keep passing `GODEBUG=fips140=only go test ./...`.
 
 ---

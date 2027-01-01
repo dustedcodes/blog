@@ -204,6 +204,12 @@ func TestReadRealArticlesCorpus(t *testing.T) {
 		if p.Description == "" || utf8.RuneCountInString(p.Description) > maxDescriptionRunes {
 			t.Errorf("post %q has invalid Description %q", p.ID, p.Description)
 		}
+		// The table of contents lists h2 headings (plus h3 when there is at most one h2)
+		// and needs two entries. Only the one-line launch announcement goes without.
+		sections := strings.Count(string(p.HTML), "<h2 id=") + strings.Count(string(p.HTML), "<h3 id=")
+		if sections < 2 && p.ID != "hello-world" {
+			t.Errorf("post %q has %d linkable headings, want at least 2 for its table of contents", p.ID, sections)
+		}
 	}
 }
 

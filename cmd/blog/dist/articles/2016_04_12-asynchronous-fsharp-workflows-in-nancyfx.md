@@ -11,6 +11,8 @@ However, when I started to migrate from C# to NancyFx and F# I had quite some di
 
 As I said before, some of the stuff is **really simple** and probably super easy for an experienced F# developer, but for me as a beginner it was not that obvious in the beginning.
 
+## Registering a normal route
+
 A great start on NancyFx and F# is [Michal Franc's blog post](https://mfranc.com/f/f-and-nancy-beyond-hello-world/), where he shows how to register a normal route in NancyFx with F#:
 
 <pre><code>type MyModule() as this =
@@ -20,12 +22,16 @@ A great start on NancyFx and F# is [Michal Franc's blog post](https://mfranc.com
 
 This code is not much different from the equivalent C# implementation. `MyModule` inherits from the base `NancyModule` class and assigns a function to the root path of the HTTP GET verb. The only difference between C# and F# is that I had to explicitly upcast the `string` value to an `object` to match the method's expected signature.
 
+## Registering an asynchronous route
+
 Registering an [asynchronous route](https://github.com/NancyFx/Nancy/wiki/Defining-routes) is slightly different. The function expects an additional input parameter for the cancellation token and returns a `Task` or `Task<T>` object instead:
 
 <pre><code>do this.Get.["/foo", true] &lt;- fun ctx ct -&gt;
     Task.FromResult("bar" :&gt; obj)</code></pre>
 
 This simple example works, but is not asynchronous, because `Task.FromResult` blocks on the current thread. What I really want to do is to call an [asynchronous workflow](https://msdn.microsoft.com/en-us/library/dd233250.aspx) from F# and execute it from an asynchronous route in NancyFx.
+
+## Converting F# workflows to .NET tasks
 
 [Asynchronous workflows in F# are different from Tasks in C#](http://stackoverflow.com/questions/12708504/is-asynchronous-in-c-sharp-the-same-implementation-as-in-f#answer-12708955) and therefore need to be converted from an <code>Async&lt;'T&gt;</code> object into a <code>Task&lt;T&gt;</code> in NancyFx.
 
@@ -39,6 +45,8 @@ With `Async.RunSynchronously` one can convert an async workflow into a C# Task a
   }
   |&gt; Async.RunSynchronously</code></pre>
 
+## Running workflows without blocking
+
 This works, but it is still not asynchronous. If you want to run the async workflow in a non-blocking fashion in Nancy then you can pipe it to `Async.StartAsTask` which runs it asynchronously and returns a completed task:
 
 <pre><code>do this.Get.["/foo", true] &lt;- fun ctx ct -&gt;
@@ -48,6 +56,8 @@ This works, but it is still not asynchronous. If you want to run the async workf
   |&gt; Async.StartAsTask</code></pre>
 
 In every case I had to upcast the string value to an object to match the expected return type. The [Async class](https://msdn.microsoft.com/en-us/library/ee370232.aspx) is full of useful functions which can run and convert asynchronous workflows from F# to C# and vice versa.
+
+## Further reading
 
 If you are building a Nancy application in F# then you might also be interested in [Fancy](https://github.com/simonhdickson/Fancy) or Tiny Blue Robots' [blog post](http://tinybluerobots.github.io/fsharp/2015/03/17/nancy-fsharp.html), where both show some neat tricks on how to make Nancy feel a bit more functional.
 

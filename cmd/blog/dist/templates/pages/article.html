@@ -65,8 +65,12 @@
     </div>
     <script>
         (() => {
-            const headings = [...document.querySelectorAll("#post-body h2[id]")]
+            const findHeadings = (selector) => [...document.querySelectorAll(selector)]
                 .filter((heading) => heading.textContent.trim().toLowerCase() !== "table of contents");
+
+            // List the sections, or the subsections too when a post has fewer than two sections.
+            let headings = findHeadings("#post-body h2[id]");
+            if (headings.length < 2) headings = findHeadings("#post-body :is(h2, h3)[id]");
             if (headings.length < 2) return;
 
             const contents = document.getElementById("contents");

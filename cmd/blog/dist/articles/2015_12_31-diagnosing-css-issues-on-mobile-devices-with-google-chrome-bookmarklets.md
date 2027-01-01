@@ -9,6 +9,8 @@ Yesterday, when I was browsing my blog on my mobile phone, I discovered a small 
 
 When I tried to diagnose the issue on my computer I struggled to replicate it to the same extent as it was present on my mobile phone. I was too lazy to go through the entire page source to search for the needle in the haystack and decided to quickly create a [Google Chrome bookmarklet](https://support.google.com/chrome/answer/95745?hl=en) to help me with the investigation.
 
+## Outlining every element on the page
+
 First I had to make the invisible visible.
 
 With a little bit of Google's help and playing around in the Google Chrome Console (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>J</kbd>) I put this little JavaScript snippet together:
@@ -24,6 +26,8 @@ When I execute this in the console it will outline every element on the page:
 <img src="https://cdn.dusted.codes/images/blog-posts/2015-12-31/23989595201_cf8f8f3165_o.png" alt="page-with-outlined-elements, Image by Dustin Moris Gorski">
 
 With this it should be easy to spot the overflowing element. Now I had to find a way to execute it inside the mobile version of Google Chrome.
+
+## Creating the bookmarklet
 
 For this purpose I created a new bookmarklet on my desktop, which then got automatically synchronised to my phone.
 
@@ -42,6 +46,8 @@ This is how you create it:
 6.  Done!
 
 When I click on the newly created bookmarklet I will get the same result as if I had executed the snippet in the console.
+
+## Running the bookmarklet on a mobile phone
 
 Only seconds later it appeared on my phone as well:
 

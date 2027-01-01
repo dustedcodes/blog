@@ -144,7 +144,7 @@ func computeTemplate(markdown string) (template.HTML, error) {
 	}
 
 	//nolint:gosec // Trusted author-controlled Markdown rendered at startup with goldmark.
-	return template.HTML(buf.String()), nil
+	return template.HTML(addHeadingIDs(buf.String())), nil
 }
 
 func parsePost(
@@ -276,7 +276,7 @@ func parsePost(
 
 	if isHTML {
 		//nolint:gosec // Trusted author-controlled HTML blog post content from disk.
-		blogPost.HTML = template.HTML(content)
+		blogPost.HTML = template.HTML(addHeadingIDs(content))
 	} else {
 		renderedHTML, err := computeTemplate(content)
 		if err != nil {

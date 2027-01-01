@@ -7,6 +7,8 @@
 
 Have you ever tried to pass a struct slice into a function which accepts a slice of interfaces? In Go this won't work.
 
+## The problem
+
 Let's have a quick look at an example. Let's assume we have an interface called `Human` and a function called `GreetHumans` which accepts a slice of humans and prints their names:
 
 ```go
@@ -61,11 +63,15 @@ func main() {
 
 Even though all heroes are humans the compiler won't accept this assignment.
 
+## Why Go doesn't allow it
+
 You wonder why? Simply because Go doesn't want to hide expensive operations behind convenient syntax:
 
 ![Go type cast explanation](https://cdn.dusted.codes/images/blog-posts/2022-09-04/go-type-cast-explanation.jpg)
 
 One has to iterate through a slice of `Hero` themselves and convert each object of `Hero` explicitly to a `Human` in order to cast the entire slice before passing it into the `GreetHumans` function. The cost of this conversion becomes immediately visible to the programmer.
+
+## Life before generics
 
 What did Go programmers do up until recently?
 
@@ -76,6 +82,8 @@ Well there were mainly three options:
 3. Create a "generic" conversion function using reflection
 
 Option 1 is extremely tedious and options 2 and 3 provide very weak (or basically no) type safety (because checks would be only performed at runtime).
+
+## Using generics
 
 Since Go 1.18 one can use [Generics](https://go.dev/blog/intro-generics) to tackle the issue.
 
@@ -90,6 +98,8 @@ func GreetHumans[T Human](humans []T) {
 ```
 
 This makes it possible to pass the `heroes` slice into the `GreetHumans` function now.
+
+## Converting slices with generics
 
 However, sometimes it's not possible to make a function generic. Methods (functions on a type) require all type parameters to be on the type. [Parameterized methods are not allowed](https://go.googlesource.com/proposal/+/refs/heads/master/design/43651-type-parameters.md#No-parameterized-methods).
 

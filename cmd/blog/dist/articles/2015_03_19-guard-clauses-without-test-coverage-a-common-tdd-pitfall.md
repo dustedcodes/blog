@@ -8,6 +8,8 @@
 
 <p>Today I wanted to blog about a little mistake which can easily creep into otherwise good TDD practices.</p>
 
+<h2>Writing the first test</h2>
+
 <p>For this demo I'd like to start with an empty unit test project and initialize a subject under test. Then I add enough code to make the solution build:</p>
 <pre><code>namespace MyClassLibrary
 {
@@ -59,6 +61,8 @@ public class DomainClassTests
     }
 }</code></pre>
 
+<h2>The untested guard clause</h2>
+
 <p><strong>However, at this point I have often seen developers implement a little bit more code than actually required by the test:</strong></p>
 <pre><code>public class DomainClass
 {
@@ -75,6 +79,8 @@ public class DomainClassTests
 <p>It is very tempting to write a bit more code if you already know what the desired end result should look like. Guard clauses are so trivial that it makes it a very common mistake.</p>
 <p>Someone might argue that the code is justified, because if you comment out the if statement the test will fail.</p>
 <p>This is not true though, because the entire condition as a whole is not required yet and as we have proven above, a simple <code>return null;</code> statement satisfies the test as well.</p>
+
+<h2>Why this is a problem</h2>
 
 <p>This little mistake seems very harmless now, but it could introduce a potential NullReferenceException later in the project when the first developer starts to re-factor code and remove redundant code.</p>
 
@@ -118,5 +124,7 @@ public class DomainClassTests
 }</code></pre>
 
 <p>It means that <code>var result = _dependecy.ProcessData(arg);</code> will return null and make the test go green.</p>
+
+<h2>Conclusion</h2>
 
 <p>This is why it is best to not introduce little shortcuts in TDD and be careful during your code reviews as well!</p>

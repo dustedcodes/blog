@@ -7,9 +7,13 @@
 
 If you run anything on [Amazon Web Services](https://aws.amazon.com/) in production then you probably know the [AWS Service Health Dashboard](http://status.aws.amazon.com/) very well.
 
+## Spotting unhealthy services
+
 Sometimes when you experience a service disruption you might find yourself scrolling through the page and looking for an update for one of your affected resources, and then you probably wish that the icons were a little bit more distinguishable between healthy and previously unhealthy services:
 
 <img class="two-third-width" src="https://cdn.dusted.codes/images/blog-posts/2016-03-31/26168064985_56b3320748_o.png" alt="aws-service-health-dashboard, Image by Dustin Moris Gorski">
+
+## Hiding the healthy icons
 
 Unless you have eagle eyes, you probably struggle to quickly filter the page with the naked eye and could use some help to better distinguish good from bad icons. At least this is how I feel, and therefore I created this little JavaScript snippet to hide healthy icons on the page, leaving only the bad ones visible:
 
