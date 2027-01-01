@@ -244,14 +244,14 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		}
 	}
 
-	// 2c. Production always serves CDN images from the official CDN URL and never mounts /cdn/.
+	// 2c. Production always serves article images from the official CDN URL, page images from the site itself, and never mounts /cdn/.
 	for _, tc := range []struct {
 		path string
 		want string
 	}{
-		{"/", `src="https://cdn.dusted.codes/images/general/dustin-desk.webp"`},
-		{"/about", `src="https://cdn.dusted.codes/images/general/dustin-london.webp"`},
-		{"/hire", `src="https://cdn.dusted.codes/images/general/dustin-board.webp"`},
+		{"/", `src="/images/dustin-desk.webp"`},
+		{"/about", `src="/images/dustin-london.webp"`},
+		{"/hire", `src="/images/dustin-board.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec := httptest.NewRecorder()
@@ -643,6 +643,66 @@ func TestProductionMiddlewareSecurityBoundaries(t *testing.T) {
 	})
 }
 
+// TestPageAssetsAreSelfHosted guards against fonts and page images that are missing or
+// loaded from another origin (cross-origin fonts are blocked without CORS headers).
+func TestPageAssetsAreSelfHosted(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t, newProdConfig())
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, newTrustedProdRequest(http.MethodGet, "http://dusted.codes"+path, nil))
+		return rec
+	}
+
+	home := get("/").Body.String()
+	cssPath := regexp.MustCompile(`<link rel="stylesheet" href="([^"]+)"`).FindStringSubmatch(home)
+	if cssPath == nil {
+		t.Fatal("home page has no stylesheet link")
+	}
+	css := get(cssPath[1]).Body.String()
+
+	fonts := map[string]bool{}
+	for _, m := range regexp.MustCompile(`url\(["']?([^"')]+)["']?\)\s*format`).FindAllStringSubmatch(css, -1) {
+		fonts[m[1]] = true
+		rec := get(m[1])
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "font/woff2" {
+			t.Errorf("GET %s = %d %q, want 200 font/woff2", m[1], rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	if len(fonts) == 0 {
+		t.Fatal("stylesheet declares no web fonts")
+	}
+
+	preloads := regexp.MustCompile(`<link rel="preload" href="([^"]+)" as="font"`).FindAllStringSubmatch(home, -1)
+	if len(preloads) == 0 {
+		t.Error("home page preloads no fonts")
+	}
+	for _, m := range preloads {
+		if !fonts[m[1]] {
+			t.Errorf("preloaded font %s is not used by the stylesheet", m[1])
+		}
+	}
+
+	imgSrc := regexp.MustCompile(`<img[^>]* src="([^"]+)"`)
+	for _, page := range []string{"/", "/about", "/hire", "/open-source"} {
+		images := imgSrc.FindAllStringSubmatch(get(page).Body.String(), -1)
+		if len(images) == 0 {
+			t.Errorf("GET %s rendered no images", page)
+		}
+		for _, m := range images {
+			if !strings.HasPrefix(m[1], "/images/") {
+				t.Errorf("GET %s loads image from %s, want /images/...", page, m[1])
+				continue
+			}
+			rec := get(m[1])
+			if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "image/") {
+				t.Errorf("GET %s = %d %q, want 200 image/*", m[1], rec.Code, rec.Header().Get("Content-Type"))
+			}
+		}
+	}
+}
+
 func TestBuildHandlerRejectsInvalidProductionHost(t *testing.T) {
 	t.Parallel()
 
@@ -744,8 +804,8 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/cdn/images/general/dustin-desk.webp"`},
-		{"/about", `src="/cdn/images/general/dustin-london.webp"`},
+		{"/", `src="/images/dustin-desk.webp"`},
+		{"/about", `src="/images/dustin-london.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="/cdn/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec = httptest.NewRecorder()

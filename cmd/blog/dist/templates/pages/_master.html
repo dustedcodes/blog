@@ -33,6 +33,11 @@
     <title>{{ .Base.DocumentTitle }}</title>
     {{ with .Base.CanonicalURL }}<link rel="canonical" href="{{ . }}">{{ end }}
 
+    <!-- Fonts (every page uses all three above the fold) -->
+    <link rel="preload" href="/fonts/inter-v21.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/nunito-sans-caps-v19.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/inconsolata-v37.woff2" as="font" type="font/woff2" crossorigin>
+
     <!-- Custom CSS -->
     {{ if .Base.Assets.CSSPath }}
     <link rel="stylesheet" href="{{ .Base.Assets.CSSPath }}">

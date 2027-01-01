@@ -50,7 +50,7 @@ All settings are optional. Invalid values (for example a malformed port, duratio
 | `HTTP_PORT` | `3000` | TCP port the server listens on (1–65535). |
 | `PUBLIC_HOST` | `dusted.codes` | Canonical host name. In production, requests for any other host are rejected and the HTTPS redirect targets this host. |
 | `BASE_URL` | `https://dusted.codes` | Absolute base URL used to build links in pages, feeds, the sitemap, and `robots.txt`. No trailing slash. |
-| `CDN` | `https://cdn.dusted.codes` | Base URL for static media (images, fonts) referenced by templates and posts. No trailing slash. In local development mode, URLs with this prefix are rewritten to `/cdn/` and served from the repository's `./cdn` directory when present. |
+| `CDN` | `https://cdn.dusted.codes` | Base URL for static media (article, feed and social preview images). Fonts and page images are served by the site itself from `cmd/blog/dist/assets/`. No trailing slash. In local development mode, URLs with this prefix are rewritten to `/cdn/` and served from the repository's `./cdn` directory when present. |
 | `REDIRECT_WWW` | `false` | When `true`, also accepts `www.<PUBLIC_HOST>` and permanently redirects it to `PUBLIC_HOST`. |
 | `TRUSTED_PROXIES` | *(empty)* | Comma-separated IPs or CIDRs (e.g. `10.0.0.0/8,192.168.1.1`) of reverse proxies whose `Forwarded` / `X-Forwarded-*` headers are trusted. Empty means no proxy is trusted: forwarding headers are ignored. When TLS ends at a proxy, list it here, or production mode keeps redirecting to HTTPS. |
 | `PROXY_COUNT` | `0` | Maximum number of trusted proxies in front of the service, used to find the real client IP in the forwarding headers. Values below `1` are treated as `1`. |
