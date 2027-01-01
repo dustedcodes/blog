@@ -152,12 +152,24 @@ beat every layer, utilities included.
     @apply mt-4 not-italic text-base text-ink-5;
 }
 
-.note, .article .tip {
+.article .tip {
     @apply mt-5 px-5 py-4 text-base rounded border-l-4 border-l-crema bg-ink-0 text-ink-7;
 }
 
-.note > :first-child, .article .tip > :first-child {
+.article .tip > :first-child {
     @apply mt-0;
+}
+
+.alert {
+    @apply flex items-start gap-3 mt-5 px-4 py-3 text-base rounded border border-crema bg-crema/15 text-ink-7;
+}
+
+.alert svg {
+    @apply size-5 shrink-0 mt-0.5 text-roast;
+}
+
+.alert p {
+    @apply mt-0 leading-normal;
 }
 
 /* Customs */
@@ -249,21 +261,50 @@ beat every layer, utilities included.
     @apply max-md:border-0 max-md:pt-0;
 }
 
+.portfolio article {
+    @apply md:grid-rows-[auto_1fr];
+}
+
 .portfolio article header {
-    @apply md:row-span-3 mb-5;
+    @apply mb-5;
 }
 
-.portfolio article > :not(header) {
-    @apply md:col-start-2;
+.project-name {
+    @apply flex items-center gap-4 mb-3;
 }
 
-.story div > p:first-child, .portfolio article > div:first-of-type > p:first-child,
-.portfolio header img, .portfolio header + .note, .service > div > p:first-child {
+.project-name .project-logo {
+    @apply my-0 md:max-lg:w-12;
+}
+
+.portfolio .project-name h2 {
+    @apply leading-tight md:max-lg:text-2xl;
+}
+
+.portfolio article > div {
+    @apply md:col-start-2 md:row-start-1 md:row-span-2;
+}
+
+/* Further links sit below the project name, or after the text on small screens. */
+.portfolio aside {
+    @apply md:col-start-1 text-base;
+}
+
+.portfolio aside ul {
+    @apply list-none m-0 flex flex-wrap gap-x-5 gap-y-1;
+}
+
+.portfolio aside li {
     @apply mt-0;
 }
 
-.portfolio h3 {
-    @apply text-lg mt-5 mb-2;
+.story div > p:first-child, .portfolio article > div > :first-child,
+.service > div > p:first-child {
+    @apply mt-0;
+}
+
+.portfolio aside .label {
+    @apply font-mono text-sm font-normal text-roast mt-5 md:mt-3 mb-2;
 }
 
 .project-logo {

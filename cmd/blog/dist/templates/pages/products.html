@@ -9,59 +9,46 @@
     </header>
     <article id="msgdrop">
         <header>
-            <div class="project-logo">
-                {{ template "msgdrop" }}
-            </div>
-            <div class="mt-4">
+            <div class="project-name">
+                <div class="project-logo">
+                    {{ template "msgdrop" }}
+                </div>
                 <h2 class="my-0">Msgdrop</h2>
-                <p class="my-2 text-base">Test emails, webhooks and 2FA</p>
-                <a class="nav-link flex flex-row items-center text-base" href="https://msgdrop.io" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>msgdrop.io</a>
             </div>
+            <p class="my-2 text-base">Test emails, webhooks and 2FA</p>
+            <a class="nav-link flex flex-row items-center text-base" href="https://msgdrop.io" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>msgdrop.io</a>
         </header>
-        <div role="note" class="note">
-            <p><strong>Migration in progress:</strong> Msgdrop is currently being migrated and rebranded. Things may look a little different over the coming weeks, so watch this space for its new name and home.</p>
-        </div>
         <div>
+            <div role="note" class="alert">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>
+                <p><strong>Migration in progress:</strong> Msgdrop is moving to a new name and home, so expect a few changes over the coming weeks.</p>
+            </div>
             <p>Msgdrop.io is a powerful RESTful API designed to streamline the <strong>testing of emails, webhooks and two-factor authentication</strong> in your automation workflows. It lets QA engineers create disposable email addresses, access their inboxes and verify every detail of an email, including spam scores and metrics, all from a single API. Msgdrop can also simulate OTP authenticators such as Google or Microsoft Authenticator from the same API and lets you generate 2FA codes on demand. This removes the need for unreliable or makeshift testing solutions and keeps your automated tests robust, accurate and reproducible.</p>
         </div>
         <aside>
-            <div>
-                <h3>Additional resources</h3>
-                <p class="flex flex-wrap gap-x-5 gap-y-1 my-0 text-base">
-                    <a class="nav-link" href="https://msgdrop.io/faq" target="_blank">FAQ</a>
-                    <a class="nav-link" href="https://docs.msgdrop.io" target="_blank">Documentation</a>
-                </p>
-            </div>
+            <h3 class="label">Additional resources</h3>
+            <ul>
+                <li><a class="nav-link" href="https://msgdrop.io/faq" target="_blank">FAQ</a></li>
+                <li><a class="nav-link" href="https://docs.msgdrop.io" target="_blank">Documentation</a></li>
+            </ul>
         </aside>
     </article>
 
     <article id="ketchup">
         <header>
-            <div class="project-logo">
-                {{ template "dotnet-ketchup" }}
-            </div>
-            <div class="mt-4">
+            <div class="project-name">
+                <div class="project-logo">
+                    {{ template "dotnet-ketchup" }}
+                </div>
                 <h2 class="my-0">.NET Ketchup</h2>
-                <p class="my-2 text-base">Catch up on the latest .NET news</p>
-                <a class="nav-link flex flex-row items-center text-base" href="https://dotnetketchup.com" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>dotnetketchup.com</a>
             </div>
+            <p class="my-2 text-base">Catch up on the latest .NET news</p>
+            <a class="nav-link flex flex-row items-center text-base" href="https://dotnetketchup.com" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>dotnetketchup.com</a>
         </header>
         <div>
             <p>.NET Ketchup is an automated news aggregator for everything .NET. Unlike most aggregators, it doesn’t stop at articles: it pulls in trending content from across the community, including podcasts, YouTube videos, social media posts, GitHub repositories, Reddit threads and much more, so you can keep up with the .NET world in one place.</p>
             <p class="mt-5">Find out more on <a href="https://dotnetketchup.com/about" target="_blank">how .NET Ketchup works</a>.</p>
         </div>
-        <aside>
-            <div>
-                <h3>Browse by topic</h3>
-                <p class="flex flex-wrap gap-x-5 gap-y-1 my-0 text-base">
-                    <a class="nav-link" href="https://dotnetketchup.com/?hide=fsharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">C# news</a>
-                    <a class="nav-link" href="https://dotnetketchup.com/?hide=csharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">F# news</a>
-                    <a class="nav-link" href="https://dotnetketchup.com/?hide=csharp,fsharp,aspnet,blazor,apps,tools,platform,random" target="_blank">VB.NET news</a>
-                    <a class="nav-link" href="https://dotnetketchup.com/?hide=csharp,fsharp,vbnet,blazor,apps,tools,platform,random" target="_blank">ASP.NET news</a>
-                    <a class="nav-link" href="https://dotnetketchup.com/?hide=csharp,fsharp,vbnet,aspnet,apps,tools,platform,random" target="_blank">Blazor news</a>
-                </p>
-            </div>
-        </aside>
     </article>
 </main>
 {{ end }}

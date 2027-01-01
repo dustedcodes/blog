@@ -52,7 +52,7 @@ The [shared page layout](../cmd/blog/dist/templates/pages/_page.html) centres co
 | Home | Lead with a short first-person introduction, an illustration and links to About and Hire. Show up to three recent articles from the archive, newest first, then **Featured products** with the logos of Msgdrop and .NET Ketchup and links to them on the Products page. Omit the recent section when there are no articles. |
 | About | Pair the introduction with a personal scene. Break the story into short sections with headings beside the prose on wider screens. |
 | Hire | Put contact details near the top. Keep services easy to scan with numbered, keyboard-operable `details` and `summary` rows and clear plus/minus indicators. |
-| Products and Open Source | Group each project’s logo, name, short description and link together. Put the longer explanation alongside them on wide screens. |
+| Products and Open Source | Place each project’s logo to the left of its name, centred vertically, with the short description and link below. Put the longer explanation alongside them on wide screens, with any further links below the group on the left to balance the two columns. On small screens those links follow the explanation. |
 | Articles (`/blog`) | Reuse the homepage’s [dated article rows](../cmd/blog/dist/templates/components/post-list.html). Group articles by year, newest first, and link to each year from the top of the archive. |
 | Tags | Use the same page header and dated rows as the archive, newest first. Show the related tags below each title. |
 | Not found | Keep the shared header and footer. Pair a short message and links to Home and Articles with the line-drawn 404 illustration. |
@@ -70,7 +70,7 @@ The [shared page layout](../cmd/blog/dist/templates/pages/_page.html) centres co
 ### Shared components
 
 - Start pages without an illustration with `.page-header`: a short `.label`, a `.page-title` and an optional introduction.
-- Use `.note` for callouts on pages. Articles get the same style from `<div class="tip">`.
+- Use `.alert`, with its warning icon, for short notices on pages. Use `<div class="tip">` for callouts in articles.
 - Use `.project-logo` for project marks and `.tags` for tag lists.
 - Let the shared layout set the gap above the footer. Don't add a bottom margin to the last section of a page.
 

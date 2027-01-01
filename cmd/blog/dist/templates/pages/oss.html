@@ -14,12 +14,12 @@
     </header>
     <article id="giraffe">
         <header>
-            <img class="project-logo" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
-            <div class="mt-4">
+            <div class="project-name">
+                <img class="project-logo" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
                 <h2 class="my-0">Giraffe</h2>
-                <p class="my-2 text-base">A functional ASP.NET Core web framework</p>
-                <a class="nav-link flex flex-row items-center text-base" href="https://giraffe.wiki" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>giraffe.wiki</a>
             </div>
+            <p class="my-2 text-base">A functional ASP.NET Core web framework</p>
+            <a class="nav-link flex flex-row items-center text-base" href="https://giraffe.wiki" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>giraffe.wiki</a>
         </header>
         <div>
             <p>Giraffe is a functional F# web framework for building rich web applications and APIs. Inspired by <a href="https://suave.io/" target="_blank">Suave</a>, it was designed from the ground up for <a href="https://dotnet.microsoft.com/apps/aspnet" target="_blank">ASP.NET Core</a> and plugs straight into its pipeline as middleware, so you get a functional programming model on top of a fast, battle-tested web server. Giraffe applications are composed from small <code>HttpHandler</code> functions, which you can think of as a lighter, more functional take on ASP.NET Core middleware.</p>
@@ -29,14 +29,14 @@
 
     <article>
         <header>
-            <div class="project-logo text-heading">
-                {{ template "github" . }}
-            </div>
-            <div class="mt-4">
+            <div class="project-name">
+                <div class="project-logo text-heading">
+                    {{ template "github" . }}
+                </div>
                 <h2 class="my-0">Self Destruct Notes</h2>
-                <p class="my-2 text-base">Share secrets with one-time, self-destructing notes</p>
-                <a class="nav-link flex flex-row items-center text-base" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
             </div>
+            <p class="my-2 text-base">Share secrets with one-time, self-destructing notes</p>
+            <a class="nav-link flex flex-row items-center text-base" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
         </header>
         <div>
             <p>Self Destruct Notes is a small Go web service for sharing secrets securely inside an organisation. Instead of pasting credentials or personal data straight into a team chat, you create a one-time note that is permanently deleted as soon as it has been read, so sensitive information never lingers in your chat history. It is designed to be self-hosted within your own infrastructure.</p>
