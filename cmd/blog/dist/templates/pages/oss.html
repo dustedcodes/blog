@@ -1,57 +1,48 @@
-{{ define "header" }}
-{{ end }}
+{{ define "header" }}{{ end }}
 
 {{ define "main" }}
-<div class="article [&_p]:text-justify mb-10">
-    <h1 class="h2 text-center mt-0">Open source</h1>
-    <p class="mt-0">I made my first open source contribution in 2013 and soon started publishing my own work in the open as well. Since then I have created and maintained a number of open source projects, a few of which are highlighted below.</p>
-
-    <p>You'll find most of my open source work spread across these GitHub accounts:</p>
-
-    <div class="grid grid-cols-1 sm:grid-cols-4 gap-x-5 gap-y-2 sm:gap-y-5 my-5 p-5 sm:[&>span]:col-span-3">
-        <a href="https://github.com/dustinmoris" target="_blank">Personal GitHub:</a>
-        <span>Home of most of my personal projects</span>
-
-        <a href="https://github.com/giraffe-fsharp" target="_blank">Giraffe:</a>
-        <span>The organisation behind Giraffe and its related projects</span>
-
-        <a href="https://github.com/dustedcodes" target="_blank">Dusted Codes:</a>
-        <span>Projects owned and maintained by Dusted Codes Limited</span>
-    </div>
-
-    <h2 class="text-center">OSS spotlight</h2>
-
-    <article class="mt-10">
-        <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <img class="w-28 xs:w-auto mx-auto xs:mx-0 xs:block my-0 sm:p-5 sm:bg-ink-0/50 sm:rounded" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
-            <div class="xs:col-span-3">
-                <h3 class="my-0 py-0 text-center xs:text-left">Giraffe</h3>
-                <h4 class="my-3 text-center xs:text-left">A functional ASP.NET Core web framework</h4>
-                <a class="flex flex-row items-center justify-center xs:justify-start" href="https://giraffe.wiki" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>giraffe.wiki</a>
+<main class="article portfolio mb-12">
+    <header class="max-w-[60ch] mb-10">
+        <p class="label">Contributing since 2013</p>
+        <h1>Open source</h1>
+        <p>I maintain an F# web framework and tools written in Go. You’ll find my work across three GitHub accounts.</p>
+        <p class="flex gap-5 flex-wrap text-base">
+            <a href="https://github.com/dustinmoris" target="_blank">Personal GitHub ↗</a>
+            <a href="https://github.com/giraffe-fsharp" target="_blank">Giraffe ↗</a>
+            <a href="https://github.com/dustedcodes" target="_blank">Dusted Codes ↗</a>
+        </p>
+    </header>
+    <article id="giraffe">
+        <header>
+            <img class="w-16 grayscale fill-ink-8" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
+            <div class="mt-4">
+                <h2 class="my-0">Giraffe</h2>
+                <p class="my-2 text-base">A functional ASP.NET Core web framework</p>
+                <a class="flex flex-row items-center text-base" href="https://giraffe.wiki" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>giraffe.wiki</a>
             </div>
         </header>
-        <main>
+        <div>
             <p>Giraffe is a functional F# web framework for building rich web applications and APIs. Inspired by <a href="https://suave.io/" target="_blank">Suave</a>, it was designed from the ground up for <a href="https://dotnet.microsoft.com/apps/aspnet" target="_blank">ASP.NET Core</a> and plugs straight into its pipeline as middleware, so you get a functional programming model on top of a fast, battle-tested web server. Giraffe applications are composed from small <code>HttpHandler</code> functions, which you can think of as a lighter, more functional take on ASP.NET Core middleware.</p>
             <p class="mt-5">Giraffe has been <a href="https://www.nuget.org/packages/Giraffe" target="_blank">downloaded more than 4.5 million times</a>, has <a href="https://github.com/giraffe-fsharp/Giraffe" target="_blank">over 2,200 stars on GitHub</a> and is <a href="https://learn.microsoft.com/en-us/dotnet/fsharp/scenarios/web-development" target="_blank">recommended by Microsoft as an F# web framework</a>.</p>
-        </main>
+        </div>
     </article>
 
-    <article class="mt-10">
-        <header class="grid grid-cols-1 xs:grid-cols-4 gap-5 sm:gap-10 items-center">
-            <div class="w-20 xs:w-auto mx-auto xs:mx-0 xs:block my-0 sm:p-5 sm:bg-ink-0/50 sm:rounded">
+    <article>
+        <header>
+            <div class="w-16 grayscale fill-ink-8">
                 {{ template "github" . }}
             </div>
-            <div class="xs:col-span-3">
-                <h3 class="my-0 py-0 text-center xs:text-left">Self Destruct Notes</h3>
-                <h4 class="my-3 text-center xs:text-left">Share secrets with one-time, self-destructing notes</h4>
-                <a class="flex flex-row items-center justify-center xs:justify-start" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
+            <div class="mt-4">
+                <h2 class="my-0">Self Destruct Notes</h2>
+                <p class="my-2 text-base">Share secrets with one-time, self-destructing notes</p>
+                <a class="flex flex-row items-center text-base" href="https://github.com/dustinmoris/self-destruct-notes" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>self-destruct-notes</a>
             </div>
         </header>
-        <main>
+        <div>
             <p>Self Destruct Notes is a small Go web service for sharing secrets securely inside an organisation. Instead of pasting credentials or personal data straight into a team chat, you create a one-time note that is permanently deleted as soon as it has been read, so sensitive information never lingers in your chat history. It is designed to be self-hosted within your own infrastructure.</p>
             <p>Read more about how it works in <a href="/building-a-secure-note-sharing-service-in-go">&quot;Building a secure note sharing service in Go&quot;</a>.</p>
-        </main>
+        </div>
     </article>
 
-</div>
+</main>
 {{ end }}

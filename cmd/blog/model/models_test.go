@@ -167,6 +167,9 @@ func TestArchive(t *testing.T) {
 			}
 			return out
 		}
+		if recent := titles(got.Recent); !slices.Equal(recent, []string{"Newest", "Same Day A", "Same Day B"}) {
+			t.Errorf("recent posts = %v", recent)
+		}
 		for year, want := range map[int][]string{
 			2026: {"Newest"},
 			2025: {"Same Day A", "Same Day B"},

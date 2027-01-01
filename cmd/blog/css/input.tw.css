@@ -15,6 +15,7 @@ Theme (replaces tailwind.config.js)
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
     --font-mono: 'Inconsolata', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --font-heading: var(--font-sans);
     --font-display: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-*: initial;
@@ -31,6 +32,7 @@ Theme (replaces tailwind.config.js)
     --color-ink-5: #71706d;
     --color-ink-6: #575654;
     --color-ink-7: #3f3e3c;
+    --color-heading: #343331;
     --color-ink-8: #272726;
     --color-ink-9: #121211;
 }
@@ -46,35 +48,35 @@ beat every layer, utilities included.
 @layer components {
 
 .h1, .article h1 {
-    @apply text-6xl text-center font-bold text-ink-6 mb-10 leading-snug;
+    @apply text-6xl text-center font-bold font-heading text-heading mb-10 leading-snug;
 }
 
 .h2, .article h2, .article h1.h2 {
-    @apply text-4xl text-left font-bold text-ink-6 my-5 leading-snug;
+    @apply text-4xl text-left font-bold font-heading text-heading my-5 leading-snug;
 }
 
 .h3, .article h3 {
-    @apply text-3xl text-left font-bold text-ink-6 my-5 leading-normal;
+    @apply text-3xl text-left font-bold font-heading text-heading my-5 leading-normal;
 }
 
 .h4, .article h4 {
-    @apply text-2xl text-left font-semibold text-ink-6 my-5 leading-normal;
+    @apply text-2xl text-left font-bold font-heading text-heading my-5 leading-normal;
 }
 
 .h5, .article h5 {
-    @apply text-xl text-left font-semibold text-ink-6 mt-5 mb-3 leading-normal;
+    @apply text-xl text-left font-bold font-heading text-heading mt-5 mb-3 leading-normal;
 }
 
 .h6, .article h6 {
-    @apply text-lg font-bold text-ink-6 my-5 leading-normal;
+    @apply text-lg font-bold font-heading text-heading my-5 leading-normal;
 }
 
 .p, .article p {
-    @apply mt-5 leading-relaxed text-justify;
+    @apply mt-5 leading-relaxed text-left;
 }
 
 .a, .article a {
-    @apply text-accent hover:underline;
+    @apply text-ink-7 underline decoration-ink-3 underline-offset-4 hover:decoration-ink-7;
 }
 
 .link {
@@ -140,62 +142,149 @@ beat every layer, utilities included.
 }
 
 .share-links {
-    @apply flex flex-row flex-wrap justify-center sm:justify-between items-center max-w-2xl mx-auto my-10;
+    @apply flex flex-wrap justify-center max-w-72 mx-auto sm:max-w-none sm:justify-between mt-4;
+}
+
+.share-links a {
+    @apply grid size-11 place-items-center rounded text-ink-6 hover:bg-ink-0 hover:text-heading;
 }
 
 .share-links svg {
-    @apply w-7 mx-5 sm:mx-0 my-3 sm:my-0 fill-ink-5 hover:fill-accent;
+    @apply size-5 fill-current;
+}
+
+.intro {
+    @apply grid md:grid-cols-2 items-center gap-6 md:gap-10 mb-12;
+}
+
+.intro img {
+    @apply w-full aspect-4/3 max-w-sm md:max-w-full mx-auto mix-blend-multiply;
+}
+
+.label {
+    @apply font-mono text-sm uppercase tracking-widest text-ink-6;
+}
+
+.page-title, .intro h1, .portfolio h1, .reading h1 {
+    @apply font-extrabold tracking-tight font-heading text-heading text-balance leading-[1.1] my-5 text-left;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+.intro p:not(.label) {
+    @apply leading-relaxed;
+}
+
+.section-title, .reading .section-title, .story h2, .portfolio h2 {
+    @apply text-2xl sm:text-3xl tracking-tight font-heading text-heading font-bold;
+}
+
+.story, .portfolio article {
+    @apply grid md:grid-cols-[1fr_2fr] md:gap-x-12;
+}
+
+.story > *, .portfolio article {
+    @apply pt-6 pb-8 border-t border-ink-2;
+}
+
+.story h2 {
+    @apply my-0 max-md:pb-3;
+}
+
+.story > div {
+    @apply max-md:border-0 max-md:pt-0;
+}
+
+.portfolio article header {
+    @apply md:row-span-3 mb-5;
+}
+
+.portfolio article > :not(header) {
+    @apply md:col-start-2;
+}
+
+.story div > p:first-child, .portfolio article > div:first-of-type > p:first-child,
+.portfolio header img {
+    @apply mt-0;
+}
+
+.service {
+    @apply border-t border-ink-2 last-of-type:border-b;
+}
+
+.service summary {
+    @apply flex items-center gap-4 sm:gap-8 cursor-pointer text-xl sm:text-2xl font-bold tracking-tight font-heading text-heading py-6;
+}
+
+.service summary::-webkit-details-marker {
+    display: none;
+}
+
+.service summary::after {
+    content: "+";
+    @apply ml-auto font-normal;
+}
+
+.service[open] summary::after {
+    content: "−";
+}
+
+.reading {
+    @apply wrap-anywhere text-ink-7;
+}
+
+.reading > header h1 {
+    @apply text-center leading-[1.3];
+}
+
+.reading-layout {
+    @apply flex justify-center gap-12;
+}
+
+#post-body {
+    @apply min-w-0 w-full max-w-[65ch];
+}
+
+#post-body :is(p, li) {
+    @apply leading-[1.75];
+}
+
+#post-body :is(h2,h3,h4) {
+    @apply mt-10 tracking-tight leading-tight font-heading text-heading scroll-mt-6;
+}
+
+#post-body h2 {
+    @apply text-3xl;
+}
+
+#post-body h3 {
+    @apply text-2xl;
+}
+
+#post-body :is(table,iframe,video,code) {
+    @apply max-w-full;
+}
+
+#post-body table {
+    @apply block overflow-x-auto;
+}
+
+#contents {
+    @apply hidden sticky top-8 self-start w-52 shrink-0 max-h-[80vh] overflow-y-auto pl-5 border-l border-ink-2;
+}
+
+#contents:not([hidden]) {
+    @apply lg:block;
+}
+
+#contents p {
+    @apply mt-0;
+}
+
+#contents a {
+    @apply block text-sm leading-snug text-ink-6 no-underline hover:underline mt-3;
 }
 
 } /* @layer components */
-
-/* ----------------
-Hamburger menu icon
----------------- */
-
-.ham-burger {
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 400ms;
-    -moz-user-select: none;
-    -webkit-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-.ham-line {
-    fill: none;
-    transition: stroke-dasharray 400ms, stroke-dashoffset 400ms;
-    stroke-width: 5;
-}
-.ham-burger .ham-top {
-    stroke-dasharray: 40 172;
-}
-.ham-burger .ham-middle {
-    stroke-dasharray: 40 111;
-}
-.ham-burger .ham-bottom {
-    stroke-dasharray: 40 172;
-}
-.ham-burger.ham-active .ham-top {
-    stroke-dashoffset: -132px;
-}
-.ham-burger.ham-active .ham-middle {
-    stroke-dashoffset: -71px;
-}
-.ham-burger.ham-active .ham-bottom {
-    stroke-dashoffset: -132px;
-}
-.ham-line {
-    @apply stroke-ink-3;
-}
-.ham-burger:hover .ham-line {
-    @apply stroke-ink-3;
-}
-.ham-burger.ham-active .ham-top,
-.ham-burger.ham-active .ham-middle,
-.ham-burger.ham-active .ham-bottom {
-    @apply stroke-fire;
-}
 
 /* ----------------
 Fonts

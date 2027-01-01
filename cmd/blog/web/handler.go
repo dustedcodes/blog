@@ -76,12 +76,13 @@ func NewHandler(
 
 	templateFiles := map[string][]string{
 		"index": slices.Concat(masterFiles, []string{
-			"svgs/illustrations/dustin-tshirt.svg",
+			"pages/_page.html",
+			"components/post-list.html",
 			"pages/index.html",
 		}),
 		"blog": slices.Concat(masterFiles, []string{
 			"pages/_page.html",
-			"svgs/illustrations/blogging.svg",
+			"components/post-list.html",
 			"pages/blog.html",
 		}),
 		"tagged": slices.Concat(masterFiles, []string{
@@ -112,13 +113,6 @@ func NewHandler(
 		}),
 		"hire": slices.Concat(masterFiles, []string{
 			"pages/_page.html",
-			"svgs/illustrations/dustin-macbook.svg",
-			"svgs/illustrations/collaboration.svg",
-			"svgs/illustrations/devops.svg",
-			"svgs/illustrations/opensource.svg",
-			"svgs/illustrations/security.svg",
-			"svgs/illustrations/tea.svg",
-			"svgs/illustrations/training.svg",
 			"pages/hire.html",
 		}),
 		"about": slices.Concat(masterFiles, []string{

@@ -159,6 +159,8 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		for _, want := range []string{
 			`<link rel="canonical" href="https://dusted.codes/` + post.ID + `">`,
 			`<meta property="og:type" content="article" />`,
+			`<main id="post-body">`,
+			`<nav id="contents" aria-label="On this page" hidden>`,
 			`<meta property="article:published_time" content="`,
 		} {
 			if !strings.Contains(body, want) {
@@ -171,6 +173,8 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 			`href="https://teams.microsoft.com/share?href=` + strings.ToLower(escapedPermalink),
 			`href="https://bsky.app/intent/compose?text=`,
 			`title="Share on Slack"`,
+			`aria-label="Share this article"`,
+			`href="#top"`,
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("GET /%s missing share link %q", post.ID, want)
@@ -211,6 +215,26 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		}
 	}
 
+	archive := httptest.NewRecorder()
+	app.ServeHTTP(archive, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/blog", nil))
+	if !strings.Contains(archive.Body.String(), "<title>Articles | Dusted Codes</title>") {
+		t.Error("missing Articles archive title")
+	}
+	if got := strings.Count(archive.Body.String(), "<time "); got != len(posts) {
+		t.Errorf("archive rendered %d dated posts, want %d", got, len(posts))
+	}
+
+	home := httptest.NewRecorder()
+	app.ServeHTTP(home, newTrustedProdRequest(http.MethodGet, "http://dusted.codes/", nil))
+	for _, want := range []string{`href="/blog" class="link">Articles</a>`, "Featured products", `href="/products#msgdrop"`, `href="/products#ketchup"`} {
+		if !strings.Contains(home.Body.String(), want) {
+			t.Errorf("home missing %q", want)
+		}
+	}
+	if got := strings.Count(home.Body.String(), "<time "); got != min(3, len(posts)) {
+		t.Errorf("home rendered %d recent posts", got)
+	}
+
 	// 2b. Live pages carry no Disqus remnants.
 	for _, path := range []string{"/", "/blog", "/" + posts[0].ID} {
 		rec := httptest.NewRecorder()
@@ -225,8 +249,9 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="https://cdn.dusted.codes/images/general/dustin-gorski-1.jpg"`},
-		{"/about", `src="https://cdn.dusted.codes/images/general/dustin-gorski-2.jpg"`},
+		{"/", `src="https://cdn.dusted.codes/images/general/dustin-desk.webp"`},
+		{"/about", `src="https://cdn.dusted.codes/images/general/dustin-london.webp"`},
+		{"/hire", `src="https://cdn.dusted.codes/images/general/dustin-board.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec := httptest.NewRecorder()
@@ -719,8 +744,8 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/cdn/images/general/dustin-gorski-1.jpg"`},
-		{"/about", `src="/cdn/images/general/dustin-gorski-2.jpg"`},
+		{"/", `src="/cdn/images/general/dustin-desk.webp"`},
+		{"/about", `src="/cdn/images/general/dustin-london.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="/cdn/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec = httptest.NewRecorder()

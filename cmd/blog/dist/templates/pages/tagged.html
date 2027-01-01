@@ -8,7 +8,7 @@
     <ul class="m-0 p-0 grid grid-cols-1 gap-10">
         {{ range $i, $post := .BlogPosts }}
             <li class="m-0 p-0">
-                <a href="{{ $post.Permalink }}" class="block text-2xl font-semibold my-2 hover:text-accent">{{ $post.Title }}</a>
+                <a href="{{ $post.Permalink }}" class="block text-2xl font-heading text-heading font-bold my-2 hover:text-accent">{{ $post.Title }}</a>
                 <p class="italic text-ink-5 text-base my-2">{{ $post.PublishedOn }}</p>
                 <div class="my-2">
                     {{ template "tags" .Tags }}

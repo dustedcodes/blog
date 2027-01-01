@@ -132,6 +132,8 @@ Set `Type: html` to write the body in raw HTML. `Description` is optional: witho
 
 ## Contributing and security
 
+For changes to the site's appearance, follow the [Dusted Codes design guidelines](docs/DESIGN.md).
+
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/); releases and release notes are generated automatically. See [`AGENTS.md`](AGENTS.md) for the engineering standards.
 
 To report a vulnerability, follow [`SECURITY.md`](SECURITY.md). Please don't open a public issue.

@@ -1,0 +1,13 @@
+{{ define "post-list" }}
+<ul>
+    {{ range . }}
+    <li>
+        <a href="{{ .Permalink }}" class="group grid sm:grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-1 py-5 border-b border-ink-1">
+            <time class="font-mono text-base" datetime="{{ .PublishDate.Format "2006-01-02" }}">{{ .PublishedOn }}</time>
+            <span class="font-heading font-bold text-heading wrap-anywhere group-hover:underline underline-offset-4">{{ .Title }}</span>
+            <span aria-hidden="true" class="hidden sm:block">→</span>
+        </a>
+    </li>
+    {{ end }}
+</ul>
+{{ end }}

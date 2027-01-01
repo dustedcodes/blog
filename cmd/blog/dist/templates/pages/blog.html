@@ -1,30 +1,35 @@
-{{ define "header" }}
-{{ end }}
+{{ define "header" }}{{ end }}
 
 {{ define "main" }}
+<main>
+    <header class="max-w-[60ch] mb-8">
+        <p class="label">Writing archive</p>
+        <h1 class="page-title">{{ .Base.Title }}</h1>
+        <p class="leading-relaxed">I write about the software I build, from Go and .NET to security and the ups and downs of maintaining open source projects. Occasionally I wander off topic.</p>
+    </header>
 
-<article class="article">
-    <h1 class="h2 text-center mt-0">Blog</h1>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-10 items-center">
-        <div class="col-span-3">
-            <p class="mt-0">I mostly blog about programming topics that are close to my heart or tied to whatever I'm building at the time. Over the years that has included Go, .NET, C# and F#, functional programming and type systems, web development with ASP.NET Core and Giraffe, software security and cryptography, DevOps, Docker, CI/CD and the cloud, and the ups and downs of open source. I don't post as often as I used to, but when I do, I take the time to write with a level of care and detail you won't find on Medium or dev.to!</p>
-        </div>
-    </div>
-    <h1 class="h2 text-center mt-10">Latest articles</h1>
+    {{ if gt (len .SortedYears) 1 }}
+    <nav id="years" aria-label="Browse by year" class="flex flex-wrap gap-x-5 gap-y-2 font-mono text-base mb-10 scroll-mt-6">
+        {{ range .SortedYears }}
+        <a class="a py-1" href="#year-{{ . }}">{{ . }}</a>
+        {{ end }}
+    </nav>
+    {{ end }}
 
     {{ range $i, $year := .SortedYears }}
-    <div class="grid grid-cols-1 gap-0 md:grid-cols-4 items-stretch md:py-5 md:border-t-2 md:border-ink-0">
-        <h2 class="h3 ml-8 md:ml-0 md:border-r-2 md:border-ink-0 mb-5 md:my-0 md:p-5 md:flex md:flex-row md:items-center md:justify-end">{{ $year }}</h2>
-        <ul class="md:col-span-3 ul my-0 py-0 self-center">
-            {{ with $posts := index $.Catalog $year }}
-                {{ range $i, $post := $posts }}
-                    <li class="li"><a href="{{ $post.Permalink }}">{{ $post.Title }}</a></li>
-                {{ end }}
+    <section class="mb-12 scroll-mt-6" id="year-{{ $year }}">
+        <div class="flex items-baseline justify-between pb-4 border-b border-ink-7">
+            <h2 class="section-title">{{ $year }}</h2>
+            {{ if $i }}
+            <a class="a text-sm" href="#years">Back to years ↑</a>
+            {{ else }}
+            <a class="a text-sm" href="{{ $.Base.URLs.RSSFeed }}">RSS feed ↗</a>
             {{ end }}
-        </ul>
-    </div>
+        </div>
+        {{ template "post-list" (index $.Catalog $year) }}
+    </section>
+    {{ else }}
+    <p class="mb-12">No articles yet.</p>
     {{ end }}
-</article>
-
+</main>
 {{ end }}

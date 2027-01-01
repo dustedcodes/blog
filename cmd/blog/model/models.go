@@ -126,6 +126,7 @@ type Blog struct {
 	Base        Base
 	Catalog     map[int][]BlogPostLink
 	SortedYears []int
+	Recent      []BlogPostLink
 }
 
 // BlogPost is the view model for an individual blog post page.
@@ -188,6 +189,7 @@ func (b Base) UserMessages(msgs ...template.HTML) UserMessage {
 // immutable after construction and safe for concurrent use; its slices and maps are
 // shared with every view model built from it, so they must never be modified.
 type Archive struct {
+	recent      []BlogPostLink
 	catalog     map[int][]BlogPostLink
 	sortedYears []int
 	tagged      map[string][]BlogPostLink
@@ -225,6 +227,7 @@ func NewArchive(urls *URLs, blogPosts []*blog.Post) *Archive {
 	})
 
 	archive := &Archive{
+		recent:  slices.Clone(links[:min(3, len(links))]),
 		catalog: map[int][]BlogPostLink{},
 		tagged:  map[string][]BlogPostLink{},
 	}
@@ -272,6 +275,7 @@ func (b Base) Blog(archive *Archive) Blog {
 		Base:        b,
 		Catalog:     archive.catalog,
 		SortedYears: archive.sortedYears,
+		Recent:      archive.recent,
 	}
 }
 

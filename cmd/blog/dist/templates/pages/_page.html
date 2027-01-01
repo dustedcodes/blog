@@ -1,15 +1,10 @@
 {{ define "content" }}
-
-<div class="flex w-full min-h-screen items-center justify-center">
-
-    <div class="grid grid-cols-1 justify-items-stretch max-w-3xl">
-        <div class="flex justify-center">
-            {{ template "branding" }}
-        </div>
-        {{ template "nav" }}
-        {{ template "main" . }}
-        {{ template "footer" . }}
-    </div>
+<div class="w-full max-w-[60rem]">
+    <header class="flex flex-col md:flex-row items-center justify-between gap-4 pb-5 border-b border-ink-2 mb-10">
+        {{ template "branding" }}
+        {{ template "nav" . }}
+    </header>
+    {{ template "main" . }}
+    {{ template "footer" . }}
 </div>
-
 {{ end }}

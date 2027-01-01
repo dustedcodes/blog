@@ -4,7 +4,7 @@ package web
 // self-contained sentence of roughly 120–160 characters: search engines truncate longer
 // snippets, and social networks show them without the surrounding page.
 const (
-	descriptionHome = "Dusted Codes is the blog and website of Dustin Moris Gorski, a seasoned software " +
+	descriptionHome = "Dusted Codes is the personal website of Dustin Moris Gorski, a seasoned software " +
 		"engineer specialising in secure, scalable backends, Go, Kubernetes and GitOps."
 
 	descriptionBlog = "In-depth articles on Go, .NET, F#, functional programming, security, DevOps and " +

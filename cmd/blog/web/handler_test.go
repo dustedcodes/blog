@@ -161,7 +161,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the blog and website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
+			wantSubstrings:   []string{"Recent articles", "Featured products", `href="/products#msgdrop"`, `href="/products#ketchup"`, "Testing Go Web Apps", "Earlier Go Notes", "<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
 		},
 		{
 			name:             "blog archive",
@@ -169,7 +169,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=3600",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Blog | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/blog">`, `<meta name="description" content="In-depth articles on Go`, "2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
+			wantSubstrings:   []string{"<title>Articles | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/blog">`, `<meta name="description" content="In-depth articles on Go`, "2025", "2023", "Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"},
 		},
 		{
 			name:             "products",
@@ -177,7 +177,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=86400",
 			wantETag:         true,
-			wantSubstrings:   []string{"<title>Products | Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/products">`, `<meta name="description" content="Products built and run by Dusted Codes Limited`},
+			wantSubstrings:   []string{"<title>Products | Dusted Codes</title>", `id="msgdrop"`, `id="ketchup"`, `<link rel="canonical" href="https://dusted.codes/products">`, `<meta name="description" content="Products built and run by Dusted Codes Limited`},
 		},
 		{
 			name:             "open-source",
@@ -268,8 +268,13 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/blog", nil))
 	body := rec.Body.String()
-	idx2025 := strings.Index(body, ">2025<")
-	idx2023 := strings.Index(body, ">2023<")
+	for _, want := range []string{`href="#year-2025"`, `href="#year-2023"`, `datetime="2025-03-15">15 Mar 2025</time>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("blog archive missing %q", want)
+		}
+	}
+	idx2025 := strings.Index(body, `id="year-2025"`)
+	idx2023 := strings.Index(body, `id="year-2023"`)
 	idxNewest := strings.Index(body, "Testing Go Web Apps")
 	idxMiddle := strings.Index(body, "Raw HTML Article")
 	if idx2025 == -1 || idx2023 == -1 || idx2025 >= idx2023 {
@@ -375,6 +380,8 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 			`<meta property="og:type" content="article" />`,
 			`<meta name="description" content="How to &lt;test&gt; Go web apps &amp; handlers.">`,
 			`<meta property="og:description" content="How to &lt;test&gt; Go web apps &amp; handlers." />`,
+			`<main id="post-body">`,
+			`<nav id="contents" aria-label="On this page" hidden>`,
 			`<meta property="article:published_time" content="2025-03-15T00:00:00Z" />`,
 			`<meta property="article:tag" content="testing" />`,
 			"<strong>deterministic</strong>",
@@ -382,8 +389,9 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 			`content="https://cdn.dusted.codes/images/custom-og.png"`,
 			`content="image/png"`,
 			"https://dusted.codes/tagged/go",
-			"15 Mar 2025",
-			"2025-03-15T00:00:00",
+			`Published <time datetime="2025-03-15T00:00:00">15 Mar 2025</time>`,
+			`aria-label="Share this article"`,
+			`href="#top"`,
 			// Share links: the permalink and title are URL-escaped into each query string.
 			`href="https://x.com/intent/post?url=https%3a%2f%2fdusted.codes%2ftesting-go-web-apps&amp;text=Testing%20Go%20Web%20Apps&amp;via=dustedcodes"`,
 			`href="https://teams.microsoft.com/share?href=https%3a%2f%2fdusted.codes%2ftesting-go-web-apps&amp;msgText=Testing%20Go%20Web%20Apps&amp;preview=true"`,
@@ -415,7 +423,7 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 			t.Error("expected raw HTML body to be preserved")
 		}
 		// Too short to derive a snippet from, so the site-wide description is used.
-		if !strings.Contains(body, `<meta name="description" content="Dusted Codes is the blog and website of Dustin Moris Gorski`) {
+		if !strings.Contains(body, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`) {
 			t.Error("expected site-wide fallback description")
 		}
 		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg"`) {
@@ -491,7 +499,7 @@ func TestDynamicTagEndpoints(t *testing.T) {
 			t.Errorf("Cache-Control = %q, want public, max-age=14400", got)
 		}
 		body := rec.Body.String()
-		if !strings.Contains(body, "Tagged with &#39;go&#39;") {
+		if !strings.Contains(body, "Articles tagged with &#39;go&#39;") {
 			t.Error("expected escaped title for tag 'go'")
 		}
 		if !strings.Contains(body, `<meta name="description" content="Articles tagged with &#39;go&#39; on Dusted Codes`) {
@@ -1407,7 +1415,7 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			{
 				path: "/",
 				wantContains: []string{
-					`src="/cdn/images/general/dustin-gorski-1.jpg"`,
+					`src="/cdn/images/general/dustin-desk.webp"`,
 					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
@@ -1415,7 +1423,7 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			{
 				path: "/about",
 				wantContains: []string{
-					`src="/cdn/images/general/dustin-gorski-2.jpg"`,
+					`src="/cdn/images/general/dustin-london.webp"`,
 					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
@@ -1512,8 +1520,9 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			path string
 			want string
 		}{
-			{"/", `src="https://cdn.dusted.codes/images/general/dustin-gorski-1.jpg"`},
-			{"/about", `src="https://cdn.dusted.codes/images/general/dustin-gorski-2.jpg"`},
+			{"/", `src="https://cdn.dusted.codes/images/general/dustin-desk.webp"`},
+			{"/about", `src="https://cdn.dusted.codes/images/general/dustin-london.webp"`},
+			{"/hire", `src="https://cdn.dusted.codes/images/general/dustin-board.webp"`},
 			{"/markdown-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"`},
 			{"/html-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-21/photo.jpg"`},
 			{"/feed/rss", "https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"},

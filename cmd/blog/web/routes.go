@@ -104,7 +104,7 @@ func (h *Handler) index(
 	if h.notModified(w, r, maxAgeLong, yearPart(base)) {
 		return
 	}
-	h.renderView(w, r, http.StatusOK, "index", base.Empty())
+	h.renderView(w, r, http.StatusOK, "index", base.Blog(h.archive))
 }
 
 func (h *Handler) blog(
@@ -115,7 +115,7 @@ func (h *Handler) blog(
 	if h.notModified(w, r, maxAgeShort, yearPart(base)) {
 		return
 	}
-	h.renderView(w, r, http.StatusOK, "blog", base.WithTitle("Blog").WithDescription(descriptionBlog).Blog(h.archive))
+	h.renderView(w, r, http.StatusOK, "blog", base.WithTitle("Articles").WithDescription(descriptionBlog).Blog(h.archive))
 }
 
 func (h *Handler) tagged(
@@ -135,8 +135,8 @@ func (h *Handler) tagged(
 		return
 	}
 	viewModel := base.
-		WithTitle(fmt.Sprintf("Tagged with '%s'", tagName)).
-		WithDescription(fmt.Sprintf("Articles tagged with '%s' on %s, the blog of Dustin Moris Gorski.", tagName, model.SiteName)).
+		WithTitle(fmt.Sprintf("Articles tagged with '%s'", tagName)).
+		WithDescription(fmt.Sprintf("Articles tagged with '%s' on %s by Dustin Moris Gorski.", tagName, model.SiteName)).
 		Tagged(tagged)
 	h.renderView(w, r, http.StatusOK, "tagged", viewModel)
 }
