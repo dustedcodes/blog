@@ -20,18 +20,18 @@
 
 <h2>Solutions out in the wild</h2>
 <p>A quick Google search brought up some solutions to the problem. None of them without any drawback though.</p>
-<h3>#1 Shipping a modified copy of Font Awesome</h3>
+<h3>1. Shipping a modified copy of Font Awesome</h3>
 <p>By providing your own copy of Font Awesome you'd obviously be able to do what you like and easily solve the problem, however this approach has some major issues:</p>
 <ol>
     <li>I don't want to maintain a custom copy of Font Awesome</li>
     <li>The library is quite big and I really want to benefit from the public CDN</li>
 </ol>
-<h3>#2 Add the classes to the target element</h3>
+<h3>2. Add the classes to the target element</h3>
 <p>The next best suggestion was to attach the classes to the target tag instead of the &lt;i&gt; tag.<br />For example:</p>
 <pre><code>&lt;a class=&quot;fa fa-car&quot; href=&quot;#&quot;&gt;This is a link&lt;/a&gt;</code></pre>
 <p>Result:<br /><a class="fa fa-car" href="#">This is a link</a></p>
 <p>As you can see this works, but Font Awesome has become the font for the entire anchor tag now. The browser ends up rendering the text in the default font, which mostly comes from the serif family and is rarely what you want.</p>
-<h3>#3 Setting the unicode character in your custom CSS</h3>
+<h3>3. Setting the unicode character in your custom CSS</h3>
 <p>The most popular solution was to set the Unicode character for the content property of the ::before attribute:</p>
 <pre><code>a:before {
     font-family: FontAwesome;
