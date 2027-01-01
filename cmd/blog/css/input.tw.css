@@ -178,8 +178,10 @@ beat every layer, utilities included.
  @apply w-5 fill-ink-6;
 }
 
+/* The negative margin offsets the padding around each icon, so that the outer icons
+   line up with the text above. */
 .share-links {
-    @apply flex flex-wrap justify-center max-w-72 mx-auto sm:max-w-none sm:justify-between mt-4;
+    @apply grid grid-cols-[repeat(6,2.75rem)] sm:grid-cols-[repeat(11,2.75rem)] justify-between -mx-3 mt-1;
 }
 
 .share-links a {
@@ -191,11 +193,17 @@ beat every layer, utilities included.
 }
 
 .tags {
-    @apply flex flex-wrap items-center gap-3;
+    @apply flex flex-wrap items-center gap-2;
 }
 
 .tags a {
-    @apply px-3 py-1 rounded bg-ink-1 text-ink-6 text-sm font-medium tracking-wider no-underline hover:bg-roast hover:text-paper;
+    @apply px-2.5 rounded bg-ink-0 font-mono text-base leading-normal text-ink-6 no-underline hover:bg-ink-1 hover:text-roast;
+}
+
+/* The hash is decoration only, so it has empty alternative text for screen readers. */
+.tags a::before {
+    content: "#" / "";
+    @apply mr-0.5 text-roast;
 }
 
 .reading > header .tags {
