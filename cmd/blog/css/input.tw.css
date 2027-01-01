@@ -267,7 +267,7 @@ beat every layer, utilities included.
 }
 
 .project-logo {
-    @apply w-16 grayscale text-heading fill-heading;
+    @apply w-16 shrink-0;
 }
 
 .service {

@@ -24,7 +24,7 @@ Use the named colours in the [Tailwind theme](../cmd/blog/css/input.tw.css). The
 | Dark accent: small labels, inline code, hover and focus states, small indicators | `roast` | `#8a4b24` |
 | Light accent: link underlines, callout and quote edges, text selection | `crema` | `#d2a679` |
 
-Keep the interface predominantly monochrome. The two coffee accents mark small details, underlines and hover or focus states. Keep headings, body copy and the wordmark charcoal, and rules grey. `roast` has enough contrast for text on `paper`, `ink-0` and `ink-1`. `crema` doesn’t, so never use it for text or as the only sign of a state. Underline links within sentences with `crema` and switch both text and underline to `roast` on hover. Give standalone links that lead to another page or section, such as **All articles →**, the `.nav-link` style instead: medium-weight `ink-7` text without an underline, turning `roast` on hover. Article photography, diagrams and syntax highlighting can retain meaningful colour.
+Keep the interface predominantly monochrome. The two coffee accents mark small details, underlines and hover or focus states. Keep headings, body copy and the wordmark charcoal, and rules grey. `roast` has enough contrast for text on `paper`, `ink-0` and `ink-1`. `crema` doesn’t, so never use it for text or as the only sign of a state. Underline links within sentences with `crema` and switch both text and underline to `roast` on hover. Give standalone links that lead to another page or section, such as **All articles →**, the `.nav-link` style instead: medium-weight `ink-7` text without an underline, turning `roast` on hover. The Msgdrop, .NET Ketchup and Giraffe logos always keep their original colours. Use a charcoal GitHub mark for projects without a logo of their own. Article photography, diagrams and syntax highlighting can retain meaningful colour.
 
 ## Typography
 
@@ -49,10 +49,10 @@ The [shared page layout](../cmd/blog/dist/templates/pages/_page.html) centres co
 
 | Page | What to prioritise |
 | --- | --- |
-| Home | Lead with a short first-person introduction, an illustration and links to About and Hire. Show up to three recent articles from the archive, newest first, then **Featured products** with links to Msgdrop and .NET Ketchup on the Products page. Omit the recent section when there are no articles. |
+| Home | Lead with a short first-person introduction, an illustration and links to About and Hire. Show up to three recent articles from the archive, newest first, then **Featured products** with the logos of Msgdrop and .NET Ketchup and links to them on the Products page. Omit the recent section when there are no articles. |
 | About | Pair the introduction with a personal scene. Break the story into short sections with headings beside the prose on wider screens. |
 | Hire | Put contact details near the top. Keep services easy to scan with numbered, keyboard-operable `details` and `summary` rows and clear plus/minus indicators. |
-| Products and Open Source | Group each project’s monochrome logo, name, short description and link together. Put the longer explanation alongside them on wide screens. |
+| Products and Open Source | Group each project’s logo, name, short description and link together. Put the longer explanation alongside them on wide screens. |
 | Articles (`/blog`) | Reuse the homepage’s [dated article rows](../cmd/blog/dist/templates/components/post-list.html). Group articles by year, newest first, and link to each year from the top of the archive. |
 | Tags | Use the same page header and dated rows as the archive, newest first. Show the related tags below each title. |
 | Not found | Keep the shared header and footer. Pair a short message and links to Home and Articles with the line-drawn 404 illustration. |

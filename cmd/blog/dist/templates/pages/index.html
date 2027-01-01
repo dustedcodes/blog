@@ -28,10 +28,20 @@
     <section>
         <h2 class="section-title border-b border-ink-2 pb-4">Featured products</h2>
         <div class="grid sm:grid-cols-2 gap-6 mt-6">
-            <div><a class="nav-link" href="/products#msgdrop">Msgdrop →</a>
-                <p class="mt-2 text-base">An API for testing emails, webhooks and two-factor authentication.</p></div>
-            <div><a class="nav-link" href="/products#ketchup">.NET Ketchup →</a>
-                <p class="mt-2 text-base">Catch up on .NET articles, podcasts and videos over coffee.</p></div>
+            <div class="flex items-center gap-5">
+                <div class="project-logo" aria-hidden="true">{{ template "msgdrop" }}</div>
+                <div>
+                    <a class="nav-link" href="/products#msgdrop">Msgdrop →</a>
+                    <p class="mt-1 text-base">An API for testing emails, webhooks and two-factor authentication.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-5">
+                <div class="project-logo" aria-hidden="true">{{ template "dotnet-ketchup" }}</div>
+                <div>
+                    <a class="nav-link" href="/products#ketchup">.NET Ketchup →</a>
+                    <p class="mt-1 text-base">Catch up on .NET articles, podcasts and videos over coffee.</p>
+                </div>
+            </div>
         </div>
     </section>
 </main>

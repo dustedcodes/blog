@@ -161,7 +161,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			wantContentType:  "text/html; charset=utf-8",
 			wantCacheControl: "public, max-age=3600",
 			wantETag:         true,
-			wantSubstrings:   []string{"Recent articles", "Featured products", `href="/products#msgdrop"`, `href="/products#ketchup"`, "Testing Go Web Apps", "Earlier Go Notes", "<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
+			wantSubstrings:   []string{"Recent articles", "Featured products", `href="/products#msgdrop"`, `href="/products#ketchup"`, `fill="#e5aa06"`, `fill:#d1423c`, "Testing Go Web Apps", "Earlier Go Notes", "<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
 		},
 		{
 			name:             "blog archive",
