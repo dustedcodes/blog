@@ -4,8 +4,8 @@
     <li class="group/row">
         <a href="{{ .Permalink }}" class="group grid sm:grid-cols-[8rem_minmax(0,1fr)_auto] items-center gap-1 py-5 border-b border-ink-1 group-last/row:border-b-0">
             <time class="font-mono text-base text-ink-5" datetime="{{ .PublishDate.Format "2006-01-02" }}">{{ .PublishedOn }}</time>
-            <span class="font-heading font-bold text-heading wrap-anywhere group-hover:underline underline-offset-4">{{ .Title }}</span>
-            <span aria-hidden="true" class="hidden sm:block">→</span>
+            <span class="font-heading font-bold text-heading wrap-anywhere group-hover:text-roast">{{ .Title }}</span>
+            <span aria-hidden="true" class="hidden sm:block text-roast transition-transform motion-safe:group-hover:translate-x-1">→</span>
         </a>
     </li>
     {{ end }}

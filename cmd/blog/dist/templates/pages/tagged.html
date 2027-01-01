@@ -12,7 +12,7 @@
         <li class="grid sm:grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-1 py-5 border-b border-ink-1 last:border-b-0">
             <time class="font-mono text-base text-ink-5" datetime="{{ .PublishDate.Format "2006-01-02" }}">{{ .PublishedOn }}</time>
             <div>
-                <a href="{{ .Permalink }}" class="font-heading font-bold text-heading wrap-anywhere hover:underline underline-offset-4">{{ .Title }}</a>
+                <a href="{{ .Permalink }}" class="font-heading font-bold text-heading wrap-anywhere hover:text-roast">{{ .Title }}</a>
                 <div class="mt-3">{{ template "tags" .Tags }}</div>
             </div>
         </li>
