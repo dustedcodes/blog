@@ -101,7 +101,7 @@ beat every layer, utilities included.
 }
 
 .pre, .article pre {
-    @apply mt-5 mb-10 w-auto overflow-x-auto rounded;
+    @apply mt-5 mb-10 w-auto overflow-x-auto rounded-lg bg-ink-0;
 }
 
 .code, .article code {
@@ -114,7 +114,7 @@ beat every layer, utilities included.
 }
 
 .pre > .code, .article pre > code {
-    @apply block w-max min-w-full px-3 py-2 text-ink-0 text-lg leading-normal bg-ink-8 whitespace-pre;
+    @apply block w-max min-w-full px-5 py-4 text-inherit text-lg leading-normal bg-transparent whitespace-pre;
 }
 
 .ul, .article ul {
@@ -186,7 +186,7 @@ beat every layer, utilities included.
 /* The negative margin offsets the padding around each icon, so that the outer icons
    line up with the text above. */
 .share-links {
-    @apply grid grid-cols-[repeat(6,2.75rem)] sm:grid-cols-[repeat(11,2.75rem)] justify-between -mx-3 mt-1;
+    @apply grid grid-cols-[repeat(6,2.75rem)] sm:grid-cols-[repeat(11,2.75rem)] justify-between -mx-3 mt-3;
 }
 
 .share-links a {

@@ -42,38 +42,23 @@ var (
 	// ErrNilFS is returned when a nil fs.FS is passed to ReadPost or ReadPosts.
 	ErrNilFS = errors.New("blog post filesystem must not be nil")
 
+	// syntaxStyle matches the site's light theme: the background is ink-0, the text ink-7
+	// and keywords roast (see @theme in input.tw.css). The colours are inlined so that feed
+	// readers get them too, and all keep a contrast of at least 4.5:1 on the background.
 	syntaxStyle = chroma.MustNewStyle(
 		"custom",
 		chroma.StyleEntries{
-			chroma.Background:           "#cccccc bg:#1d1d1d",
-			chroma.Comment:              "#8f8f8f",
-			chroma.CommentSpecial:       "#8f8f8f",
-			chroma.Keyword:              "#d179a3",
-			chroma.KeywordDeclaration:   "#d179a3",
-			chroma.KeywordNamespace:     "#d179a3",
-			chroma.KeywordType:          "#d179a3",
-			chroma.Operator:             "#d179a3",
-			chroma.OperatorWord:         "#d179a3",
-			chroma.NameClass:            "#c2d975",
-			chroma.NameBuiltin:          "#b4ddff",
-			chroma.NameFunction:         "#ecc77d",
-			chroma.NameException:        "#c2d975",
-			chroma.NameVariable:         "#dedede",
-			chroma.LiteralString:        "#ffa08f",
-			chroma.LiteralNumber:        "#abfebc",
-			chroma.LiteralStringBoolean: "#abfebc",
-			chroma.GenericHeading:       "#dedede",
-			chroma.GenericSubheading:    "#dedede",
-			chroma.GenericDeleted:       "#dedede",
-			chroma.GenericInserted:      "#dedede",
-			chroma.GenericError:         "#dedede",
-			chroma.GenericEmph:          "#dedede",
-			chroma.GenericStrong:        "#dedede",
-			chroma.GenericPrompt:        "#dedede",
-			chroma.GenericOutput:        "#dedede",
-			chroma.GenericTraceback:     "#dedede",
-			chroma.GenericUnderline:     "#dedede",
-			chroma.Error:                "#dedede",
+			chroma.Background:           "#3f3e3c bg:#ebe9e6",
+			chroma.Comment:              "#63625f",
+			chroma.Keyword:              "#a04815",
+			chroma.Operator:             "#a04815",
+			chroma.NameClass:            "#52601c",
+			chroma.NameException:        "#52601c",
+			chroma.NameBuiltin:          "#2f5f7a",
+			chroma.NameFunction:         "#7a5200",
+			chroma.LiteralString:        "#8a3350",
+			chroma.LiteralNumber:        "#3a6650",
+			chroma.LiteralStringBoolean: "#3a6650",
 		})
 )
 
