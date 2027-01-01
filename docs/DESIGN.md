@@ -19,11 +19,12 @@ Use the named colours in the [Tailwind theme](../cmd/blog/css/input.tw.css). The
 | Article text, navigation and inline links | `ink-7` | `#3f3e3c` |
 | General body copy and labels | `ink-6` | `#575654` |
 | Secondary metadata | `ink-5` | `#71706d` |
-| Fine rules and dividers | `ink-1`, `ink-2` | `#e3e0db`, `#c5c3be` |
+| Header, footer and section rules | `ink-2` | `#c5c3be` |
+| Dividers between article rows | `ink-1` | `#e3e0db` |
 | Dark accent: small labels, inline code, hover and focus states, small indicators | `roast` | `#8a4b24` |
 | Light accent: link underlines, callout and quote edges, text selection | `crema` | `#d2a679` |
 
-Keep the interface predominantly monochrome. The two coffee accents mark small details and anything interactive. Keep headings, body copy, section rules and the wordmark charcoal. `roast` has enough contrast for text on `paper`, `ink-0` and `ink-1`. `crema` doesn’t, so never use it for text or as the only sign of a state. Underline links in prose with `crema` and switch both text and underline to `roast` on hover. Article photography, diagrams and syntax highlighting can retain meaningful colour.
+Keep the interface predominantly monochrome. The two coffee accents mark small details and anything interactive. Keep headings, body copy and the wordmark charcoal, and rules grey. `roast` has enough contrast for text on `paper`, `ink-0` and `ink-1`. `crema` doesn’t, so never use it for text or as the only sign of a state. Underline links in prose with `crema` and switch both text and underline to `roast` on hover. Article photography, diagrams and syntax highlighting can retain meaningful colour.
 
 ## Typography
 

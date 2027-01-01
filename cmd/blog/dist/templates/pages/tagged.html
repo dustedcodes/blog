@@ -7,7 +7,7 @@
         <h1 class="page-title wrap-anywhere">{{ .Base.Title }}</h1>
         <p><a class="a text-base" href="/blog">All articles →</a></p>
     </header>
-    <ul class="border-t border-ink-7">
+    <ul class="border-t border-ink-2">
         {{ range .BlogPosts }}
         <li class="grid sm:grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-1 py-5 border-b border-ink-1 last:border-b-0">
             <time class="font-mono text-base text-ink-5" datetime="{{ .PublishDate.Format "2006-01-02" }}">{{ .PublishedOn }}</time>
