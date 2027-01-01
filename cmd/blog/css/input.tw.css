@@ -13,7 +13,6 @@ Theme (replaces tailwind.config.js)
     /* Replace the default font families and colour palette entirely, as the v3 config did. */
     --font-*: initial;
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
     --font-mono: 'Inconsolata', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     --font-heading: var(--font-sans);
     --font-display: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -92,7 +91,7 @@ beat every layer, utilities included.
 }
 
 .pre > .code, .article pre > code {
-    @apply block px-3 py-2 text-ink-0 text-lg leading-normal bg-ink-8;
+    @apply block w-max min-w-full px-3 py-2 text-ink-0 text-lg leading-normal bg-ink-8 whitespace-pre;
 }
 
 .ul, .article ul {
@@ -135,6 +134,14 @@ beat every layer, utilities included.
     @apply mt-4 not-italic text-base text-ink-5;
 }
 
+.note, .article .tip {
+    @apply mt-5 px-5 py-4 text-base rounded bg-ink-0 text-ink-7;
+}
+
+.note > :first-child, .article .tip > :first-child {
+    @apply mt-0;
+}
+
 /* Customs */
 
 .icon svg {
@@ -153,12 +160,38 @@ beat every layer, utilities included.
     @apply size-5 fill-current;
 }
 
+.tags {
+    @apply flex flex-wrap items-center gap-3;
+}
+
+.tags a {
+    @apply px-3 py-1 rounded bg-ink-1 text-ink-6 text-sm font-medium tracking-wider no-underline hover:bg-ink-7 hover:text-paper;
+}
+
+.reading > header .tags {
+    @apply justify-center;
+}
+
+.page-header {
+    @apply max-w-[60ch] mb-10;
+}
+
+.page-header p {
+    @apply leading-relaxed;
+}
+
+.page-header .label {
+    @apply mt-0 leading-normal;
+}
+
 .intro {
     @apply grid md:grid-cols-2 items-center gap-6 md:gap-10 mb-12;
 }
 
 .intro img {
     @apply w-full aspect-4/3 max-w-sm md:max-w-full mx-auto mix-blend-multiply;
+    /* Lift the near-white edges to pure white so they vanish into the paper when multiplied. */
+    filter: brightness(1.02);
 }
 
 .label {
@@ -186,6 +219,10 @@ beat every layer, utilities included.
     @apply pt-6 pb-8 border-t border-ink-2;
 }
 
+.story > :last-child, .portfolio article:last-child {
+    @apply pb-0;
+}
+
 .story h2 {
     @apply my-0 max-md:pb-3;
 }
@@ -203,8 +240,16 @@ beat every layer, utilities included.
 }
 
 .story div > p:first-child, .portfolio article > div:first-of-type > p:first-child,
-.portfolio header img {
+.portfolio header img, .portfolio header + .note, .service > div > p:first-child {
     @apply mt-0;
+}
+
+.portfolio h3 {
+    @apply text-lg mt-5 mb-2;
+}
+
+.project-logo {
+    @apply w-16 grayscale text-heading fill-heading;
 }
 
 .service {
@@ -213,6 +258,18 @@ beat every layer, utilities included.
 
 .service summary {
     @apply flex items-center gap-4 sm:gap-8 cursor-pointer text-xl sm:text-2xl font-bold tracking-tight font-heading text-heading py-6;
+}
+
+.service summary .label {
+    @apply w-6 shrink-0;
+}
+
+.service > div {
+    @apply max-w-[65ch] pb-8 sm:ml-14;
+}
+
+.service ul {
+    @apply ml-5 mb-0;
 }
 
 .service summary::-webkit-details-marker {
@@ -240,7 +297,7 @@ beat every layer, utilities included.
     @apply flex justify-center gap-12;
 }
 
-#post-body {
+.reading-column {
     @apply min-w-0 w-full max-w-[65ch];
 }
 
@@ -260,7 +317,7 @@ beat every layer, utilities included.
     @apply text-2xl;
 }
 
-#post-body :is(table,iframe,video,code) {
+#post-body :is(table,iframe,video,:not(pre) > code) {
     @apply max-w-full;
 }
 
@@ -360,48 +417,6 @@ Fonts
   font-weight: 900;
   font-display: swap;
   src: url(https://cdn.dusted.codes/fonts/Ty08tKwOvknuiybtey9VtA.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/aKbnU1DWSvOtPEA9vpyDAw.woff) format('woff');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/Bzi1bPYQTyjn3bDlekdu4A.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/Bzi1bPYQTyjn3bDlekdu4A.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/Bzi1bPYQTyjn3bDlekdu4A.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/Bzi1bPYQTyjn3bDlekdu4A.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Nunito';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url(https://cdn.dusted.codes/fonts/Bzi1bPYQTyjn3bDlekdu4A.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Nunito Sans';

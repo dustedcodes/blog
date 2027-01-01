@@ -1,32 +1,32 @@
 {{ define "header" }}{{ end }}
 
 {{ define "main" }}
-<main class="article portfolio mb-12">
-    <header class="max-w-[60ch] mb-10">
+<main class="article portfolio">
+    <header class="page-header">
         <p class="label">Dusted Codes Limited</p>
         <h1>Products</h1>
         <p>I build and run software to solve problems I’ve run into myself, from testing emails to keeping up with the .NET community.</p>
     </header>
     <article id="msgdrop">
         <header>
-            <div class="w-16 grayscale fill-ink-8">
+            <div class="project-logo">
                 {{ template "msgdrop" }}
             </div>
             <div class="mt-4">
                 <h2 class="my-0">Msgdrop</h2>
-                <p class="my-2 text-base">Test Emails, Webhooks and 2FA</p>
+                <p class="my-2 text-base">Test emails, webhooks and 2FA</p>
                 <a class="flex flex-row items-center text-base" href="https://msgdrop.io" target="_blank"><span class="icon mr-2">{{ template "link" . }}</span>msgdrop.io</a>
             </div>
         </header>
-        <div role="note" class="px-5 py-4 text-base border-l-2 border-ink-5 bg-ink-0 text-ink-8">
-            <p class="my-0 text-left"><strong>Migration in progress:</strong> Msgdrop is currently being migrated and rebranded. Things may look a little different over the coming weeks, so watch this space for its new name and home.</p>
+        <div role="note" class="note">
+            <p><strong>Migration in progress:</strong> Msgdrop is currently being migrated and rebranded. Things may look a little different over the coming weeks, so watch this space for its new name and home.</p>
         </div>
         <div>
             <p>Msgdrop.io is a powerful RESTful API designed to streamline the <strong>testing of emails, webhooks and two-factor authentication</strong> in your automation workflows. It lets QA engineers create disposable email addresses, access their inboxes and verify every detail of an email, including spam scores and metrics, all from a single API. Msgdrop can also simulate OTP authenticators such as Google or Microsoft Authenticator from the same API and lets you generate 2FA codes on demand. This removes the need for unreliable or makeshift testing solutions and keeps your automated tests robust, accurate and reproducible.</p>
         </div>
-        <aside class="flex flex-row items-center text-base">
+        <aside>
             <div>
-                <h5>Additional resources:</h5>
+                <h3>Additional resources</h3>
                 <p class="my-0">
                     <a href="https://msgdrop.io/faq" target="_blank">FAQ</a>,
                     <a href="https://docs.msgdrop.io" target="_blank">Documentation</a>
@@ -37,7 +37,7 @@
 
     <article id="ketchup">
         <header>
-            <div class="w-16 grayscale fill-ink-8">
+            <div class="project-logo">
                 {{ template "dotnet-ketchup" }}
             </div>
             <div class="mt-4">
@@ -47,12 +47,12 @@
             </div>
         </header>
         <div>
-            <p>.NET Ketchup is an automated news aggregator for everything .NET. Unlike most aggregators, it doesn't stop at articles: it pulls in trending content from across the community, including podcasts, YouTube videos, social media posts, GitHub repositories, Reddit threads and much more, so you can keep up with the .NET world in one place.</p>
+            <p>.NET Ketchup is an automated news aggregator for everything .NET. Unlike most aggregators, it doesn’t stop at articles: it pulls in trending content from across the community, including podcasts, YouTube videos, social media posts, GitHub repositories, Reddit threads and much more, so you can keep up with the .NET world in one place.</p>
             <p class="mt-5">Find out more on <a href="https://dotnetketchup.com/about" target="_blank">how .NET Ketchup works</a>.</p>
         </div>
         <aside>
             <div>
-                <h5><span class="text-center xs:text-left">Browse by topic:</span></h5>
+                <h3>Browse by topic</h3>
                 <p class="my-0">
                     <a href="https://dotnetketchup.com/?hide=fsharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">C# news</a>,
                     <a href="https://dotnetketchup.com/?hide=csharp,vbnet,aspnet,blazor,apps,tools,platform,random" target="_blank">F# news</a>,
@@ -63,6 +63,5 @@
             </div>
         </aside>
     </article>
-
 </main>
 {{ end }}

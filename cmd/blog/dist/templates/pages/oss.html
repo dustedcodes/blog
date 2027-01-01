@@ -1,8 +1,8 @@
 {{ define "header" }}{{ end }}
 
 {{ define "main" }}
-<main class="article portfolio mb-12">
-    <header class="max-w-[60ch] mb-10">
+<main class="article portfolio">
+    <header class="page-header">
         <p class="label">Contributing since 2013</p>
         <h1>Open source</h1>
         <p>I maintain an F# web framework and tools written in Go. You’ll find my work across three GitHub accounts.</p>
@@ -14,7 +14,7 @@
     </header>
     <article id="giraffe">
         <header>
-            <img class="w-16 grayscale fill-ink-8" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
+            <img class="project-logo" src="https://giraffe.wiki/giraffe.png" alt="Giraffe logo">
             <div class="mt-4">
                 <h2 class="my-0">Giraffe</h2>
                 <p class="my-2 text-base">A functional ASP.NET Core web framework</p>
@@ -29,7 +29,7 @@
 
     <article>
         <header>
-            <div class="w-16 grayscale fill-ink-8">
+            <div class="project-logo">
                 {{ template "github" . }}
             </div>
             <div class="mt-4">
@@ -40,9 +40,8 @@
         </header>
         <div>
             <p>Self Destruct Notes is a small Go web service for sharing secrets securely inside an organisation. Instead of pasting credentials or personal data straight into a team chat, you create a one-time note that is permanently deleted as soon as it has been read, so sensitive information never lingers in your chat history. It is designed to be self-hosted within your own infrastructure.</p>
-            <p>Read more about how it works in <a href="/building-a-secure-note-sharing-service-in-go">&quot;Building a secure note sharing service in Go&quot;</a>.</p>
+            <p>Read more about how it works in <a href="/building-a-secure-note-sharing-service-in-go">“Building a secure note sharing service in Go”</a>.</p>
         </div>
     </article>
-
 </main>
 {{ end }}

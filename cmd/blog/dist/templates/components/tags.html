@@ -1,9 +1,9 @@
 {{ define "tags" }}
     {{ if . }}
-    <p class="my-0 flex flex-row flex-wrap justify-center items-center gap-3 font-medium text-base">
-        {{ range $i, $t := . }}
-        <a class="px-3 py-1 rounded bg-ink-1 text-ink-6 text-sm font-medium tracking-wider no-underline hover:bg-ink-7 hover:text-paper" href="{{ $t.URL }}">{{ $t.Value }}</a>
+    <p class="tags">
+        {{ range . }}
+        <a href="{{ .URL }}">{{ .Value }}</a>
         {{ end }}
     </p>
     {{ end }}
-{{ end}}
+{{ end }}

@@ -51,17 +51,25 @@ The [shared page layout](../cmd/blog/dist/templates/pages/_page.html) centres co
 | Hire | Put contact details near the top. Keep services easy to scan with numbered, keyboard-operable `details` and `summary` rows and clear plus/minus indicators. |
 | Products and Open Source | Group each project’s monochrome logo, name, short description and link together. Put the longer explanation alongside them on wide screens. |
 | Articles (`/blog`) | Reuse the homepage’s [dated article rows](../cmd/blog/dist/templates/components/post-list.html). Group articles by year, newest first, and link to each year from the top of the archive. |
-| Tags | Keep the newest articles first and show the related tags for each entry. |
+| Tags | Use the same page header and dated rows as the archive, newest first. Show the related tags below each title. |
+| Not found | Keep the shared header and footer. Pair a short message and links to Home and Articles with the line-drawn 404 illustration. |
 
 ### Article reading
 
 - Centre the uppercase monospace publication date above the title. Give the title a line height of `1.3` so long lines have room to wrap.
 - Centre the linked tags below the title. Use a background change on hover and keep tags free of underlines. Left-align the body and leave the right edge ragged.
-- End with a sharing section at reading width. Pair the heading with a back-to-top link and place the monochrome sharing icons below a fine rule.
+- End with a sharing section in the same column as the body. Pair the heading with a back-to-top link and place the monochrome sharing icons below a fine rule.
 - Limit the reading column to `65ch`. This is a width relative to the font’s zero glyph, not a fixed character count. Use `1.125rem` body text and a line height of `1.75` for paragraphs and list items.
-- Use descriptive `##` headings for major sections and `###` for subsections. The [article template](../cmd/blog/dist/templates/pages/article.html) builds **On this page** from second-level headings with IDs. Keep those IDs stable so existing links continue to work.
+- Use descriptive `##` headings for major sections and `###` for subsections. The [article template](../cmd/blog/dist/templates/pages/article.html) builds **On this page** from second-level headings with IDs, leaving out an article’s own “Table of contents” heading. Keep those IDs stable so existing links continue to work.
 - Show the sticky right-hand contents list at `lg` (1024px) and above when at least two headings qualify. Keep the article readable without JavaScript and on smaller screens.
 - Keep media within the column. Allow wide tables and code samples to scroll locally so the page itself stays within the viewport.
+
+### Shared components
+
+- Start pages without an illustration with `.page-header`: a short `.label`, a `.page-title` and an optional introduction.
+- Use `.note` for callouts on pages. Articles get the same style from `<div class="tip">`.
+- Use `.project-logo` for project marks and `.tags` for tag lists.
+- Let the shared layout set the gap above the footer. Don't add a bottom margin to the last section of a page.
 
 ## Illustration and voice
 

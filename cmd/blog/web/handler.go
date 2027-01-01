@@ -91,6 +91,7 @@ func NewHandler(
 			"components/tags.html",
 		}),
 		"404": slices.Concat(masterFiles, []string{
+			"pages/_page.html",
 			"svgs/illustrations/404.svg",
 			"pages/404.html",
 		}),

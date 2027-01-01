@@ -1,21 +1,22 @@
-{{ define "header" }}
-{{ end }}
+{{ define "header" }}{{ end }}
 
 {{ define "main" }}
-
-<div class="text-center mb-10">
-    <h1 class="h2 text-center mt-0 mb-10">{{ .Base.Title }}</h1>
-    <ul class="m-0 p-0 grid grid-cols-1 gap-10">
-        {{ range $i, $post := .BlogPosts }}
-            <li class="m-0 p-0">
-                <a href="{{ $post.Permalink }}" class="block text-2xl font-heading text-heading font-bold my-2 hover:text-accent">{{ $post.Title }}</a>
-                <p class="italic text-ink-5 text-base my-2">{{ $post.PublishedOn }}</p>
-                <div class="my-2">
-                    {{ template "tags" .Tags }}
-                </div>
-            </li>
+<main>
+    <header class="page-header">
+        <p class="label">Browse by tag</p>
+        <h1 class="page-title wrap-anywhere">{{ .Base.Title }}</h1>
+        <p><a class="a text-base" href="/blog">All articles →</a></p>
+    </header>
+    <ul class="border-t border-ink-7">
+        {{ range .BlogPosts }}
+        <li class="grid sm:grid-cols-[8rem_minmax(0,1fr)] items-baseline gap-1 py-5 border-b border-ink-1 last:border-b-0">
+            <time class="font-mono text-base text-ink-5" datetime="{{ .PublishDate.Format "2006-01-02" }}">{{ .PublishedOn }}</time>
+            <div>
+                <a href="{{ .Permalink }}" class="font-heading font-bold text-heading wrap-anywhere hover:underline underline-offset-4">{{ .Title }}</a>
+                <div class="mt-3">{{ template "tags" .Tags }}</div>
+            </div>
+        </li>
         {{ end }}
     </ul>
-</div>
-
+</main>
 {{ end }}

@@ -159,7 +159,7 @@ func TestStaticAndUtilityEndpoints(t *testing.T) {
 			name:             "index",
 			path:             "/",
 			wantContentType:  "text/html; charset=utf-8",
-			wantCacheControl: "public, max-age=86400",
+			wantCacheControl: "public, max-age=3600",
 			wantETag:         true,
 			wantSubstrings:   []string{"Recent articles", "Featured products", `href="/products#msgdrop"`, `href="/products#ketchup"`, "Testing Go Web Apps", "Earlier Go Notes", "<title>Dusted Codes</title>", `<link rel="canonical" href="https://dusted.codes/">`, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`, `<meta property="og:type" content="website" />`, `href="/abc123.css"`, "https://dusted.codes/feed/rss", "https://dusted.codes/feed/atom"},
 		},
@@ -505,6 +505,11 @@ func TestDynamicTagEndpoints(t *testing.T) {
 		if !strings.Contains(body, `<meta name="description" content="Articles tagged with &#39;go&#39; on Dusted Codes`) {
 			t.Error("expected tag-specific description")
 		}
+		for _, want := range []string{"<main>", `<h1 class="page-title`, `datetime="2025-03-15">15 Mar 2025</time>`, `<p class="tags">`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("tag page missing %q", want)
+			}
+		}
 		if !strings.Contains(body, `<link rel="canonical" href="https://dusted.codes/tagged/go">`) {
 			t.Error("expected canonical URL for tag page")
 		}
@@ -554,6 +559,11 @@ func TestDynamicTagEndpoints(t *testing.T) {
 			body := rec.Body.String()
 			if !strings.Contains(body, "Page not found") {
 				t.Errorf("GET %s expected custom 404 HTML page", path)
+			}
+			for _, want := range []string{`<nav aria-label="Main">`, "<main>", "<footer"} {
+				if !strings.Contains(body, want) {
+					t.Errorf("GET %s 404 page missing shared layout element %q", path, want)
+				}
 			}
 			for _, title := range []string{"Testing Go Web Apps", "Raw HTML Article", "Earlier Go Notes"} {
 				if strings.Contains(body, title) {

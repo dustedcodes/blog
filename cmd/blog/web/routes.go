@@ -101,7 +101,8 @@ func (h *Handler) index(
 	r *http.Request,
 ) {
 	base := h.newBaseModel(r)
-	if h.notModified(w, r, maxAgeLong, yearPart(base)) {
+	// The homepage lists recent articles, so it must not outlive the archive in caches.
+	if h.notModified(w, r, maxAgeShort, yearPart(base)) {
 		return
 	}
 	h.renderView(w, r, http.StatusOK, "index", base.Blog(h.archive))

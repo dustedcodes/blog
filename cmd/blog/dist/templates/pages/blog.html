@@ -2,10 +2,10 @@
 
 {{ define "main" }}
 <main>
-    <header class="max-w-[60ch] mb-8">
+    <header class="page-header">
         <p class="label">Writing archive</p>
         <h1 class="page-title">{{ .Base.Title }}</h1>
-        <p class="leading-relaxed">I write about the software I build, from Go and .NET to security and the ups and downs of maintaining open source projects. Occasionally I wander off topic.</p>
+        <p>I write about the software I build, from Go and .NET to security and the ups and downs of maintaining open source projects. Occasionally I wander off topic.</p>
     </header>
 
     {{ if gt (len .SortedYears) 1 }}
@@ -17,7 +17,7 @@
     {{ end }}
 
     {{ range $i, $year := .SortedYears }}
-    <section class="mb-12 scroll-mt-6" id="year-{{ $year }}">
+    <section class="mb-14 last:mb-0 scroll-mt-6" id="year-{{ $year }}">
         <div class="flex items-baseline justify-between pb-4 border-b border-ink-7">
             <h2 class="section-title">{{ $year }}</h2>
             {{ if $i }}
@@ -29,7 +29,7 @@
         {{ template "post-list" (index $.Catalog $year) }}
     </section>
     {{ else }}
-    <p class="mb-12">No articles yet.</p>
+    <p>No articles yet.</p>
     {{ end }}
 </main>
 {{ end }}
