@@ -241,7 +241,7 @@ beat every layer, utilities included.
     @apply font-mono text-sm font-medium uppercase tracking-widest text-roast;
 }
 
-.page-title, .intro h1, .portfolio h1, .reading h1 {
+.page-title, .intro h1, .reading h1 {
     @apply font-extrabold tracking-tight font-heading text-heading text-balance leading-[1.1] my-5 text-left;
     font-size: clamp(2.25rem, 5vw, 3.5rem);
 }

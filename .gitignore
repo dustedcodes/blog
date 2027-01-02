@@ -35,6 +35,10 @@ node_modules
 # Environment variables
 .env
 
+# Private portrait references, excluded from the public CDN mirror
+/cdn/images/general/dustin-[1-9].jpeg
+/cdn/images/general/dustin-1[0-2].jpeg
+
 # AI
 GEMINI.md
 .claude/settings.local.json

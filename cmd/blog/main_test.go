@@ -249,9 +249,12 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/images/dustin-desk.webp"`},
-		{"/about", `src="/images/dustin-london.webp"`},
-		{"/hire", `src="/images/dustin-board.webp"`},
+		{"/", `src="/images/dustin-desk-sketch-v2.webp"`},
+		{"/blog", `src="/images/cafe-notebook-sketch.webp"`},
+		{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
+		{"/hire", `src="/images/dustin-board-sketch.webp"`},
+		{"/products", `src="/images/dustin-products-sketch.webp"`},
+		{"/open-source", `src="/images/giraffe-octocat-sketch.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec := httptest.NewRecorder()
@@ -685,7 +688,7 @@ func TestPageAssetsAreSelfHosted(t *testing.T) {
 	}
 
 	imgSrc := regexp.MustCompile(`<img[^>]* src="([^"]+)"`)
-	for _, page := range []string{"/", "/about", "/hire", "/open-source"} {
+	for _, page := range []string{"/", "/blog", "/about", "/hire", "/products", "/open-source"} {
 		images := imgSrc.FindAllStringSubmatch(get(page).Body.String(), -1)
 		if len(images) == 0 {
 			t.Errorf("GET %s rendered no images", page)
@@ -804,8 +807,8 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/images/dustin-desk.webp"`},
-		{"/about", `src="/images/dustin-london.webp"`},
+		{"/", `src="/images/dustin-desk-sketch-v2.webp"`},
+		{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="/cdn/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec = httptest.NewRecorder()

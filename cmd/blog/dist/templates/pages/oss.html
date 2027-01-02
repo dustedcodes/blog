@@ -1,18 +1,21 @@
 {{ define "header" }}{{ end }}
 
 {{ define "main" }}
-<main class="article portfolio">
-    <header class="page-header">
-        <p class="label">Contributing since 2013</p>
-        <h1>Open source</h1>
-        <p>I created Giraffe, an F# web framework, and still help oversee the project. These days I devote most of my open source time to libraries that complement my commercial products. You’ll find my work across three GitHub accounts.</p>
-        <p class="flex gap-5 flex-wrap text-base">
-            <a class="nav-link" href="https://github.com/dustinmoris" target="_blank">Personal GitHub ↗</a>
-            <a class="nav-link" href="https://github.com/giraffe-fsharp" target="_blank">Giraffe ↗</a>
-            <a class="nav-link" href="https://github.com/dustedcodes" target="_blank">Dusted Codes ↗</a>
-        </p>
+<main class="portfolio">
+    <header class="intro">
+        <div>
+            <p class="label">Contributing since 2013</p>
+            <h1>Open source</h1>
+            <p>I created Giraffe, an F# web framework, and still help oversee the project. These days I devote most of my open source time to libraries that complement my commercial products. You’ll find my work across three GitHub accounts.</p>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-base">
+                <a class="nav-link" href="https://github.com/dustinmoris" target="_blank">Personal GitHub ↗</a>
+                <a class="nav-link" href="https://github.com/giraffe-fsharp" target="_blank">Giraffe ↗</a>
+                <a class="nav-link" href="https://github.com/dustedcodes" target="_blank">Dusted Codes ↗</a>
+            </div>
+        </div>
+        <img src="/images/giraffe-octocat-sketch.webp" alt="A giraffe and an Octocat looking at a laptop together">
     </header>
-    <article id="giraffe">
+    <article id="giraffe" class="article">
         <header>
             <div class="project-name">
                 <img class="project-logo" src="/images/giraffe.png" alt="Giraffe logo">
@@ -27,7 +30,7 @@
         </div>
     </article>
 
-    <article>
+    <article class="article">
         <header>
             <div class="project-name">
                 <div class="project-logo text-heading">
