@@ -3,6 +3,21 @@
 All notable changes to this project are automatically documented in this file from Conventional Commits.
 
 - - -
+## [v5.5.0](https://github.com/dustedcodes/blog/compare/accd631a4a9444dffd445239d57adc84ad3f9001..v5.5.0) - 2027-01-02
+#### Features
+- (**site**) self-host fonts and page images and lift the accent colours - ([2a7024b](https://github.com/dustedcodes/blog/commit/2a7024b919b336031e04c0e2c6e0ec8bfc479860)) - Dustin Moris Gorski
+- (**site**) show product logos on the homepage in original colours - ([e250807](https://github.com/dustedcodes/blog/commit/e250807a4e147830d1ad2b03a3c87a3a4cb02cff)) - Dustin Moris Gorski
+- (**site**) add a two-tone coffee accent - ([0418094](https://github.com/dustedcodes/blog/commit/04180946786f9763cb27a3ee6da96bd711ddb8ca)) - Dustin Moris Gorski
+- (**site**) finish the redesign across tag, 404 and article pages - ([d83abe0](https://github.com/dustedcodes/blog/commit/d83abe041289e9b6a014b77b122fb3a315675370)) - Dustin Moris Gorski
+- (**site**) redesign the homepage, article archive and reading experience - ([77eec36](https://github.com/dustedcodes/blog/commit/77eec3664cfdd7f6afa9d94b35566563eba28632)) - Dustin Moris Gorski
+#### Bug Fixes
+- (**blog**) restore the original banner for the universities article - ([12d367d](https://github.com/dustedcodes/blog/commit/12d367da8e47bbf87840cb10a492dcc54fe89a0b)) - Dustin Moris Gorski
+- (**blog**) number the headings in the Font Awesome post consistently - ([b8f1486](https://github.com/dustedcodes/blog/commit/b8f1486f8a0ccf17b8c0e313549f64346349d317)) - Dustin Moris Gorski, Claude Opus 5.6
+- (**blog**) show the table of contents on every article - ([86508a2](https://github.com/dustedcodes/blog/commit/86508a22a59c55473e92bad89f92bd8ba06f3eaf)) - Dustin Moris Gorski, Claude Opus 5.6
+- (**site**) refresh the artwork and keep portraits out of article previews - ([8287e19](https://github.com/dustedcodes/blog/commit/8287e19e00e651d0f537035947220cb8327620d9)) - Dustin Moris Gorski
+
+- - -
+
 ## [v5.4.0](https://github.com/dustedcodes/blog/compare/90ef7a2e2d6e06f6704400e73e1201b86792e652..v5.4.0) - 2026-12-31
 #### Features
 - add blog post "Universities are already dead. You just haven't noticed yet." - ([e40ba7c](https://github.com/dustedcodes/blog/commit/e40ba7ccfec783644b7b5fbaa61ab37f82b8f764)) - Dustin Moris Gorski
