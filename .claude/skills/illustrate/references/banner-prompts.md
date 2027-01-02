@@ -23,7 +23,7 @@ Keep the original drawing outside the cleared sky. At 1280 × 640, place the web
 
 ## Universities are already dead
 
-Use only the [café notebook](../../../../cmd/blog/dist/assets/images/cafe-notebook-sketch.webp) as a style reference. The [previous banner](../../../../cdn/images/blog-posts/2026-12-31/banner.jpg) used a closed university as its metaphor. The [new scene](../../../../cdn/images/blog-posts/2026-12-31/diploma-plane.jpg) centres on the credential itself.
+The [published banner](../../../../cdn/images/blog-posts/2026-12-31/banner.jpg) shows a closed university. The following prompt produced an unused alternative with the [café notebook](../../../../cmd/blog/dist/assets/images/cafe-notebook-sketch.webp) as its only style reference.
 
 Draw a new wide 16:9 editorial illustration for an essay about AI, education, and the declining value of a university degree. Image 1 is a technique reference ONLY. Borrow its beautiful monochrome pen and silver graphite finish, delicate crosshatching and fading edges. Invent a fresh scene. No humans anywhere, no portraits, no human silhouettes or reflections, no café or London.
 
