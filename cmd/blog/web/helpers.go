@@ -24,10 +24,10 @@ const (
 	maxAgeShort            = time.Hour
 	maxAgeMedium           = 4 * time.Hour
 	maxAgeLong             = 24 * time.Hour
-	defaultOGImagePath     = "/images/general/dusted-codes-london-v3-1280x640.jpg"
+	defaultOGImagePath     = "/images/general/dusted-codes-thames-1280x640.jpg"
 	defaultOGImageWidth    = 1280
 	defaultOGImageHeight   = 640
-	defaultOGImageSize     = 292093
+	defaultOGImageSize     = 307256
 	defaultOGImageMimeType = "image/jpeg"
 )
 

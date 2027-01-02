@@ -249,14 +249,14 @@ func TestLiveContentCorpusRegression(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/images/dustin-desk-sketch-v4.webp"`},
-		{"/", `content="https://cdn.dusted.codes/images/general/dusted-codes-london-v3-1280x640.jpg"`},
+		{"/", `src="/images/dustin-at-desk.webp"`},
+		{"/", `content="https://cdn.dusted.codes/images/general/dusted-codes-thames-1280x640.jpg"`},
 		{"/hello-world", `content="https://dusted.codes/images/cafe-notebook-sketch.webp"`},
 		{"/universities-are-already-dead", `content="https://cdn.dusted.codes/images/blog-posts/2026-12-31/banner.jpg"`},
 		{"/blog", `src="/images/cafe-notebook-sketch.webp"`},
-		{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
-		{"/hire", `src="/images/dustin-board-sketch.webp"`},
-		{"/products", `src="/images/dustin-products-sketch.webp"`},
+		{"/about", `src="/images/dustin-london.webp"`},
+		{"/hire", `src="/images/dustin-drawing-flowchart.webp"`},
+		{"/products", `src="/images/dustin-opening-parcel.webp"`},
 		{"/open-source", `src="/images/giraffe-octocat-sketch.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
@@ -810,10 +810,10 @@ func TestDevModeMiddlewareStack(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", `src="/images/dustin-desk-sketch-v4.webp"`},
+		{"/", `src="/images/dustin-at-desk.webp"`},
 		{"/hello-world", `content="http://localhost:3000/images/cafe-notebook-sketch.webp"`},
 		{"/universities-are-already-dead", `src="/cdn/images/blog-posts/2026-12-31/banner.jpg"`},
-		{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
+		{"/about", `src="/images/dustin-london.webp"`},
 		{"/we-planned-an-air-to-water-heat-pump-then-chose-air-to-air-instead", `src="/cdn/images/blog-posts/2026-12-22/banner.jpg"`},
 	} {
 		rec = httptest.NewRecorder()

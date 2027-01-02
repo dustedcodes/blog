@@ -4,7 +4,7 @@ Paths are relative to the repository root. Read the destination section and the 
 
 ## Blog banner
 
-Use the image linked at the top of `README.md` as the layout and branding reference. Use the [Home sketch](../../../../cmd/blog/dist/assets/images/dustin-desk-sketch-v4.webp) for Dustin's face, tousled hair, stubble and linework. The classic scene shows him programming with coffee beside the Thames, with a pale London skyline behind him.
+Attach the [restored London portrait](../../../../cmd/blog/dist/assets/images/dustin-london.webp) first for Dustin’s likeness and graphite technique. Use the banner linked at the top of `README.md` for its composition. Keep the riverside café, laptop and coffee, with the London skyline in paler pencil. Generate the scene with blank sky in the upper left, then add the branding separately.
 
 Keep the full **1280 × 640** frame. Leave the upper left clear for the [site branding](../../../../cmd/blog/dist/templates/components/branding.html). Render the site's SVG to the left of uppercase **Dusted Codes** in Nunito Sans 900. Place “PROGRAMMING, COFFEE AND INDIE HACKING” beneath the whole row. Use the [homepage](../../../../cmd/blog/dist/templates/pages/index.html) label with its [CSS](../../../../cmd/blog/css/input.tw.css) for Inconsolata 500 and 0.1em tracking. Set the banner tagline in light grey (`ink-4`, `#8c8a87`). Load the bundled fonts before capturing the lettering. Check legibility at social card size.
 

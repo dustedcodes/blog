@@ -1430,8 +1430,8 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			{
 				path: "/",
 				wantContains: []string{
-					`src="/images/dustin-desk-sketch-v4.webp"`,
-					`content="/cdn/images/general/dusted-codes-london-v3-1280x640.jpg"`,
+					`src="/images/dustin-at-desk.webp"`,
+					`content="/cdn/images/general/dusted-codes-thames-1280x640.jpg"`,
 					`<meta property="og:image:width" content="1280" />`,
 					`<meta property="og:image:height" content="640" />`,
 				},
@@ -1440,8 +1440,8 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			{
 				path: "/about",
 				wantContains: []string{
-					`src="/images/dustin-london-sketch-v2.webp"`,
-					`content="/cdn/images/general/dusted-codes-london-v3-1280x640.jpg"`,
+					`src="/images/dustin-london.webp"`,
+					`content="/cdn/images/general/dusted-codes-thames-1280x640.jpg"`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
 			},
@@ -1537,11 +1537,11 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			path string
 			want string
 		}{
-			{"/", `src="/images/dustin-desk-sketch-v4.webp"`},
+			{"/", `src="/images/dustin-at-desk.webp"`},
 			{"/blog", `src="/images/cafe-notebook-sketch.webp"`},
-			{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
-			{"/hire", `src="/images/dustin-board-sketch.webp"`},
-			{"/products", `src="/images/dustin-products-sketch.webp"`},
+			{"/about", `src="/images/dustin-london.webp"`},
+			{"/hire", `src="/images/dustin-drawing-flowchart.webp"`},
+			{"/products", `src="/images/dustin-opening-parcel.webp"`},
 			{"/open-source", `src="/images/giraffe-octocat-sketch.webp"`},
 			{"/markdown-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-22/banner.png"`},
 			{"/html-with-cdn", `src="https://cdn.dusted.codes/images/blog-posts/2026-12-21/photo.jpg"`},

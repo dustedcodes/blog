@@ -6,7 +6,7 @@ For new work, start with the [matching sketch prompt](page-sketches.md#generatin
 
 The original portrait inputs were numbered `dustin-1.jpeg` through `dustin-12.jpeg`. Photo 12 supplied Dustin’s smile. Photos 10 and 9 guided his hair and proportions. The other nine illustrations supplied secondary angles and hair shapes. They were combined into one 3 × 3 reference sheet with rows (1, 2, 3), (4, 5, 6) and (7, 8, 11), so the photos, sheet and scene fit in five attachments. When sources disagree, use the photographs for likeness. Exclude everyone else and all incidental surroundings.
 
-The earlier [desk](../../../../cmd/blog/dist/assets/images/dustin-desk.webp), [whiteboard](../../../../cmd/blog/dist/assets/images/dustin-board.webp) and [London](../../../../cmd/blog/dist/assets/images/dustin-london.webp) drawings illustrate the original compositions. Use the desk drawing to see where the gentler pencil shading came from. Use the [six current sketches](page-sketches.md#choosing-a-reference) for the current likeness and style.
+The original desk and whiteboard studies are archived in Git history. The [restored London portrait](../../../../cmd/blog/dist/assets/images/dustin-london.webp) is the primary reference for facial likeness and pencil work. See the [current portrait prompts](portrait-prompts.md).
 
 The private files mentioned here are historical sources. They are no longer in the repository. Use the finished illustrations for new work.
 

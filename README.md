@@ -1,4 +1,4 @@
-![Dusted Codes: programming, coffee and indie hacking](cdn/images/general/dusted-codes-london-v3-1280x640.jpg)
+![Dusted Codes: programming, coffee and indie hacking](cdn/images/general/dusted-codes-thames-1280x640.jpg)
 
 # Dusted Codes Blog
 

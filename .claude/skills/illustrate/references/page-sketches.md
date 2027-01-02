@@ -4,14 +4,14 @@
 
 Start with one recognisable activity or object. The tone is quiet and personal. Let the subject explain the page. The café notebook suggests writing, while the giraffe has a specific connection to the Giraffe project. A gopher at a typewriter felt too playful for the writing archive.
 
-Attach the actual images from [the site assets](../../../../cmd/blog/dist/assets/images/) to the image generator. For a new portrait, use **Hire** and **About** together and specify the grooming. For a still life, start with **Articles**. For a small edit, start with the exact image being changed. The finished WebPs are sufficient for new work.
+For a new portrait, attach the [restored London portrait](../../../../cmd/blog/dist/assets/images/dustin-london.webp) first for Dustin’s likeness and drawing style. Use the relevant page image below for pose and composition. See the [current portrait prompts](portrait-prompts.md). For a still life, start with **Articles**. For a small edit, start with the exact image being changed.
 
 | Page and reference | What to carry forward |
 | --- | --- |
-| [Home](../../../../cmd/blog/dist/assets/images/dustin-desk-sketch-v4.webp) | Tousled waves with bright highlights and fuller, short stubble across the cheeks and jaw. Laptop, plant, cappuccino, pen and notebook. |
-| [About](../../../../cmd/blog/dist/assets/images/dustin-london-sketch-v2.webp) | Clean-shaven, looking left, backpack and takeaway cup. Use the pale London skyline to judge background contrast. |
-| [Hire](../../../../cmd/blog/dist/assets/images/dustin-board-sketch.webp) | Short goatee and light moustache. Rolled sleeves, marker and a whiteboard with clear arrows and empty boxes. |
-| [Products](../../../../cmd/blog/dist/assets/images/dustin-products-sketch.webp) | Same character as Hire, opening a parcel. The winged envelope and newspaper stand for Msgdrop and .NET Ketchup. |
+| [Home](../../../../cmd/blog/dist/assets/images/dustin-at-desk.webp) | Natural side-swept hair and short stubble. Laptop, plant, cappuccino, pen and notebook. |
+| [About](../../../../cmd/blog/dist/assets/images/dustin-london.webp) | Primary reference for Dustin’s likeness and graphite shading. Backpack and takeaway cup beside a London café. |
+| [Hire](../../../../cmd/blog/dist/assets/images/dustin-drawing-flowchart.webp) | Three-quarter view, trimmed moustache and short goatee. Rolled sleeves, marker and a whiteboard with clear arrows and empty boxes. |
+| [Products](../../../../cmd/blog/dist/assets/images/dustin-opening-parcel.webp) | Dustin opening a parcel, with the same moustache and goatee as Hire. The winged envelope and newspaper stand for Msgdrop and .NET Ketchup. |
 | [Open Source](../../../../cmd/blog/dist/assets/images/giraffe-octocat-sketch.webp) | Giraffe and Octocat-inspired mascot sharing a MacBook. Keep both silhouettes distinct and the Apple mark small. No people. |
 | [Articles](../../../../cmd/blog/dist/assets/images/cafe-notebook-sketch.webp) | Unoccupied café table, coffee, open notebook and fountain pen. Handwritten marks and a small flowchart suggest a draft. No people or mascots. |
 
@@ -40,13 +40,11 @@ watermarks, signature or extra logos.
 **For a portrait**, add the following to the scene brief.
 
 ```text
-Keep Dustin's youthful, slightly elongated oval face, strong dark eyebrows,
-expressive almond-shaped eyes, straight nose, small black plug earring and
-subtle asymmetric closed smile. Draw the dark swept-up hair in a few flowing
-locks with white highlights, shorter at the sides. Facial hair: [choose one
-reference]. Keep cheeks, forehead and under-eyes smooth. A hint of pencil
-under the jaw and beside the nose is enough. Put most of the texture in the
-hair, fabric and objects. Keep the whole hair silhouette in frame.
+Follow the restored London portrait for Dustin’s natural facial proportions,
+dark brows, deep-set eyes, straight nose, rounded chin and slight closed smile.
+Keep the softly swept hair and fine individual strands within the frame.
+Model the face and fabric with delicate graphite crosshatching. Avoid heavy
+comic outlines, oversized eyes and exaggerated curls.
 ```
 
 **For an empty scene**, name the focal objects and explicitly exclude people, hands, reflections and mascots. For example, try an empty window seat with a book left open on the cushion. Use the café sketch for linework and light only. Ask for indistinct marks if the scene contains handwriting.

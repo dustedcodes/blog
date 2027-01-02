@@ -4,8 +4,8 @@ Both banners used the built-in image generator. Each prompt describes one scene 
 
 ## London
 
-1. [Original site banner](../../../../cdn/images/general/dusted-codes-banner-1280x640.jpg) for the layout and brand.
-2. [Home sketch](../../../../cmd/blog/dist/assets/images/dustin-desk-sketch-v4.webp) for likeness and style.
+1. The retired site banner supplied the original layout and brand. Use the [current London banner](../../../../cdn/images/general/dusted-codes-thames-1280x640.jpg) for new work.
+2. The earlier Home sketch supplied the likeness for this historical pass. Use the [portrait prompts](portrait-prompts.md) for the latest version.
 
 Create a new finished Dusted Codes blog banner. Landscape exactly 2:1 (1280 × 640). Image 1 is the old banner, the reference for the branding and scene. Image 2 supplies the exact character and the pen and graphite illustration style. Preserve the original centered masthead in the top quarter on white: “DUSTED” then the exact solid black stylised d symbol then “CODES”, tagline “PROGRAMMING, COFFEE AND INDIE HACKING” below. Keep this crisp, unchanged and completely separate from the drawing.
 
@@ -15,7 +15,7 @@ Use the fine tapered ink contours and silver graphite modelling of image 2, live
 
 ### London masthead revision
 
-The first pass used the centred masthead. For the [current banner](../../../../cdn/images/general/dusted-codes-london-v3-1280x640.jpg), attach the first pass and clear the lettering with this prompt.
+This historical pass cleared the centred masthead. The [current banner](../../../../cdn/images/general/dusted-codes-thames-1280x640.jpg) uses the [new portrait artwork](portrait-prompts.md) with the same typography placement.
 
 > Isolate the original London illustration for a new typographic layout. Remove the DUSTED CODES wordmark, d symbol, tagline and stray thin rain marks in the top centre, filling just their former area with seamless white sky to match the rest of the blank paper. Leave the entire upper left and centre above the skyline blank for later typesetting. Do not add any letters, logo or decorative marks. Preserve all artwork exactly, including the skyline, branches, man's face and hair, laptop, hands, table, coffee and river. Keep the identical positions and scale, entire wide 2:1 frame, monochrome pencil shading and white edges. This is a local removal of lettering only.
 
