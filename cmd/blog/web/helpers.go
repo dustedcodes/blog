@@ -24,10 +24,10 @@ const (
 	maxAgeShort            = time.Hour
 	maxAgeMedium           = 4 * time.Hour
 	maxAgeLong             = 24 * time.Hour
-	defaultOGImagePath     = "/images/general/dusted-codes-banner-1280x640.jpg"
+	defaultOGImagePath     = "/images/general/dusted-codes-london-v3-1280x640.jpg"
 	defaultOGImageWidth    = 1280
 	defaultOGImageHeight   = 640
-	defaultOGImageSize     = 172699
+	defaultOGImageSize     = 292093
 	defaultOGImageMimeType = "image/jpeg"
 )
 
@@ -52,7 +52,17 @@ func (h *Handler) rewriteCDNURLs(s string) string {
 	return strings.ReplaceAll(s, h.cdnOrigin+"/", localCDNMountPath+"/")
 }
 
-func (h *Handler) rewriteOpenGraphImage(img blog.OpenGraphImage) blog.OpenGraphImage {
+// articleImage keeps the site portrait out of article previews and feed enclosures.
+func (h *Handler) articleImage(img blog.OpenGraphImage) blog.OpenGraphImage {
+	if !img.Complete() {
+		return blog.OpenGraphImage{
+			URL:      h.urls.BaseURL + "/images/cafe-notebook-sketch.webp",
+			Width:    1000,
+			Height:   750,
+			Size:     147856,
+			MimeType: "image/webp",
+		}
+	}
 	img.URL = h.rewriteCDNURLs(img.URL)
 	return img
 }

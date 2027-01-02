@@ -71,6 +71,8 @@ Unless the user asks for a different tone, default to the site's house style (se
 
 ## 4. Images
 
+Use the shared [illustrate skill](../illustrate/SKILL.md) for article banner artwork and its subject restrictions.
+
 Images go in `./cdn/images/blog-posts/YYYY-MM-DD/` (note: dashes, not underscores) and
 are served from `https://cdn.dusted.codes/images/blog-posts/YYYY-MM-DD/<file>`.
 Get the OG metadata from the local file instead of guessing:

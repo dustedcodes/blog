@@ -1,4 +1,4 @@
-![Dusted Codes: programming, coffee and indie hacking](cdn/images/general/dusted-codes-banner-1280x640.jpg)
+![Dusted Codes: programming, coffee and indie hacking](cdn/images/general/dusted-codes-london-v3-1280x640.jpg)
 
 # Dusted Codes Blog
 
@@ -128,7 +128,7 @@ Posts live in `cmd/blog/dist/articles/` and are named `YYYY_MM_DD-slug.md`. Each
 Post body in Markdown...
 ```
 
-Set `Type: html` to write the body in raw HTML. `Description` is optional: without it, the post's description is the first paragraph of at least 50 characters, cut to 160 characters on a word boundary. All `Image.*` fields are optional; when they are all present they set the post's Open Graph image.
+Set `Type: html` to write the body in raw HTML. `Description` is optional: without it, the post's description is the first paragraph of at least 50 characters, cut to 160 characters on a word boundary. Supply all five `Image.*` fields to use a custom image for article previews and feed enclosures. Posts with missing or incomplete image metadata use the café notebook sketch. See the [illustrate skill](.claude/skills/illustrate/SKILL.md) for banner guidance.
 
 ## Contributing and security
 

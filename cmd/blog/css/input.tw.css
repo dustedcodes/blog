@@ -232,9 +232,20 @@ beat every layer, utilities included.
 }
 
 .intro img {
-    @apply w-full aspect-4/3 max-w-sm md:max-w-full mx-auto mix-blend-multiply;
+    @apply w-full aspect-4/3 max-w-sm md:max-w-full mx-auto;
+}
+
+.intro img, .article img.sketch {
+    @apply mix-blend-multiply;
     /* Lift the near-white edges to pure white so they vanish into the paper when multiplied. */
     filter: brightness(1.02);
+}
+
+.article img.sketch {
+    /* Feather any pencil strokes that reach the edge of the frame. */
+    mask-image: linear-gradient(to right, transparent, black 3% 97%, transparent),
+                linear-gradient(to bottom, transparent, black 6% 94%, transparent);
+    mask-composite: intersect;
 }
 
 .label {

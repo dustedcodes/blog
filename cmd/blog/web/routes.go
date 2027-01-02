@@ -154,7 +154,7 @@ func (h *Handler) renderBlogPost(
 	viewModel := base.
 		WithTitle(blogPost.Title).
 		WithDescription(blogPost.Description).
-		WithOpenGraphImage(h.rewriteOpenGraphImage(blogPost.OpenGraphImage)).
+		WithOpenGraphImage(h.articleImage(blogPost.OpenGraphImage)).
 		BlogPost(blogPost.ID, h.rewritePostHTML(blogPost.HTML), blogPost.PublishDate, blogPost.Tags)
 	h.renderView(w, r, http.StatusOK, "blogPost", viewModel)
 }
@@ -263,10 +263,7 @@ func (h *Handler) renderRSS(year int) ([]byte, error) {
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
-		ogImage := h.defaultOpenGraphImage()
-		if blogPost.OpenGraphImage.Complete() {
-			ogImage = h.rewriteOpenGraphImage(blogPost.OpenGraphImage)
-		}
+		ogImage := h.articleImage(blogPost.OpenGraphImage)
 
 		rssItem := rss.NewItem(blogPost.Title, string(h.rewritePostHTML(blogPost.HTML))).
 			SetLink(permalink).
@@ -322,10 +319,7 @@ func (h *Handler) renderAtom(year int) ([]byte, error) {
 
 	for _, blogPost := range h.blogPosts {
 		permalink := urls.BlogPostURL(blogPost.ID)
-		ogImage := h.defaultOpenGraphImage()
-		if blogPost.OpenGraphImage.Complete() {
-			ogImage = h.rewriteOpenGraphImage(blogPost.OpenGraphImage)
-		}
+		ogImage := h.articleImage(blogPost.OpenGraphImage)
 		entry := atom.NewEntry(
 			permalink,
 			atom.NewText(blogPost.Title),

@@ -410,7 +410,7 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		}
 	})
 
-	t.Run("raw html post falls back to default OG image", func(t *testing.T) {
+	t.Run("raw html post falls back to the article image", func(t *testing.T) {
 		t.Parallel()
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/raw-html-article", nil))
@@ -426,16 +426,16 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		if !strings.Contains(body, `<meta name="description" content="Dusted Codes is the personal website of Dustin Moris Gorski`) {
 			t.Error("expected site-wide fallback description")
 		}
-		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg"`) {
-			t.Error("expected default fallback OG image")
+		if !strings.Contains(body, `content="https://dusted.codes/images/cafe-notebook-sketch.webp"`) {
+			t.Error("expected the article fallback image")
 		}
-		if !strings.Contains(body, `<meta property="og:image:width" content="1280" />`) ||
-			!strings.Contains(body, `<meta property="og:image:height" content="640" />`) {
-			t.Error("expected default fallback OG image dimensions 1280x640")
+		if !strings.Contains(body, `<meta property="og:image:width" content="1000" />`) ||
+			!strings.Contains(body, `<meta property="og:image:height" content="750" />`) {
+			t.Error("expected article fallback OG image dimensions 1000x750")
 		}
 	})
 
-	t.Run("incomplete OG metadata falls back to default OG image", func(t *testing.T) {
+	t.Run("incomplete OG metadata falls back to the article image", func(t *testing.T) {
 		t.Parallel()
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/earlier-go-notes", nil))
@@ -447,8 +447,8 @@ func TestDynamicBlogPostEndpoints(t *testing.T) {
 		if strings.Contains(body, "incomplete.png") {
 			t.Error("incomplete OG image should not be rendered")
 		}
-		if !strings.Contains(body, `content="https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg"`) {
-			t.Error("expected default fallback OG image")
+		if !strings.Contains(body, `content="https://dusted.codes/images/cafe-notebook-sketch.webp"`) {
+			t.Error("expected the article fallback image")
 		}
 	})
 
@@ -648,13 +648,13 @@ func TestDynamicFeedAndSitemapContents(t *testing.T) {
 			t.Errorf("first item Categories = %+v, want 3 categories", first.Categories)
 		}
 
-		// Second item has no OG image and must fall back to the default banner.
+		// The second item has no image and uses the article fallback.
 		second := feed.Channel.Items[1]
 		if second.Enclosure == nil ||
-			second.Enclosure.URL != "https://cdn.dusted.codes/images/general/dusted-codes-banner-1280x640.jpg" ||
-			second.Enclosure.Length != 172699 ||
-			second.Enclosure.MIMEType != "image/jpeg" {
-			t.Errorf("second item Enclosure = %+v, want default OG image", second.Enclosure)
+			second.Enclosure.URL != "https://dusted.codes/images/cafe-notebook-sketch.webp" ||
+			second.Enclosure.Length != 147856 ||
+			second.Enclosure.MIMEType != "image/webp" {
+			t.Errorf("second item Enclosure = %+v, want article fallback", second.Enclosure)
 		}
 	})
 
@@ -693,6 +693,11 @@ func TestDynamicFeedAndSitemapContents(t *testing.T) {
 		}
 		if len(first.Categories) != 3 {
 			t.Errorf("len(first.Categories) = %d, want 3", len(first.Categories))
+		}
+		if !slices.ContainsFunc(feed.Entries[1].Links, func(link *atom.Link) bool {
+			return link.Rel == atom.RelEnclosure && link.Href == "https://dusted.codes/images/cafe-notebook-sketch.webp" && link.Length == 147856
+		}) {
+			t.Error("second Atom entry missing article fallback enclosure")
 		}
 	})
 
@@ -901,15 +906,15 @@ func TestWriteErrorDoesNotDoubleWriteStatus(t *testing.T) {
 	t.Parallel()
 
 	h, _ := newFixtureHandler(t, "Production", fixtureArticlesFS())
-	fw := &failingResponseWriter{
-		header:   make(http.Header),
-		writeErr: errors.New("connection reset by peer"),
-	}
-
-	h.ServeHTTP(fw, httptest.NewRequest(http.MethodGet, "/", nil))
-
-	if len(fw.statusCodes) != 1 || fw.statusCodes[0] != http.StatusOK {
-		t.Errorf("WriteHeader calls = %v, want single [200] (must not write 500 after ErrWriteResponse)", fw.statusCodes)
+	for _, path := range []string{"/", "/raw-html-article", "/feed/rss", "/feed/atom"} {
+		fw := &failingResponseWriter{
+			header:   make(http.Header),
+			writeErr: errors.New("connection reset by peer"),
+		}
+		h.ServeHTTP(fw, httptest.NewRequest(http.MethodGet, path, nil))
+		if len(fw.statusCodes) != 1 || fw.statusCodes[0] != http.StatusOK || fw.writeAttempt != 1 {
+			t.Errorf("GET %s statuses = %v, write attempts = %d, want one 200 and one write", path, fw.statusCodes, fw.writeAttempt)
+		}
 	}
 }
 
@@ -1425,8 +1430,10 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			{
 				path: "/",
 				wantContains: []string{
-					`src="/images/dustin-desk-sketch-v2.webp"`,
-					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+					`src="/images/dustin-desk-sketch-v4.webp"`,
+					`content="/cdn/images/general/dusted-codes-london-v3-1280x640.jpg"`,
+					`<meta property="og:image:width" content="1280" />`,
+					`<meta property="og:image:height" content="640" />`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
 			},
@@ -1434,7 +1441,7 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 				path: "/about",
 				wantContains: []string{
 					`src="/images/dustin-london-sketch-v2.webp"`,
-					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+					`content="/cdn/images/general/dusted-codes-london-v3-1280x640.jpg"`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
 			},
@@ -1451,7 +1458,7 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 				path: "/html-with-cdn",
 				wantContains: []string{
 					`src="/cdn/images/blog-posts/2026-12-21/photo.jpg"`,
-					`content="/cdn/images/general/dusted-codes-banner-1280x640.jpg"`,
+					`content="https://dusted.codes/images/cafe-notebook-sketch.webp"`,
 				},
 				wantAbsent: []string{"https://cdn.dusted.codes/"},
 			},
@@ -1530,7 +1537,7 @@ func TestLocalCDNServingAndURLRewriting(t *testing.T) {
 			path string
 			want string
 		}{
-			{"/", `src="/images/dustin-desk-sketch-v2.webp"`},
+			{"/", `src="/images/dustin-desk-sketch-v4.webp"`},
 			{"/blog", `src="/images/cafe-notebook-sketch.webp"`},
 			{"/about", `src="/images/dustin-london-sketch-v2.webp"`},
 			{"/hire", `src="/images/dustin-board-sketch.webp"`},

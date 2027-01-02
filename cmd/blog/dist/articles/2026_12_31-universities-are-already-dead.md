@@ -1,16 +1,16 @@
 <!--
     Tags: ai education career
     Description: Parents ask if a degree is still worth the debt. Wrong question. In the age of AI, universities are already dead. We just haven't noticed yet.
-    Image.URL: https://cdn.dusted.codes/images/blog-posts/2026-12-31/banner.jpg
+    Image.URL: https://cdn.dusted.codes/images/blog-posts/2026-12-31/diploma-plane.jpg
     Image.Width: 1344
     Image.Height: 756
-    Image.Size: 847598
+    Image.Size: 367277
     Image.MimeType: image/jpeg
 -->
 
 # Universities are already dead. You just haven't noticed yet.
 
-![A boarded-up classical university entrance with a CLOSED sign, cracked columns, creeping ivy, and an abandoned mortarboard and diploma on the steps, while a retro robot sits on a stack of books beside a laptop reading a glowing book](https://cdn.dusted.codes/images/blog-posts/2026-12-31/banner.jpg)
+<img class="sketch" src="https://cdn.dusted.codes/images/blog-posts/2026-12-31/diploma-plane.jpg" width="1344" height="756" alt="A robot holds up a paper aeroplane folded from a diploma beside a graduation cap in an empty lecture theatre">
 
 As a fairly new parent to three children under five, I hear the same anxious question from other parents every few weeks, at the nursery gate, at birthday parties and in the group chats. Is a university degree still a good investment? Graduate salaries have flatlined, entry-level white-collar roles are drying up, and the student loan follows you around for twenty years like a loyal but very expensive dog.
 
