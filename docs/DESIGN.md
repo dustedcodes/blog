@@ -51,7 +51,7 @@ The [shared page layout](../cmd/blog/dist/templates/pages/_page.html) centres co
 
 | Page | What to prioritise |
 | --- | --- |
-| Home | Lead with a short first-person introduction, an illustration and links to About and Hire. Show up to three recent articles from the archive, newest first, then **Featured products** with the logos of Msgdrop and .NET Ketchup and links to them on the Products page. Omit the recent section when there are no articles. |
+| Home | Lead with a short first-person introduction, an illustration and links to About and Hire. Show up to three recent articles from the archive, newest first, then **Featured products** with text links to Msgdrop and .NET Ketchup on the Products page, without their logos. Omit the recent section when there are no articles. |
 | About | Pair the introduction with a personal scene. Break the story into short sections with headings beside the prose on wider screens. |
 | Hire | Put contact details near the top. Keep services easy to scan with numbered, keyboard-operable `details` and `summary` rows and clear plus/minus indicators. |
 | Products and Open Source | Place each project’s logo to the left of its name, centred vertically, with the short description and link below. Put the longer explanation alongside them on wide screens, with any further links below the group on the left to balance the two columns. On small screens those links follow the explanation. |

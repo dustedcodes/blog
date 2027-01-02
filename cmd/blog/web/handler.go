@@ -78,8 +78,6 @@ func NewHandler(
 		"index": slices.Concat(masterFiles, []string{
 			"pages/_page.html",
 			"components/post-list.html",
-			"svgs/logos/msgdrop.svg",
-			"svgs/logos/dotnet-ketchup.svg",
 			"pages/index.html",
 		}),
 		"blog": slices.Concat(masterFiles, []string{
